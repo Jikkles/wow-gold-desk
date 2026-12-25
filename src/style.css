@@ -142,6 +142,13 @@ dialog h3{margin:0 0 4px;font-size:20px}dialog h4{margin:14px 0 4px;color:var(--
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .grpr td{background:#1a2443;font-weight:700;color:var(--gold)}
 .make h3{margin:16px 0 4px;font-size:15px;color:var(--gold)}.make ol{margin:0;padding-left:22px}.make li{padding:3px 0}
+.guide{max-width:80ch;font-size:15px}.guide h3{margin:26px 0 8px;font-size:18px;color:var(--gold)}.guide ol{margin:0;padding-left:28px}.guide li{padding:4px 0}.guide li::marker{color:var(--mute)}
+#tourSteps li{padding:0 0 18px 4px}#tourSteps h4{margin:0;font-size:15px}#tourSteps p{margin:3px 0 8px;color:#c3c7d6}#tourSteps p b{color:var(--ink)}
+#tour{position:fixed;z-index:55;right:20px;bottom:20px;width:min(440px,calc(100vw - 24px));background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+#tour h3{margin:2px 0 4px;font-size:17px}#tour p{margin:0 0 12px;font-size:14px}.tourb{display:flex;gap:8px}#tour button:disabled{opacity:.4;cursor:default}
+.tourhl{outline:2px solid var(--gold);outline-offset:4px;border-radius:8px}
+.touring{padding-bottom:340px}.touring #toast{bottom:auto;top:20px}
+@media (max-width:600px){#tour{right:12px;bottom:12px;padding:12px}}
 .hw{margin:0 0 10px}.hw summary{cursor:pointer;color:var(--gold)}
 .note{color:var(--mute);font-size:13px;max-width:110ch}
 .more{color:var(--mute);font-size:13px;padding:10px}

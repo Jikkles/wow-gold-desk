@@ -161,4 +161,37 @@ check("a second visit reuses the big files, and prices still refresh", async ope
   assert.equal((await d.desk("idbDo('readonly',s=>s.getAllKeys())")).filter(k => k.startsWith("history")).length, 1, "a new day replaces the old copy"); assert.equal(await d.desk("REC.leatherworking.length"), 3);
 });
 
+check("the tour reaches every step, on desktop and phone", async open => {
+  for (const size of [[1440, 900], [390, 844]]) {
+    const d = await open({ saved: { ...PLAIN, tab: "how" }, size });
+    const steps = await d.page.locator("#tourSteps li").count(); assert.ok(steps > 10);
+    await d.page.click("#howStart > p [data-tour]");
+    for (let i = 1; i <= steps; i++) {
+      assert.match(await d.page.innerText("#tourN"), new RegExp(`^Step ${i} of ${steps}$`));
+      const s = await d.page.evaluate(() => { const r = x => x.getBoundingClientRect(), h = document.querySelectorAll(".tourhl"), b = h[0] && r(h[0]), t = r(document.getElementById("tour")); return { n: h.length, w: b && b.width, top: b && b.top, h: b && b.height, panel: t.top, wide: document.documentElement.scrollWidth - innerWidth }; });
+      const where = `step ${i} at ${size[0]}px: ${JSON.stringify(s)}`;
+      assert.ok(s.n === 1 && s.w > 0 && s.h > 0, "nothing outlined, " + where); assert.ok(s.top >= 0 && s.top + Math.min(s.h, 40) <= s.panel, "outline hidden, " + where); assert.ok(s.panel > 0 && s.wide <= 1, where);
+      await d.page.click("#tourNext");
+    }
+    assert.equal(await d.page.isVisible("#tour"), false); assert.equal(await d.desk("S.tab"), "home");
+    assert.equal(await d.page.isVisible("#opts"), false, "Settings folds away again"); assert.deepEqual(d.errors, []);
+  }
+});
+check("tour: late prices don't push the outline off screen", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "how" }, size: [390, 844] });
+  await d.page.locator("#tourSteps li", { hasText: "Flips: buy" }).locator("button").click();
+  await d.page.waitForSelector("#flipT tbody tr"); await d.page.waitForTimeout(300);
+  await d.page.evaluate(() => { const x = document.createElement("div"); x.style.height = "500px"; document.getElementById("t-flips").prepend(x); }); await d.page.waitForTimeout(300);
+  const [top, panel] = await d.page.evaluate(() => [".tourhl", "#tour"].map(q => document.querySelector(q).getBoundingClientRect().top));
+  assert.ok(top >= 0 && top < panel, `outline at ${top}, panel at ${panel}`);
+});
+check("tour: Show me starts at that step, End tour leaves you there", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "how" } });
+  await d.page.locator("#tourSteps li", { hasText: "Flips: buy" }).locator("button").click();
+  assert.equal(await d.desk("S.tab"), "flips"); await d.page.click("#tourBack"); assert.equal(await d.desk("S.tab"), "cooking");
+  await d.page.click("#tourX"); assert.equal(await d.page.isVisible("#tour"), false); assert.equal(await d.desk("S.tab"), "cooking"); assert.equal(await d.page.locator(".tourhl").count(), 0);
+  await d.page.click('nav.tabs [data-t="how"]'); await d.page.click('#howView [data-v="sums"]');
+  assert.ok(await d.page.isVisible("#howSums")); assert.equal(await d.page.isVisible("#howStart"), false);
+});
+
 module.exports = checks;

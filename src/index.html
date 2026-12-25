@@ -158,7 +158,20 @@
 </section>
 
 <section class="tab" id="t-how">
-  <div class="note">
+  <div class="subtabs" id="howView" role="tablist"><button role="tab" data-v="start">Getting started</button><button role="tab" data-v="sums">How the sums work</button></div>
+  <div id="howStart" class="guide">
+    <p>New here? Set the desk up once, then see what each tab is for. The tour takes you through the real thing, or read the steps below and press <b>Show me</b> on any of them.</p>
+    <p><button class="primary" data-tour="0">Start the tour</button></p>
+    <div id="tourSteps"></div>
+    <h3>A quick daily routine</h3>
+    <ol>
+      <li>Open the <b>Dashboard</b> and pick a craft or two from the top of the list.</li>
+      <li>Press 🛒 on each one, then buy what the <b>Shopping list</b> says.</li>
+      <li>Check the selling price in game, craft, and list about a day's worth.</li>
+      <li>Waiting on sales? Farm or fish the top spot, or look for a low-risk flip.</li>
+    </ol>
+  </div>
+  <div class="note" id="howSums" hidden>
   <p><b>Your recipes.</b> Cooking lists every food, Iron Oven recipes included. Foods you star are always shown, whatever the Show, Buff, sell and outlier filters are set to; only the search box, crossing one out, or ticking "Hide Iron Oven recipes" takes them off the list. Use the Buff filter to narrow it to the top-tier buff foods (all the 20+ stat, 40 Attack Power, 28 Spell Damage, 44 Healing and 1% crit foods, plus the level 55 foods and raid feasts) or one stat. Every other profession tab (First Aid, Leatherworking, Alchemy, Tailoring, Blacksmithing, Engineering, Enchanting) lists every recipe that makes an item; enchants that go straight onto gear can't be sold, so Enchanting mostly shows wands, rods and oils. Click <b>✕</b> on a recipe you don't know to cross it out. Crossed-out recipes stay in the list where they'd normally sort, but heavily faded and struck through, and they're left out of every recommendation card; click ↺ to bring one back. Click <b>★</b> to star the ones you make regularly; stars feed the Materials and Shopping list tabs. Both are remembered in this browser.</p>
   <p><b>Shopping list.</b> Press 🛒 on any recipe, flip, material or vendor item to add it. The list groups everything by where to buy it, adds up shared materials, and says what to make first.</p>
   <p><b>Look up an item.</b> Press / or use the box at the top to see any item's prices, what makes it, what uses it, and where to farm or fish it.</p>
@@ -191,10 +204,11 @@
 
 <div class="tt" id="tt" role="tooltip"></div>
 <div id="toast" role="status"></div>
+<aside id="tour" aria-label="Tour" hidden><div aria-live="polite"><small id="tourN" class="m"></small><h3 id="tourH"></h3><p id="tourP"></p></div><div class="tourb"><button id="tourX">End tour</button><span class="spacer"></span><button id="tourBack">Back</button><button id="tourNext" class="primary">Next</button></div></aside>
 <dialog id="itemDlg" aria-label="Item"><button class="ib dx" data-close aria-label="Close">✕</button><div id="itemBody"></div></dialog>
 <dialog id="setupDlg" aria-labelledby="su-h"><form method="dialog" id="su-form">
   <h3 id="su-h">Set up your desk</h3>
-  <p class="m">Prices come from your own auction house. You can change this any time under Settings.</p>
+  <p class="m">Prices come from your own auction house. You can change this any time under Settings. New here? There's a guided tour on the How it works tab.</p>
   <div class="su"><label>Region <select id="su-region"></select></label><label>Realm <select id="su-ruleset"></select></label><label>Faction <select id="su-faction"></select></label></div>
   <p><b>Your professions</b><br><span class="m">Used for recommendations, and to work out which materials you can make yourself.</span></p>
   <div class="su profs" id="su-profs"></div>
@@ -229,6 +243,7 @@
 /*@include js/search.js*/
 /*@include js/dashboard.js*/
 /*@include js/setup.js*/
+/*@include js/tour.js*/
 /*@include js/main.js*/
 }
 </script>

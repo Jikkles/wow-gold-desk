@@ -153,6 +153,13 @@ dialog h3{margin:0 0 4px;font-size:20px}dialog h4{margin:14px 0 4px;color:var(--
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .grpr td{background:#1a2443;font-weight:700;color:var(--gold)}
 .make h3{margin:16px 0 4px;font-size:15px;color:var(--gold)}.make ol{margin:0;padding-left:22px}.make li{padding:3px 0}
+.guide{max-width:80ch;font-size:15px}.guide h3{margin:26px 0 8px;font-size:18px;color:var(--gold)}.guide ol{margin:0;padding-left:28px}.guide li{padding:4px 0}.guide li::marker{color:var(--mute)}
+#tourSteps li{padding:0 0 18px 4px}#tourSteps h4{margin:0;font-size:15px}#tourSteps p{margin:3px 0 8px;color:#c3c7d6}#tourSteps p b{color:var(--ink)}
+#tour{position:fixed;z-index:55;right:20px;bottom:20px;width:min(440px,calc(100vw - 24px));background:var(--panel2);border:1px solid var(--gold);border-radius:12px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+#tour h3{margin:2px 0 4px;font-size:17px}#tour p{margin:0 0 12px;font-size:14px}.tourb{display:flex;gap:8px}#tour button:disabled{opacity:.4;cursor:default}
+.tourhl{outline:2px solid var(--gold);outline-offset:4px;border-radius:8px}
+.touring{padding-bottom:340px}.touring #toast{bottom:auto;top:20px}
+@media (max-width:600px){#tour{right:12px;bottom:12px;padding:12px}}
 .hw{margin:0 0 10px}.hw summary{cursor:pointer;color:var(--gold)}
 .note{color:var(--mute);font-size:13px;max-width:110ch}
 .more{color:var(--mute);font-size:13px;padding:10px}
@@ -324,7 +331,20 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 </section>
 
 <section class="tab" id="t-how">
-  <div class="note">
+  <div class="subtabs" id="howView" role="tablist"><button role="tab" data-v="start">Getting started</button><button role="tab" data-v="sums">How the sums work</button></div>
+  <div id="howStart" class="guide">
+    <p>New here? Set the desk up once, then see what each tab is for. The tour takes you through the real thing, or read the steps below and press <b>Show me</b> on any of them.</p>
+    <p><button class="primary" data-tour="0">Start the tour</button></p>
+    <div id="tourSteps"></div>
+    <h3>A quick daily routine</h3>
+    <ol>
+      <li>Open the <b>Dashboard</b> and pick a craft or two from the top of the list.</li>
+      <li>Press 🛒 on each one, then buy what the <b>Shopping list</b> says.</li>
+      <li>Check the selling price in game, craft, and list about a day's worth.</li>
+      <li>Waiting on sales? Farm or fish the top spot, or look for a low-risk flip.</li>
+    </ol>
+  </div>
+  <div class="note" id="howSums" hidden>
   <p><b>Your recipes.</b> Cooking lists every food, Iron Oven recipes included. Foods you star are always shown, whatever the Show, Buff, sell and outlier filters are set to; only the search box, crossing one out, or ticking "Hide Iron Oven recipes" takes them off the list. Use the Buff filter to narrow it to the top-tier buff foods (all the 20+ stat, 40 Attack Power, 28 Spell Damage, 44 Healing and 1% crit foods, plus the level 55 foods and raid feasts) or one stat. Every other profession tab (First Aid, Leatherworking, Alchemy, Tailoring, Blacksmithing, Engineering, Enchanting) lists every recipe that makes an item; enchants that go straight onto gear can't be sold, so Enchanting mostly shows wands, rods and oils. Click <b>✕</b> on a recipe you don't know to cross it out. Crossed-out recipes stay in the list where they'd normally sort, but heavily faded and struck through, and they're left out of every recommendation card; click ↺ to bring one back. Click <b>★</b> to star the ones you make regularly; stars feed the Materials and Shopping list tabs. Both are remembered in this browser.</p>
   <p><b>Shopping list.</b> Press 🛒 on any recipe, flip, material or vendor item to add it. The list groups everything by where to buy it, adds up shared materials, and says what to make first.</p>
   <p><b>Look up an item.</b> Press / or use the box at the top to see any item's prices, what makes it, what uses it, and where to farm or fish it.</p>
@@ -357,10 +377,11 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 
 <div class="tt" id="tt" role="tooltip"></div>
 <div id="toast" role="status"></div>
+<aside id="tour" aria-label="Tour" hidden><div aria-live="polite"><small id="tourN" class="m"></small><h3 id="tourH"></h3><p id="tourP"></p></div><div class="tourb"><button id="tourX">End tour</button><span class="spacer"></span><button id="tourBack">Back</button><button id="tourNext" class="primary">Next</button></div></aside>
 <dialog id="itemDlg" aria-label="Item"><button class="ib dx" data-close aria-label="Close">✕</button><div id="itemBody"></div></dialog>
 <dialog id="setupDlg" aria-labelledby="su-h"><form method="dialog" id="su-form">
   <h3 id="su-h">Set up your desk</h3>
-  <p class="m">Prices come from your own auction house. You can change this any time under Settings.</p>
+  <p class="m">Prices come from your own auction house. You can change this any time under Settings. New here? There's a guided tour on the How it works tab.</p>
   <div class="su"><label>Region <select id="su-region"></select></label><label>Realm <select id="su-ruleset"></select></label><label>Faction <select id="su-faction"></select></label></div>
   <p><b>Your professions</b><br><span class="m">Used for recommendations, and to work out which materials you can make yourself.</span></p>
   <div class="su profs" id="su-profs"></div>
@@ -1123,6 +1144,60 @@ function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.regio
  d.showModal()})}
 $('setupBtn').addEventListener('click',()=>askSetup().then(moved=>moved?load():renderAll()));
 showBar();
+// ---------- tutorial: the steps under How it works, and the guided tour that walks through them ----------
+// One list feeds both. tab = where the step happens, bar = needs Settings open, at = what to outline.
+const tourProf=()=>myProfs()[0],labelOf=id=>$(id).closest('.grp')||$(id).closest('label');
+const TOUR=[
+ {part:'Set it up',h:'Pick your realm, faction and professions',bar:1,at:()=>$('setupBtn'),
+  p:'Open <b>⚙ Settings</b> and press <b>My realm and professions</b>. Every price comes from the auction house you pick here, so get this one right. Your professions decide which crafts the Dashboard recommends, and which materials the desk can assume you make yourself.'},
+ {h:'Add your vendor discounts',bar:1,at:()=>labelOf('hon'),
+  p:'Tick <b>Honored</b> and <b>PvP rank 3</b> if you have them, and pick your <b>Bartering</b> rank. Anything bought from a vendor gets cheaper. If you cook with the Master Chef legacy point, put your bonus in the <b>Master Chef</b> box too; otherwise leave it at 0.'},
+ {h:'Say how much you can sell',bar:1,at:()=>labelOf('share'),
+  p:'<b>Your share</b> is how much of an item\'s daily sales you expect to win. At 20%, if 100 sell a day, the desk plans on you selling 20. It drives every "a day" figure, so lower it if your auctions often expire. Set <b>List for</b> to the auction length you use, so lost deposits come off your profit.'},
+ {h:'Leave the rest alone for now',bar:1,at:()=>labelOf('basis'),
+  p:'<b>Price</b> and <b>Sales data</b> start on the cautious choices. <b>Craft materials when cheaper</b> costs a material at what it takes to make when that beats buying it. <b>Show Blackwater prices</b> adds the neutral auction house for comparison. Your settings are saved in this browser.'},
+ {h:'Check how fresh the prices are',at:()=>$('status'),
+  p:'The line at the top shows when your auction house was last scanned. Prices update by themselves when a new scan arrives, or press <b>Refresh prices</b>. No site is truly live, so check the price in game before you spend a lot.'},
+ {part:'Use the tabs',h:'Dashboard: start here',tab:'home',at:()=>$('homeP'),
+  p:'The best of every other tab on one page: what to craft, flip, farm and fish right now. Click any line to go to it, or a panel\'s title to open its tab. <b>Worth learning</b> shows good recipes you haven\'t starred yet.'},
+ {h:'Craft tabs: what\'s worth making',tab:tourProf,at:()=>$('cards-'+tourProf()),
+  p:'Each profession has its own tab. The cards at the top are the quick answer. In the table below, <b>Profit / day</b> matters most, because it counts how many you can really sell. <b>Verdict</b> sums it up: Make, Thin (under 20% margin) or Skip. Click a heading to sort, or a row to see what each material costs.'},
+ {h:'Craft tabs: tell it what you know',tab:tourProf,at:()=>$('tbl-'+tourProf()).closest('.tw'),
+  p:'Three buttons sit next to each recipe. <b>★</b> stars the ones you make often, which fills the Materials and Shopping list tabs. <b>✕</b> crosses out recipes you don\'t have, so they\'re never recommended. <b>🛒</b> adds a batch to your shopping list. Five minutes here makes the whole desk better.'},
+ {h:'Flips: buy on Blackwater, sell at home',tab:'flips',at:()=>$('flipCards'),
+  p:'Items that are cheaper on the neutral Blackwater auction house (Gadgetzan, Booty Bay or Everlook) than on your own. Start with <b>Low risk</b>, and buy no more than <b>Suggested buy</b>, which is about what you can sell in two days. Hover over a row to see any warnings.'},
+ {h:'Vendors: small, simple profits',tab:'vend',at:()=>$('vview'),
+  p:'<b>Vendor → auction house</b> lists vendor goods that sell for more on the auction house. <b>Auction house → vendor</b> lists auctions going for less than a vendor pays: buy them, sell them to any vendor, and there\'s no waiting for a buyer.'},
+ {h:'Mob farming: where to kill things',tab:'farm',at:()=>$('farmQ').closest('.filters'),
+  p:'Areas ranked by <b>Steady gold / hour</b>, which leaves out rare lucky drops. Tick <b>I skin</b> if you do, and type your own <b>Kills / hour</b> once you\'ve timed yourself, because the starting number is a guess. Click an area for its map and drops.'},
+ {h:'Fishing: where to cast',tab:'fish',at:()=>$('fishView'),
+  p:'<b>Fishing areas</b> ranks each zone\'s coast and inland water by gold an hour. <b>Mithril Bound Trunks</b> has routes along the coasts where they come up. <b>By catch</b> works the other way round: pick a fish and see where to get it.'},
+ {h:'Materials: when to stock up',tab:'mats',at:()=>$('matT').closest('.tw'),
+  p:'Everything your ★ recipes need, compared with its 7-day average. Buy when the <b>Buy?</b> column says so, and wait when it\'s pricey. It\'s empty until you star some recipes.'},
+ {h:'Shopping list: go and buy it',tab:'shop',at:()=>$('shopPick'),
+  p:'Set how many of each recipe you want to craft. The list below adds up the materials, groups them by where to buy them, and says what to make first. <b>Copy shopping list</b> gives you plain text to paste anywhere.'},
+ {h:'Look up any item',at:()=>$('find').parentNode,
+  p:'Type a name in the box at the top (or press <b>/</b>) to see an item\'s prices, what makes it, what uses it, and where to farm or fish it. Handy when something drops and you wonder if it\'s worth selling.'},
+];
+$('tourSteps').innerHTML=TOUR.map((s,i)=>`${s.part?`${i?'</ol>':''}<h3>${s.part}</h3><ol start="${i+1}">`:''}<li><h4>${s.h}</h4><p>${s.p}</p><button data-tour="${i}" aria-label="Show me: ${esc(s.h)}">Show me</button></li>`).join('')+'</ol>';
+let tourAt=-1,tourBar=false;
+function tourMark(el){document.querySelectorAll('.tourhl').forEach(x=>x.classList.remove('tourhl'));if(el)el.classList.add('tourhl')}
+// Scroll only when the step is off screen or under the panel, and again if late prices move it, until the reader scrolls or clicks
+const tourPlace=()=>{const el=document.querySelector('.tourhl');if(!el)return;scrollTo(0,0);const r=el.getBoundingClientRect();if(r.top+Math.min(r.height,220)>$('tour').getBoundingClientRect().top-12)scrollTo(0,r.top-80)};
+const tourWatch=new ResizeObserver(tourPlace);
+for(const ev of ['wheel','touchmove','pointerdown','keydown'])addEventListener(ev,()=>tourWatch.disconnect(),{passive:true,capture:true});
+function tourGo(i){if(tourAt<0)tourBar=!!S.barOpen;tourAt=i;const s=TOUR[i];
+ S.barOpen=!!s.bar||tourBar;showBar();if(s.tab)goTab(typeof s.tab==='function'?s.tab():s.tab);
+ $('tourN').textContent=`Step ${i+1} of ${TOUR.length}`;$('tourH').textContent=s.h;$('tourP').innerHTML=s.p;$('tourBack').disabled=!i;$('tourNext').textContent=i===TOUR.length-1?'Finish':'Next';
+ $('tour').hidden=false;document.body.classList.add('touring');const el=s.at();tourMark(el);tourPlace();tourWatch.disconnect();tourWatch.observe(document.querySelector('.wrap'));$('tourNext').focus({preventScroll:true})}
+function tourEnd(){tourWatch.disconnect();tourAt=-1;S.barOpen=tourBar;save();showBar();tourMark();$('tour').hidden=true;document.body.classList.remove('touring')}
+$('tourNext').addEventListener('click',()=>{if(tourAt<TOUR.length-1)return tourGo(tourAt+1);tourEnd();goTab('home');scrollTo(0,0)});
+$('tourBack').addEventListener('click',()=>tourGo(Math.max(0,tourAt-1)));
+$('tourX').addEventListener('click',tourEnd);
+$('t-how').addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(b)tourGo(+b.dataset.tour)});
+function showHow(){const v=S.howView||'start';document.querySelectorAll('#howView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$('howStart').hidden=v!=='start';$('howSums').hidden=v!=='sums'}
+$('howView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.howView=b.dataset.v;save();showHow()});
+showHow();
 function showTab(){document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+S.tab));const b=document.querySelector('nav.tabs [aria-selected=true]'),n=b&&b.closest('nav');if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.offsetLeft-40}
 {const fs=[['fret','input','value'],['fdays','input','value'],['fq','input','value'],['fcat','change','value'],['fsell','change','value'],['fmin','input','value'],['fspd','input','value'],['fout','change','checked']];
  if(S.fsell==null)S.fsell='under';if(S.fdays==null)S.fdays=2;if(S.fret==null)S.fret=5;if(S.frisk2==null)S.frisk2='0';if(!S.f3){S.sortF2={k:'unit',d:-1};S.f3=1}if(S.fspd==null)S.fspd=5;if(!S.c4){if(S.stars&&S.stars.cooking&&!S.stars.cooking.includes(8623))S.stars.cooking.push(8623);S.c4=1}if(S.fout==null)S.fout=true;

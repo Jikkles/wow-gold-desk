@@ -15,7 +15,7 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 - **Mob farming** and **Fishing.** Gold an hour by area, with maps, limited to what your auction house actually buys.
 - **Materials** and **Shopping list.** When to buy, and one list grouped by where to go. 🛒 on any tab adds to it.
 
-Press `/` to look up any item. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). The **How it works** tab explains the sums.
+Press `/` to look up any item. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). The **How it works** tab has a guided tour for new visitors and explains the sums.
 
 ## Data
 

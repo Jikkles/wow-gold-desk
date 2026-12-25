@@ -1,0 +1,41 @@
+// ---------- vendors: buy from a vendor and list on the AH, or buy on the AH and sell to a vendor ----------
+// What a vendor pays, confirmed on Wowhead. tk.gg quotes some items for a stack of 5, so its figure
+// alone would show profits that aren't there. Vendor prices don't change, so each item is asked for once.
+let VS={};try{VS=JSON.parse(localStorage.getItem('jikkyvendorsell')||'{}')}catch(e){}
+function sellPriceIn(tip){const i=tip.indexOf('Sell Price');if(i<0)return 0;const s=tip.slice(i).split('</div>')[0];
+ return [['gold',10000],['silver',100],['copper',1]].reduce((t,[k,m])=>{const x=new RegExp('money'+k+'"?[^>]*>([\\d,]+)').exec(s);return t+(x?+x[1].replace(/,/g,'')*m:0)},0)}
+const askOf=id=>(FA[id]&&FA[id].minp)||(TA[id]||{}).ask||null;
+// steady daily sales: the lower of TSM's average and tk.gg's last 24 hours
+function avgSold(id){const t=TA[id]||{},a=(FA[id]||{}).spd??null,b=(t.sure>0?t.sure:t.vol)??null;return a!=null&&b!=null?Math.min(a,b):a??b??0}
+function vendorBuys(){const cut=Math.max(0,+S.cut||0)/100;
+ return [...new Set([...Object.keys(TKV),...Object.keys(VOVR)].map(Number))].map(id=>{const buy=vend(id),ask=askOf(id);if(buy==null||!ask)return null;
+  const a7=avg7All(id),sell=Math.min(ask-1,a7?a7*1.25:Infinity),unit=sell*(1-cut)-depLoss(id)-buy,avg=avgSold(id),mine=avg*shareOf();
+  return{id,name:nameOf(id),buy,sell,unit,roi:unit/buy,avg,mine,day:unit*mine,qty:(FA[id]||{}).qty??null}}).filter(Boolean)}
+function vendorSells(){const out=[];for(const id in TA){const t=TA[id],ask=askOf(id),known=VS[id],pays=known??t.sell;// "near" counts listings up to 5% over the lowest, so a thinner margin could lose money on some of them
+  if(!ask||!pays||pays<ask*1.05)continue;
+  const near=t.near||1,unit=pays-ask,total=unit*near;if(total<50)continue;out.push({id:+id,name:nameOf(+id),buy:ask,sell:pays,unit,roi:unit/ask,near,total,ok:known!=null})}
+ return out.sort((a,b)=>b.total-a.total)}
+let vsBusy=false;
+async function checkVendorSells(max){if(vsBusy)return;vsBusy=true;
+ try{for(const r of vendorSells().slice(0,max)){if(r.ok)continue;
+  try{const w=await getJSON(`https://nether.wowhead.com/forever/tooltip/item/${r.id}`);if(!w.tooltip)continue;VS[r.id]=sellPriceIn(w.tooltip);TT[r.id]=TT[r.id]||{wh:cleanWH(w.tooltip)}}catch(e){continue}
+  try{localStorage.setItem('jikkyvendorsell',JSON.stringify(VS))}catch(e){}
+  if(S.tab==='vend')renderVend();if(S.tab==='home')renderHome();
+  await new Promise(z=>setTimeout(z,250))}}finally{vsBusy=false}
+ if(S.tab==='vend')renderVend();if(S.tab==='home')renderHome()}
+function renderVend(){
+ const view=S.vview||'buy',q=(S.vq||'').toLowerCase().trim(),T_=$('vendT'),buy=view==='buy';
+ document.querySelectorAll('#vview button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
+ const cols=buy?[['name','Item'],['buy','Vendor price','After your vendor discount'],['sell','Sells for','1c under the lowest listing, or 25% over the 7-day average if that\'s lower'],['unit','Profit / unit','After the AH cut'],['roi','Return'],['avg','Avg sold / day'],['day','Profit / day','At your share of daily sales'],['qty','Listed']]
+  :[['name','Item'],['buy','Lowest on the AH'],['sell','Vendor pays','Checked on Wowhead'],['unit','Profit / unit'],['roi','Return'],['near','Near that price','Units listed within 5% of the lowest price'],['total','Profit if you buy them all']];
+ const sk=S.sortV&&S.sortV[view]||{k:buy?'day':'total',d:-1},all=buy?vendorBuys().filter(r=>r.unit>0||q):vendorSells(),waiting=buy?0:all.slice(0,60).filter(r=>!r.ok).length;
+ const rows=all.filter(r=>(buy||r.ok)&&(!q||r.name.toLowerCase().includes(q))).sort((a,b)=>sk.k==='name'?sk.d*a.name.localeCompare(b.name):sk.d*((a[sk.k]??-1e15)-(b[sk.k]??-1e15)));
+ T_.querySelector('thead').innerHTML=`<tr>${cols.map(([k,l,t])=>`<th data-k="${k}"${t?` title="${esc(t)}"`:''} class="${k===sk.k?'sorted'+(sk.d>0?' asc':''):''}">${l}</th>`).join('')}</tr>`;
+ const n=v=>v==null?'–':v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString('en-GB'),cell=(k,r)=>k==='name'?`<div class="nm">${icon(r.id)}<div>${link(r.id,r.name)} ${cartBtn(`item:${r.id}:${Math.max(1,Math.round(buy?r.mine:r.near))}:${buy?'vendor':'ah'}`,`Add ${Math.max(1,Math.round(buy?r.mine:r.near))} to your shopping list`)}</div></div>`:k==='roi'?`<span class="${r.roi>=.2?'g':r.roi>0?'w':'b'}">${Math.round(r.roi*100)}%</span>`:['avg','near','qty'].includes(k)?n(r[k]):k==='day'||k==='total'||k==='unit'?`<b>${coin(r[k])}</b>`:coin(r[k]);
+ T_.querySelector('tbody').innerHTML=rows.map(r=>`<tr>${cols.map(([k])=>`<td${k===sk.k?' class="sc"':''}>${cell(k,r)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="more">${waiting?'Checking vendor prices on Wowhead…':'Nothing makes a profit right now.'}</td></tr>`;
+ $('hintV').textContent=waiting?`Checking ${waiting} more vendor prices on Wowhead…`:`${rows.length} item${rows.length===1?'':'s'}`;
+ $('vnote').textContent=buy?'Buy from a vendor, list on your AH. Vendor prices never move, so these are repeatable; a few vendors only carry a handful at a time. Profits are after your vendor discount and the AH cut.':'Listed on your AH for less than a vendor pays you, so there\'s no selling risk: buy it and take it to any vendor. Every vendor price shown has been confirmed on Wowhead. Listings go quickly, so check the price in game before you buy.';
+}
+{$('vview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vview=b.dataset.v;save();renderVend();if(S.vview==='sell')checkVendorSells(60)});
+ $('vq').value=S.vq||'';$('vq').addEventListener('input',()=>{S.vq=$('vq').value;save();renderVend()});
+ $('vendT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const v=S.vview||'buy',s=S.sortV&&S.sortV[v]||{k:v==='buy'?'day':'total',d:-1};S.sortV={...S.sortV,[v]:{k,d:s.k===k?-s.d:k==='name'?1:-1}};save();renderVend()})}

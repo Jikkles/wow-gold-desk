@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jikky's Gold Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*@include style.css*/
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Jikky's Gold Desk</h1>
+    <p>What to craft, flip and farm for gold, priced live from your auction house.</p>
+  </div>
+  <div class="find"><input type="search" id="find" placeholder="Look up any item  ( / )" aria-label="Look up any item" role="combobox" aria-expanded="false" aria-controls="findList" autocomplete="off"><ul id="findList" role="listbox" hidden></ul></div>
+  <div class="status" id="status"><span class="dot"></span>Not loaded yet</div>
+</header>
+
+<div class="bar">
+  <button id="barBtn" aria-expanded="false" aria-controls="opts">⚙ Settings</button>
+  <span id="barSum" class="m"></span>
+  <span class="spacer"></span>
+  <span class="live" id="live"><span class="dot"></span>Live: connecting…</span>
+  <label title="Every 2 minutes, checks Umbral, tk.gg and AHledger for a newer scan of your auction house and refreshes only if one has arrived"><input type="checkbox" id="auto"> Check all feeds every 2 min <span id="cd" class="m"></span></label>
+  <button class="primary" id="refresh">Refresh prices</button>
+  <div id="opts" class="opts" hidden>
+  <button id="setupBtn">My realm and professions…</button>
+  <label>Region <select id="region"><option value="eu">EU</option><option value="us">US</option></select></label>
+  <label>Realm <select id="ruleset"><option value="pvp">PvP</option><option value="normal">PvE</option><option value="rp">RP</option><option value="rppvp">RP PvP</option></select></label>
+  <label>Faction <select id="faction"><option value="alliance">Alliance</option><option value="horde">Horde</option><option value="neutral">Blackwater</option></select></label>
+  <label>Price <select id="basis"><option value="mkt">Market value (cheapest 15%)</option><option value="minp">Lowest buyout</option><option value="med">Median</option></select></label>
+  <label title="Where sales per day comes from">Sales data <select id="sales"><option value="sure">This house, confirmed (tk.gg)</option><option value="house">This house, confirmed + estimated</option><option value="tsm">Region average (TSM)</option></select></label>
+  <label title="How much of each item's daily sales you expect to win">Your share <input type="number" id="share" min="1" max="100" step="5"> %</label>
+  <label title="Most crafts you'd make in a day; caps Profit / day">Max crafts / day <input type="number" id="cap" min="1" step="50"></label>
+  <label>AH cut <input type="number" id="cut" min="0" max="20" step="1"> %</label>
+  <label title="You lose the deposit each time a listing expires. This takes off the average lost per sale">List for <select id="listH"><option value="2">2 hours</option><option value="8">8 hours</option><option value="24">24 hours</option><option value="0">Ignore deposits</option></select></label>
+  <span class="grp">Cooking: <label>Master Chef <input type="number" id="mc" min="0" max="100" step="10"> %</label></span>
+  <span class="grp">Leatherworking: <label title="On: Cured Rugged Hide uses salt from your Salt Shaker (costs one Deeprock Salt, but only 1 craft per 3 days). Off: you buy Refined Deeprock Salt at the AH price."><input type="checkbox" id="ownSalt"> Use my Salt Shaker</label></span>
+  <span class="grp" title="Show the neutral Blackwater AH price next to your own AH price, for comparison"><label><input type="checkbox" id="useBW"> Show Blackwater prices</label></span>
+  <span class="grp" title="Applies to every vendor-bought material">Vendor discount:
+    <label><input type="checkbox" id="hon"> Honored</label>
+    <label><input type="checkbox" id="pvp3"> PvP rank 3</label>
+    <label>Bartering <select id="bart"><option value="0">none</option><option value="5">rank 1</option><option value="10">rank 2</option></select></label>
+    <label>Stack <select id="stack"><option value="add">added</option><option value="mul">multiplied</option></select></label>
+    <b id="discOut"></b></span>
+  <span class="grp" title="Cost a material at what it takes to make when one of your professions can make it at least 5% cheaper than buying it"><label><input type="checkbox" id="sub"> Craft materials when cheaper</label></span>
+  </div>
+</div>
+<div class="err" id="err"></div>
+
+<nav class="tabs" role="tablist" aria-label="Tabs">
+  <div class="tg" role="presentation">
+    <button role="tab" data-t="home"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_spyglass_03.jpg" alt="" onerror="this.remove()">Dashboard</button>
+  </div>
+  <div class="tg" role="presentation"><span class="tgl">Craft</span><span id="profTabs" style="display:contents"></span></div>
+  <div class="tg" role="presentation"><span class="tgl">Trade</span>
+    <button role="tab" data-t="flips"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_coin_01.jpg" alt="" onerror="this.remove()">Flips</button>
+    <button role="tab" data-t="vend"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_bag_10.jpg" alt="" onerror="this.remove()">Vendors</button>
+  </div>
+  <div class="tg" role="presentation"><span class="tgl">Gather</span>
+    <button role="tab" data-t="farm"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_snipershot.jpg" alt="" onerror="this.remove()">Mob farming</button>
+    <button role="tab" data-t="fish"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/trade_fishing.jpg" alt="" onerror="this.remove()">Fishing</button>
+  </div>
+  <div class="tg" role="presentation"><span class="tgl">Plan</span>
+    <button role="tab" data-t="mats"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_bag_08.jpg" alt="" onerror="this.remove()">Materials</button>
+    <button role="tab" data-t="shop"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_note_01.jpg" alt="" onerror="this.remove()">Shopping list <span class="cnt" id="cartN" hidden></span></button>
+    <button role="tab" data-t="how"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_book_09.jpg" alt="" onerror="this.remove()">How it works</button>
+  </div>
+</nav>
+
+<section class="tab" id="t-home"><div class="home" id="homeP"></div></section>
+
+<div id="profSecs"></div>
+
+<section class="tab" id="t-flips">
+  <div class="cards" id="flipCards"></div>
+  <div class="subtabs" id="fview" role="tablist"><button role="tab" data-v="all">All items</button><button role="tab" data-v="reag" title="Only materials used in a recipe from any of the eight profession tabs">Crafting reagents only</button><button role="tab" data-v="recipe" title="Only recipe items: patterns, plans, schematics, formulas, manuals and recipes">Recipes only</button></div>
+  <div class="rchips" id="rchips" role="group" aria-label="Risk"></div>
+  <div class="filters">
+    <input type="search" id="fq" placeholder="Search items" aria-label="Search flips">
+    <label>Category <select id="fcat"><option value="">All</option></select></label>
+    <label title="What you'll sell for on your AH">Sell at <select id="fsell"><option value="under">1c under your AH's lowest listing</option><option value="mkt">Your AH market value</option></select></label>
+    <label>Min profit / item <input type="number" id="fmin" min="0" step="1"> s</label>
+    <label title="Profit per unit as a % of the Blackwater price">Min return <input type="number" id="fret" min="0" step="1"> %</label>
+    <label title="Average units your AH buys per day">Min avg sold / day <input type="number" id="fspd" min="0" step="1"></label>
+    <label title="Suggested buy covers this many days of your share of your AH's sales">Buy up to <input type="number" id="fdays" min="0.5" step="0.5"> days of sales</label>
+    <label><input type="checkbox" id="fout"> Hide outliers</label>
+    <span class="sorthint" id="hintF"></span>
+  </div>
+  <div class="tw"><table id="flipT"><thead><tr>
+    <th data-k="name">Item</th><th data-k="cat">Category</th><th data-k="buy" title="Lowest Blackwater price">Buy on Blackwater</th><th data-k="near" title="Units listed on Blackwater within 5% of the lowest price">Near that price</th>
+    <th data-k="sell">Sell on your AH</th><th data-k="a7" title="Your AH's 7-day average price">7-day avg</th><th data-k="unit" title="Your AH sell price minus the AH cut, minus the Blackwater price">Profit / unit</th><th data-k="roi">Return</th>
+    <th data-k="avg" title="The lower of TSM's longer-run average and tk.gg's confirmed sales in the last 24 hours">Avg sold / day</th><th data-k="sugg" title="Units near the Blackwater price, capped at your share of your AH's sales over the days you set">Suggested buy</th>
+    <th data-k="psug">Profit on suggested buy</th><th data-k="risk">Risk</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Buy on a goblin auction house (Gadgetzan, Booty Bay or Everlook), collect from your mailbox, and list on your AH. Profit / unit takes off your AH cut; Blackwater's cut doesn't apply because you only buy there. <b>Avg sold / day</b> is the lower of TSM's longer-run average and the confirmed sales in the last 24 hours, so a one-off busy day doesn't inflate it. <b>Suggested buy</b> is the units near the lowest Blackwater price, capped at your share of those sales ("Your share" in the bar) over the days you set. <b>Risk</b>: Low = steady sales, 15%+ margin, plenty near the Blackwater price, a normal price on your AH; each warning (hover a row to see them) moves it up. Expected lost deposits are taken off too. Check both auction houses in game before buying.</p>
+</section>
+
+<section class="tab" id="t-vend">
+  <div class="subtabs" id="vview" role="tablist"><button role="tab" data-v="buy">Vendor → auction house</button><button role="tab" data-v="sell">Auction house → vendor</button></div>
+  <p class="note" id="vnote" style="margin-top:0"></p>
+  <div class="filters"><input type="search" id="vq" placeholder="Search items" aria-label="Search vendor items"><span class="sorthint" id="hintV"></span></div>
+  <div class="tw"><table id="vendT"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section class="tab" id="t-farm">
+  <details class="note hw"><summary>How this tab works</summary><p>Places to farm mobs for loot you can sell. Each area is a group of the same mobs spawning close together. Click an area to see it on the map, the mobs there (each links to its Wowhead page) and their notable drops: every crafting material (cloth, meat, leather, hides, herbs, gems, elemental and other trade goods, shown in green), plus recipes and green or better items, priced from your auction house. Tick "Crafting reagents only" to value just the materials. Tick "I skin" to add skinned leather and scales; kills per hour then go down by the time each skin takes. <b>Gold / hour</b> = value per kill × kills per hour, but only for as many as your AH buys: anything over your share of a day's sales ("Your share" in the bar, spread over your Hours / day) counts at its vendor price. <b>Steady</b> counts only drops you'd expect at least once an hour; <b>With lucky drops</b> adds the rare ones, averaged out. It counts only those drops, after the AH cut, at today's prices: no coin, grey or vendor items, and gear prices assume it sells. Kills per hour is a rough guess by mob level (120 at level 40 down to 60 at level 57+); type your own number to override it. Drop rates and spawn points come from Wowhead Forever (collected 8 Dec 2026). Covers Badlands, Blasted Lands, Swamp of Sorrows, Dustwallow Marsh, Tanaris, Burning Steppes, Felwood, Winterspring, Eastern Plaguelands, Un'Goro Crater, Searing Gorge, Silithus, Deadwind Pass, Azshara, Feralas, The Hinterlands, Western Plaguelands, Stranglethorn Vale (level 40+ areas), Riverglades and Mount Hyjal (collected 10 Dec 2026; elite and named mobs left out).</p></details>
+  <div class="filters">
+    <input type="search" id="farmQ" placeholder="Search areas, mobs or items" aria-label="Search farming areas">
+    <label>Zone <select id="farmZ"></select></label>
+    <label title="Only count crafting materials (cloth, meat, leather, herbs, gems, elemental and other trade goods) in value and gold per hour"><input type="checkbox" id="farmReag"> Crafting reagents only</label>
+    <label title="Leave empty for a guess based on mob level">Kills / hour <input type="number" id="fkph" min="1" step="10" placeholder="auto"></label>
+    <label title="Add what you skin from each corpse. Stopping to skin takes time, so kills per hour go down"><input type="checkbox" id="farmSkin"> I skin</label>
+    <label title="Time each skin adds to a kill: the cast plus walking to and looting the corpse">Seconds per skin <input type="number" id="skinSec" min="0" step="0.5" placeholder="3" style="width:60px"></label>
+    <label title="How long you farm on a day you farm. Your share of a day's sales is spread over this">Hours / day <input type="number" class="gh" min="0.5" step="0.5" style="width:60px"></label>
+    <span class="sorthint" id="hintFarm"></span>
+  </div>
+  <div class="tw"><table id="farmT"><thead><tr><th data-k="title">Area</th><th data-k="lmin">Mob level</th><th data-k="nm" title="Different mob types here">Mob types</th><th data-k="spawns" title="Spawn points Wowhead has recorded in this area">Spawns</th><th>Best drops</th><th data-k="vk" title="Value of notable drops per kill, after the AH cut">Value / kill</th><th data-k="kph">Kills / hour</th><th data-k="steady" title="Only drops you'd expect at least once an hour">Steady gold / hour</th><th data-k="gph" title="Adds rare drops, averaged over many hours">With lucky drops</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="tab" id="t-fish">
+  <details class="note hw"><summary>How this tab works</summary><p><b>Fishing areas</b>: each 200+ zone split into its coast and its lakes and rivers. Click an area to see everything you can catch there, how often, and what it's worth an hour, with a map (coasts show a suggested route). <b>Mithril Bound Trunks</b>: the coasts where trunks come up, with a route for each and what's inside a trunk; trunks per hour uses your Trunks / hour box (40 by default, for Floating Wreckage pools with Luremaster). <b>By catch</b>: every fish and catch; click one to see which areas it comes from. Gold / hour = catch rate × catches per hour × value, after the AH cut, and anything over your share of a day's sales counts at its vendor price. Catch rates come from Wowhead Forever's record of each zone's fishing (collected 11 Dec 2026); Wowhead doesn't split coast from lakes, so each zone's catches are shared out by fish type (sea fish to the coast, river and lake fish inland), which makes area rates estimates. Fishing skill is the Classic requirement (Wowhead has none for Forever yet).</p></details>
+  <div class="cards" id="fishCards"></div>
+  <div class="subtabs" id="fishView" role="tablist"><button role="tab" data-v="area">Fishing areas</button><button role="tab" data-v="trunk">Mithril Bound Trunks</button><button role="tab" data-v="item">By catch</button></div>
+  <div class="filters">
+    <input type="search" id="fishQ" placeholder="Search areas or catches" aria-label="Search fishing">
+    <label>Water <select id="fishW"><option value="">Coast and inland</option><option value="coast">Coast only</option><option value="inland">Lakes and rivers only</option></select></label>
+    <label title="Successful catches per hour in open water; about 240 is one every 15 seconds">Catches / hour <input type="number" id="fishCph" min="1" step="10"></label>
+    <label title="Mithril Bound Trunks per hour when you fish Floating Wreckage pools along a coast (Luremaster helps). Leave empty to use the open-water catch rate">Trunks / hour <input type="number" id="fishTrunk" min="0" step="5" placeholder="catch rate"></label>
+    <label title="How long you fish on a day you fish. Your share of a day's sales is spread over this">Hours / day <input type="number" class="gh" min="0.5" step="0.5" style="width:60px"></label>
+    <span class="sorthint" id="hintFish"></span>
+  </div>
+  <div class="tw"><table id="fishT"><thead></thead><tbody></tbody></table></div>
+</section>
+
+<section class="tab" id="t-mats">
+  <p class="note" style="margin-top:0">Materials for your ★ starred recipes (crossed-out ones left out), across every profession.</p>
+  <p class="sorthint" id="hintM"></p>
+  <div class="tw"><table id="matT"><thead><tr>
+    <th data-k="name">Material</th><th data-k="price">Price now</th><th data-k="avg7">7-day average</th><th data-k="pct">vs average</th><th data-k="bw">Blackwater</th><th data-k="where">Cheapest at</th><th data-k="tk">2nd source (tk.gg)</th>
+    <th data-k="qty">Listed</th><th data-k="spd">Sold / day</th><th data-k="used">Used in</th><th data-k="sig">Buy?</th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="tab" id="t-shop">
+  <p class="note" style="margin-top:0">Your ★ starred recipes and anything you've added with 🛒 on other tabs. Set how many crafts you plan to make, then buy from the list below, grouped by where to go.</p>
+  <div class="shop-pick" id="shopPick"></div>
+  <div class="cards" id="shopCards"></div>
+  <div class="filters"><label title="Send you to Blackwater for anything at least 5% cheaper there"><input type="checkbox" id="shopBW"> Buy on Blackwater when it's cheaper</label></div>
+  <div class="tw"><table id="shopT"><thead><tr><th>Material</th><th>Buy</th><th>Unit price</th><th>Total</th><th>Other auction house</th><th>Buy now?</th></tr></thead><tbody></tbody></table></div>
+  <div id="shopMake" class="make"></div>
+  <p style="margin-top:12px"><button id="shopClear">Clear list</button> <button id="copy">Copy shopping list</button> <span id="copied" class="m"></span></p>
+</section>
+
+<section class="tab" id="t-how">
+  <div class="note">
+  <p><b>Your recipes.</b> Cooking lists every food, Iron Oven recipes included. Foods you star are always shown, whatever the Show, Buff, sell and outlier filters are set to; only the search box, crossing one out, or ticking "Hide Iron Oven recipes" takes them off the list. Use the Buff filter to narrow it to the top-tier buff foods (all the 20+ stat, 40 Attack Power, 28 Spell Damage, 44 Healing and 1% crit foods, plus the level 55 foods and raid feasts) or one stat. Every other profession tab (First Aid, Leatherworking, Alchemy, Tailoring, Blacksmithing, Engineering, Enchanting) lists every recipe that makes an item; enchants that go straight onto gear can't be sold, so Enchanting mostly shows wands, rods and oils. Click <b>✕</b> on a recipe you don't know to cross it out. Crossed-out recipes stay in the list where they'd normally sort, but heavily faded and struck through, and they're left out of every recommendation card; click ↺ to bring one back. Click <b>★</b> to star the ones you make regularly; stars feed the Materials and Shopping list tabs. Both are remembered in this browser.</p>
+  <p><b>Shopping list.</b> Press 🛒 on any recipe, flip, material or vendor item to add it. The list groups everything by where to buy it, adds up shared materials, and says what to make first.</p>
+  <p><b>Look up an item.</b> Press / or use the box at the top to see any item's prices, what makes it, what uses it, and where to farm or fish it.</p>
+  <p><b>Freshest source.</b> Prices come from three feeds, and each refresh uses whichever has the newest scan of your auction house. Umbral Market and tk.gg read Blizzard's hourly auction data, so they usually show the same scan. <a href="https://ahledger.com/wow-forever/economy" rel="nofollow">AHledger</a> collects full scans uploaded by players from in-game addons (the game allows one every 15 minutes), so it's often newer than Blizzard's data. When a newer feed wins, its lowest buyouts, medians and listed counts replace the older ones, and market value is kept between the new lowest buyout and median. Hover over "freshest" in the status line to see each feed's scan time. AHledger has no Blackwater data, so Blackwater prices always come from Umbral and tk.gg. Sales per day still use tk.gg's confirmed sales, which are more cautious than AHledger's estimates. Leave "Check all feeds every 2 min" ticked to pick up player scans between Blizzard's hourly updates. WoWAuctionHouse can't be used: its prices come from a private API that other sites aren't allowed to read, and it reads the same hourly Blizzard data anyway.</p>
+  <p><b>How fresh.</b> Blizzard publishes each auction house about once an hour, so no site can be fresher. The Live link listens to tk.gg and refreshes the moment a new scan of your house lands, then again 4 minutes later so Umbral has caught up. Every 2 minutes ("Check all feeds every 2 min") it also checks Umbral, tk.gg and AHledger for a newer scan and does a full refresh only when one has arrived, so player-uploaded scans are picked up within a couple of minutes. Do an Auctionator or TSM scan in game before a big buy.</p>
+  <p><b>Prices.</b> Main feed: Umbral Market (lowest buyout, market value = average of the cheapest 15% of units, median, 7-day history). Second opinion and backup: auctionhouse.tk.gg. Vendor prices come from tk.gg's vendor list (plus Flagon of Dwarven Honeymead at 15s, from innkeepers and bartenders), divided by 5 for goods only sold in stacks of 5 (water, milk, Mild Spices, vials, Holiday Spices, Morning Glory Dew).</p>
+  <p><b>Sales per day.</b> Counted in units, not auctions. "Confirmed" (default) is tk.gg's count of units definitely bought at your house in the last 24 hours. Gear like Devilsaur Leggings only has estimated sales on tk.gg, so gear uses the estimate and shows "est.". "Region average (TSM)" is TradeSkillMaster's per-house average across the region.</p>
+  <p><b>Maths.</b> Mats per craft = each reagent × its price (your discounted vendor price or the AH, whichever is cheaper). </p>
+  <p><b>Craft or buy.</b> With "Craft materials when cheaper" ticked, a material is costed at what it takes to make, all the way down, when that's at least 5% cheaper than buying it and you have the profession (the tab you're on always counts). Those materials are marked ⚒; click a recipe to see what goes into them, and the shopping list swaps them for their own materials. Cooldown recipes and recipes you've crossed out are never used.</p>
+  <p><b>Profit.</b> Profit per craft = sell price × items made × (1 − AH cut) − mats. Cooking with Master Chef makes 1 + your Master Chef % dishes per craft on average, except making the Iron Oven, Cookie's Feast, Journeyman Campfire and Expert Campfire: Master Chef never procs on those (food cooked in an Iron Oven still gets it), so they always make their normal amount. Cooking: Cost of 100 = 100 × mats. Profit 100 = 100 × profit per craft (with Master Chef). Every other profession works in stacks instead: Cost / stack = mats per item × the item's stack size, Profit / stack = profit per item × stack size, and Days to sell is for one stack. Stack sizes come from the WoW Forever client's item data: most trade goods and bandages stack to 20, armor kits and some potions to 10 or 5 (Powerful Anti-Venom 10, Major Healing Potion 5), and gear, bags and tools to 1, so their figures are per item. Cooldown recipes (transmutes, Mooncloth, salt) still show per craft. Profit / day = profit per item × your share of daily sales, capped at your "Max crafts / day" setting (500 by default). </p>
+  <p><b>Deposits.</b> Listing costs a deposit of 5% (2 hours), 20% (8 hours) or 60% (24 hours) of what a vendor pays for the item. You get it back if it sells and lose it if it doesn't. Profits take off the deposits you'd expect to lose per sale: the deposit for your "List for" setting × how many of that item expired for each one sold on your AH in the last 24 hours, counted up to 3. It hits slow-selling gear hardest and hardly touches materials.</p>
+  <p><b>Verdict.</b> Make = 20%+ margin. Thin = 0–20%. Skip = a loss.</p>
+  <p><b>Blackwater.</b> All profits use your own faction's AH (and vendor) prices. With "Show Blackwater prices" ticked, the neutral Blackwater AH price is shown alongside for comparison: a "Mats via Blackwater" column on each recipe (what the materials would cost bought there, with the saving or extra), "· BW ±%" on material chips when Blackwater differs by 5% or more, Blackwater price and "Cheaper at" on the Materials tab, and Blackwater totals on the Shopping list. Vendor-bought items are the same either way.</p>
+  <p><b>Vendor discount.</b> Honored, PvP rank 3 and Bartering rank 2 are 10% each and are added together by default (30%). Honored only counts at a faction you're Honored with, and PvP rank only at your own faction's NPCs.</p>
+  <p><b>Leatherworking salt.</b> By default Cured Rugged Hide is costed with Refined Deeprock Salt at its AH price, because that's what the salt is worth even if you made it (you could sell it instead). Tick "Use my Salt Shaker" to cost it at one Deeprock Salt; the page then limits it to one craft every 71 hours (the Salt Shaker cooldown), so Profit / day stays realistic and no "per 100 crafts" figure is shown.</p>
+  <p><b>Iron Oven on cooldown?</b> Tick "Hide Iron Oven recipes" on the Cooking tab to see only what you can cook at any fire; the recommendation cards follow the same filter.</p>
+  <p><b>Tailoring.</b> Mooncloth is limited by its cooldown (95 hours, about 4 days), like transmutes and the Salt Shaker.</p>
+  <p><b>Alchemy.</b> Lists every alchemy recipe. Transmutes are hidden by default because they share one cooldown: any transmute locks all of them until its cooldown ends, so you can't do several a day. Tick "Show transmutes" to compare them. Each is then limited by its own cooldown (Arcanite and Legionite 47 hours, the eight element swaps 23 hours, Iron to Gold and Mithril to Truesilver 1 hour, Elemental Fire 10 minutes), so Profit / day is what you'd make doing only that transmute. Pick the best one rather than adding them up. Transmutes are never used in the recommendation cards.</p>
+  <p><b>Flips: recipes.</b> The "Recipes only" tab shows recipe items (patterns, plans, schematics, formulas, manuals, blueprints and cooking recipes), with what each teaches. Recipes you've crossed out on a profession tab are marked, so you can spot ones to learn instead of flip.</p>
+  <p><b>Flips: crafting reagents.</b> The "Crafting reagents only" tab on Flips shows only materials used by a recipe in any of the eight profession tabs, with which professions use each one.</p>
+  <p><b>Flips.</b> Buy on Blackwater, sell on your own faction's AH only. Profit / unit = your AH sell price (1c under the lowest listing, or market value) × (1 − the AH cut) − the lowest Blackwater price. Average sales use the lower of TSM's longer-run average and tk.gg's confirmed 24-hour sales. Suggested buy = the smaller of the Blackwater units within 5% of the lowest price and your share of your AH's sales over "Buy up to N days" (2 by default). Risk goes up for: a margin under 15%, an AH price more than 25% off its 7-day average, under 10 sold a day, fewer than 5 near the Blackwater price, gear (estimated sales), unusual sales this week, or you selling under one a day. 0 warnings = Low, 1 = Medium, 2+ = High. Use the Low / Medium / High buttons to see one level at a time; the table is sorted by profit per unit, and each card shows the best flip at that risk level with a standard suggestion: how many to buy, at what price, and what to sell for. Spikes are handled cautiously: if the price on your AH is more than 25% above its 7-day average, profit is worked out at the average +25% (the real listing is shown underneath), and if it's more than 50% above, the flip is flagged as a price spike and hidden by default, because spikes usually drop back before you can sell. Flips with a return over 300% or fewer than 3 on your AH are hidden too. Prices are only as fresh as the latest scan (shown above the table), so always check both auction houses in game before buying.</p>
+  <p><b>Vendors.</b> "Vendor → auction house" lists goods vendors sell that go for more on your AH, after your discount and the cut. "Auction house → vendor" lists things on your AH for less than a vendor pays. tk.gg supplies the vendor prices, but it quotes some items for a stack of 5, so each one is confirmed on Wowhead before it's shown.</p>
+  <p><b>Mob farming.</b> Lists farming areas (groups of the same mobs spawning close together) with their level, spawn points, notable drops and an estimated gold per hour. Drop chances are Wowhead's per-kill figures, averaged across the mobs in an area by how many of each spawn. Exceptions: elemental reagents (Elemental, Essence, Globe, Breath, Heart and Core items, Heart of the Wild, Living Essence, Demonic Rune) use MetaForge rates, averaged with Timesaver's where it has one, wherever Wowhead Forever's figure was at least 1.5 times higher, because Wowhead's look inflated. Rare and event mobs with very few recorded kills (the Deadwind Pass ghosts, Watery and Blazing Invaders, Hive'Zora Wasps) use MetaForge rates too. Every crafting material a mob drops is listed (cloth, meat, leather, hides, herbs, gems, elemental and other trade goods), however rare, with which professions use it. Gold per hour counts those plus recipes and green-or-better drops that have a price on your AH, after the AH cut; tick "Crafting reagents only" to count just the materials. It leaves out coin, grey and vendor items, and assumes gear sells at its market value, which can take a while for rarely bought greens. Kills per hour is a guess by mob level (120 at level 40, 105 to 47, 90 to 52, 75 to 56, then 60); set your own in the box. Tick "I skin" to add skinned leather, hides and scales to each kill. Skinning costs time, so kills per hour drop: each kill takes 3600 ÷ kills per hour seconds, plus the seconds per skin (3 unless you change it) on every skinnable corpse, and the kill rate is worked out again from that. The kills-per-hour cell shows "skinning" when this applies; hover it for the rate without skinning. Skinning chances come from MetaForge's Forever database (Classic data) and assume your skill is high enough; Forever-only mobs have no skinning table yet. The data was collected from Wowhead Forever on 8–10 Dec 2026 and covers Badlands, Blasted Lands, Swamp of Sorrows, Dustwallow Marsh, Tanaris, Burning Steppes, Felwood, Winterspring, Eastern Plaguelands, Un'Goro Crater, Searing Gorge, Silithus, Deadwind Pass, Azshara, Feralas, The Hinterlands, Western Plaguelands, Stranglethorn Vale (level 40+ areas), Riverglades and Mount Hyjal (normal mobs only: Hyjal's elites and named quest mobs are left out).</p>
+  <p><b>Fishing.</b> The Fishing tab has three views. <b>Fishing areas</b> splits each zone into its coast and its lakes and rivers. Wowhead Forever only records catches per zone, so each catch is given to the water it comes from: sea fish, trunks, crates and wreckage loot to the coast; trout, redgill, salmon, catfish and other river fish inland. Shared loot (ore, leather, potions, recipes) is split by how much of the zone's fishing is coast. That makes area rates estimates. <b>Mithril Bound Trunks</b> lists the coasts trunks come from (Stranglethorn, Tanaris, Riverglades, Feralas and Azshara) with a hand-drawn route along each shoreline; trunks per hour is your Trunks / hour box (40 by default, for Floating Wreckage pools with Luremaster), because Wowhead Forever has no wreckage-pool data or locations yet. <b>By catch</b> lists every catch and which areas it comes from. Zones: the Classic 205 tier (Azshara, Felwood, Feralas, Moonglade, Tanaris, The Hinterlands, Un'Goro Crater, Western Plaguelands), the 330 tier (Burning Steppes, Deadwind Pass, Eastern Plaguelands, Silithus, Winterspring), plus Stranglethorn Vale, Riverglades and Mount Hyjal. Per hour = catch rate × average stack × your catches per hour (240 by default, about one every 15 seconds). Value: fish and materials use your AH price after the cut, or the vendor price if that's higher; recipes always use the AH price; trunks, crates, chests and bloated fish use the average value of their contents plus coin, with green gear inside at its vendor price. Locked chests need a rogue to open. Iron Bound Trunk, Bloated Rockscale Cod, Bloated Glossy Mightfish and a few others have no contents recorded on Wowhead Forever yet. Burning Steppes, Silithus and Un'Goro have very few recorded casts, so their rates are rough. Data collected from Wowhead Forever on 11 Dec 2026.</p>
+  <p><b>Outliers.</b> A recipe is flagged ⚠ Outlier, greyed out and left out of every recommendation (it still sorts in its normal place by whichever column you've picked) when its margin is over 300%, its sell price is 60%+ away from its 7-day average, or fewer than 3 are listed. Those are almost always thin or mispriced markets, like a fish with one cheap listing. They're hidden by default; untick "Hide outliers" to see them.</p>
+  <p><b>Learn from.</b> Trainer, or the pattern's lowest AH price if one is listed, so you can spot a cheap pattern worth buying.</p>
+  <p><b>Cross-checking.</b> WoWAuctionHouse has no public data feed, so it's a manual check: <a href="https://wowauctionhouse.com/forever/">WoWAuctionHouse · Forever</a>.</p>
+  </div>
+</section>
+
+<div class="tt" id="tt" role="tooltip"></div>
+<div id="toast" role="status"></div>
+<dialog id="itemDlg" aria-label="Item"><button class="ib dx" data-close aria-label="Close">✕</button><div id="itemBody"></div></dialog>
+<dialog id="setupDlg" aria-labelledby="su-h"><form method="dialog" id="su-form">
+  <h3 id="su-h">Set up your desk</h3>
+  <p class="m">Prices come from your own auction house. You can change this any time under Settings.</p>
+  <div class="su"><label>Region <select id="su-region"></select></label><label>Realm <select id="su-ruleset"></select></label><label>Faction <select id="su-faction"></select></label></div>
+  <p><b>Your professions</b><br><span class="m">Used for recommendations, and to work out which materials you can make yourself.</span></p>
+  <div class="su profs" id="su-profs"></div>
+  <p><button class="primary">Save</button> <button type="button" id="su-mine">I'm Jikkles: use my usual setup</button></p>
+</form></dialog>
+<footer>
+  <a href="https://umbralmarket.com/forever">Data by Umbral Market</a> · <a href="https://ahledger.com/wow-forever/economy" rel="nofollow">Prices from AHledger</a> · Second source: <a href="https://auctionhouse.tk.gg/">auctionhouse.tk.gg</a> (data derived from Blizzard's Battle.net API) · Manual check: <a href="https://wowauctionhouse.com/forever/">WoWAuctionHouse</a> · Iron Oven requirements and item tooltips from Wowhead · Not affiliated with Blizzard. World of Warcraft is a trademark of Blizzard Entertainment.
+</footer>
+</div>
+
+<script>
+{
+/*@include js/config.js*/
+/*@include data/stacks.js*/
+/*@include js/state.js*/
+/*@include js/helpers.js*/
+/*@include js/craft-or-buy.js*/
+/*@include js/calc.js*/
+/*@include js/professions.js*/
+/*@include js/shopping.js*/
+/*@include js/flips.js*/
+/*@include js/cache.js*/
+/*@include js/load.js*/
+/*@include js/vendors.js*/
+/*@include js/tooltips.js*/
+/*@include js/cart.js*/
+/*@include js/live.js*/
+/*@include data/farming.js*/
+/*@include js/farming.js*/
+/*@include data/fishing.js*/
+/*@include js/fishing.js*/
+/*@include js/search.js*/
+/*@include js/dashboard.js*/
+/*@include js/setup.js*/
+/*@include js/main.js*/
+}
+</script>
+</body>
+</html>

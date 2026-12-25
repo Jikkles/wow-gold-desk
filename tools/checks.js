@@ -1,0 +1,164 @@
+/* What smoke.js checks beyond "every tab draws": the sums, worked out by hand from its made-up
+   prices, and the features that need clicks. Each gets a fresh page; open() takes { saved, size, hash }. */
+const assert = require("assert/strict");
+const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.01 * Math.max(1, Math.abs(b)), `${what}: expected ${b}, got ${a}`);
+/* set up already, no discounts or listing fees, so sums stay simple */
+const PLAIN = { setup: 1, have: ["cooking", "leatherworking"], hon: false, pvp3: false, bart: 0, mc: 0, cut: 5, share: 20, listH: 0, sub: false, sales: "sure" };
+const checks = [];
+const check = (name, run) => checks.push({ name, run });
+
+check("tab labels don't overlap, on desktop or phone", async open => {
+  for (const size of [[1440, 900], [390, 844]]) {
+    const d = await open({ saved: PLAIN, size });
+    const bad = await d.page.$$eval("nav.tabs button", bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent));
+    assert.deepEqual(bad, []);
+  }
+});
+check("farming: sales cap what a drop is worth", async open => {
+  const d = await open({ saved: { ...PLAIN, gatherH: 2 } });
+  // 100 sold a day x 20% share over 2 hours = 10 an hour at 1000; the other 4 go to a vendor at 50
+  near(await d.desk("FA[8172].spd=100;sellHour(8172,14,1000,50)"), 10200, "14 an hour");
+  near(await d.desk("sellHour(8172,5,1000,50)"), 5000, "5 an hour");
+  assert.ok(await d.desk("farmCalc().every(a=>a.steady<=a.gph+.01&&a.gph<=a.drops.reduce((s,x)=>s+(x.price||0)*.95*x.ph,0)+.01)"), "never worth more than selling everything");
+});
+check("cards skip outliers and slow sellers", async open => {
+  const d = await open({ saved: PLAIN });
+  assert.equal(await d.desk("S.hideOut.cooking"), true);
+  const t = await d.page.innerText("#cards-cooking");
+  assert.ok(!/Slow Seller Stew[^\n]*days to sell/.test(t), t);
+});
+check("Horde sees no Alliance wording on Flips", async open => {
+  const d = await open({ saved: { ...PLAIN, faction: "horde", tab: "flips", frisk2: "all", fout: false } });
+  await d.page.waitForSelector("#flipT tbody tr td:nth-child(5)");
+  assert.ok(!/Alliance/.test(await d.page.evaluate(() => document.getElementById("t-flips").innerHTML)));
+});
+
+check("craft or buy: a cheaper-to-make material is costed at its own materials", async open => {
+  const d = await open({ saved: { ...PLAIN, sub: true } });
+  // Cured Thick Hide: 1000 hide + 50 salt = 1050 to make, 5000 to buy. Armor: 2 hides + 4 leather at 100
+  const armor = () => d.desk("(r=>({cost:r.cost,p:r.p1,save:r.subSave,made:r.nMade}))(calc('leatherworking').find(r=>r.product===900010))");
+  let a = await armor();
+  near(a.cost, 2 * 1050 + 400, "cost"); near(a.p, 40000 * .95 - 2500, "profit"); near(a.save, 2 * 3950, "saving"); assert.equal(a.made, 1);
+  const x = await d.desk("expandMats('leatherworking',{8172:3})");
+  assert.deepEqual(x.buy, { 8169: 3, 4289: 3 }); assert.equal(x.make[0].crafts, 3);
+  await d.page.evaluate(() => { document.getElementById("sub").click(); });
+  a = await armor();
+  near(a.cost, 2 * 5000 + 400, "cost with it off"); assert.equal(a.made, 0);
+});
+check("craft or buy: only with professions you have, never on a cooldown", async open => {
+  const d = await open({ saved: { ...PLAIN, sub: true, have: ["cooking"] } });
+  assert.equal(await d.desk("!!makeCosts('blacksmithing').how[8172]"), false);
+  assert.equal(await d.desk("!!makeCosts('leatherworking').how[8172]"), true);
+  assert.equal(await d.desk("!!makeCosts('alchemy').how[12360]"), false);
+  await d.desk("toggle('cross','leatherworking',9201);renderAll()");
+  assert.equal(await d.desk("!!makeCosts('leatherworking').how[8172]"), false, "crossed out");
+});
+
+check("vendors: buying from a vendor to list on the AH", async open => {
+  const d = await open({ saved: PLAIN });
+  // Fine Thread: 1s from a vendor, 150 on the AH: 149 x .95 - 100, at 20% of 5000 a day
+  const r = await d.desk("vendorBuys().find(r=>r.id===2321)");
+  near(r.unit, 41.55, "profit each"); near(r.day, 41550, "profit a day");
+});
+check("vendors: AH listings under the vendor price are confirmed on Wowhead first", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "vend", vview: "sell" } });
+  await d.page.waitForFunction(() => /Wool Cloth/.test(document.getElementById("vendT").innerText));
+  assert.equal(await d.desk("VS[2592]"), 33);
+  await d.desk("(async()=>{TA[273127].ask=FA[273127].minp=5340;await checkVendorSells(60);while(vsBusy)await new Promise(r=>setTimeout(r,50));if(VS[273127]===undefined)await checkVendorSells(60)})()");
+  assert.equal(await d.desk("VS[273127]"), 5000, "Golem Heart sells for 50s, not the feed's 2g 50s");
+  assert.ok(!/Golem Heart/.test(await d.page.innerText("#vendT")));
+  assert.equal(await d.desk("FA[2592].minp=TA[2592].ask=32,vendorSells().some(r=>r.id===2592)"), false, "a 3% margin is left out");
+});
+check("dashboard: every panel fills, and a row opens its tab searched", async open => {
+  const d = await open({ saved: { ...PLAIN, stars: { cooking: [9001] } } });
+  assert.equal(await d.desk("S.tab"), "home");
+  await d.page.waitForFunction(() => !/Loading Blackwater/.test(document.getElementById("homeP").innerText));
+  assert.equal(await d.page.locator(".hp").count(), 7);
+  const p = await d.page.locator(".hp").allInnerTexts();
+  assert.match(p[0], /Bat Hachee/); assert.ok(!/Thick Test Armor/.test(p[0]), "an unlearned pattern is not under Crafting");
+  await d.page.click('.hrow[data-go="cooking"]');
+  assert.equal(await d.desk("S.tab+'|'+location.hash+'|'+!!S.q.cooking"), "cooking|#cooking|true");
+  assert.ok(await d.page.locator("#tbl-cooking tbody tr[data-rid]").count() >= 1);
+  await d.page.goBack();
+});
+check("a link to a tab opens it, and back returns", async open => {
+  const d = await open({ saved: PLAIN, hash: "#fish" });
+  assert.equal(await d.desk("S.tab"), "fish");
+  await d.page.click('nav.tabs [data-t="farm"]'); await d.page.goBack();
+  await d.page.waitForFunction(() => document.getElementById("t-fish").classList.contains("on"));
+});
+
+check("shopping list: groups by where to buy, makes what's cheaper to make, and undoes", async open => {
+  const d = await open({ saved: { ...PLAIN, sub: true, tab: "leatherworking", v5: 1, hideOut: {} } });
+  await d.page.click('#tbl-leatherworking tr[data-rid="9202"] .cart');
+  assert.equal(await d.page.locator("#tbl-leatherworking tr.det").count(), 0, "adding must not open the row");
+  assert.deepEqual(await d.desk("S.plan"), { "leatherworking:9202": 1 });
+  await d.desk("S.plan['leatherworking:9202']=3;S.list={'2321:vendor':10,'2592:bw':4};renderShop()");
+  const p = await d.desk("shopPlan(planRows())"), at = (id, w) => p.list.find(x => x.id === id && x.where === w);
+  assert.equal(at(8169, "ah").q, 6); assert.equal(at(4289, "vendor").q, 6); assert.equal(at(4304, "ah").q, 12); assert.equal(at(8172, "ah"), undefined);
+  assert.equal(at(2321, "vendor").u, 100); assert.equal(at(2592, "bw").q, 4); assert.equal(p.make[0].crafts, 6);
+  await d.page.click('nav.tabs [data-t="shop"]');
+  const text = await d.page.innerText("#shopT"); for (const g of ["From vendors", "Alliance auction house", "Blackwater auction house"]) assert.ok(text.includes(g), g);
+  await d.page.click("#shopClear"); assert.equal(await d.desk("shopPlan(planRows()).list.length"), 0);
+  await d.page.click("#toast [data-undo]"); assert.equal(await d.desk("S.plan['leatherworking:9202']"), 3);
+});
+check("first visit: asks, starts plain, and remembers", async open => {
+  const d = await open();
+  await d.page.waitForSelector("#setupDlg[open]");
+  assert.equal(d.calls.length, 0, "nothing is fetched until you've picked a realm");
+  await d.page.selectOption("#su-faction", "horde"); await d.page.check('#su-profs [value="alchemy"]'); await d.page.check("#su-skin"); await d.page.click("#su-form .primary");
+  await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  assert.deepEqual(await d.desk("[S.faction,S.have,disc(),S.mc,Object.values(S.stars).flat().length]"), ["horde", ["alchemy"], 0, 0, 0]);
+  assert.match(await d.page.innerText("#barSum"), /Horde · Alchemy/);
+  assert.equal(await d.desk("S.farmSkin&&document.getElementById('farmSkin').checked"), true);
+  await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  assert.equal(await d.page.locator("#setupDlg[open]").count(), 0);
+  assert.deepEqual(d.errors, []);
+});
+check("a desk from before the setup screen keeps its settings, stars and discount", async open => {
+  const d = await open({ saved: { region: "eu", stars: { cooking: [9001] }, cross: { cooking: [9002] }, plan: { "cooking:9001": 40 }, tab: "cooking" } });
+  assert.equal(await d.page.locator("#setupDlg[open]").count(), 0);
+  assert.equal(await d.desk("S.tab"), "cooking");
+  const s = await d.desk("S"); near(await d.desk("disc()"), .3, "discount");
+  assert.ok(s.stars.cooking.includes(9001)); assert.deepEqual(s.cross.cooking, [9002]); assert.equal(s.plan["cooking:9001"], 40); assert.equal(+s.mc, 50); assert.deepEqual(s.have, ["cooking", "first_aid", "leatherworking"]); assert.equal(s.farmSkin, true);
+});
+check("item search: / finds an item and its panel links to recipes", async open => {
+  const d = await open({ saved: PLAIN });
+  await d.page.keyboard.press("/"); await d.page.keyboard.type("cured thick"); await d.page.keyboard.press("Enter");
+  const t = await d.page.innerText("#itemDlg"); assert.match(t, /Cured Thick Hide/); assert.match(t, /Made with/); assert.match(t, /Thick Test Armor/);
+  await d.page.click('#itemDlg [data-go="leatherworking"]');
+  assert.equal(await d.desk("S.tab"), "leatherworking"); assert.equal(await d.page.locator("#itemDlg[open]").count(), 0);
+});
+check("settings fold away, and still work", async open => {
+  const d = await open({ saved: PLAIN, size: [390, 844] });
+  assert.ok(await d.page.evaluate(() => document.querySelector("nav.tabs").getBoundingClientRect().top) < 420, "tabs start near the top on a phone");
+  assert.equal(await d.page.isVisible("#share"), false);
+  await d.page.click("#barBtn"); await d.page.fill("#share", "35");
+  assert.match(await d.page.innerText("#barSum"), /35% share/);
+});
+check("changing realm mid-refresh ends on the new realm", async open => {
+  const d = await open({ saved: PLAIN });
+  await d.desk("(async()=>{const a=load();S.faction='horde';await load();await a})()");
+  assert.equal(await d.desk("meta.house+houseWas"), "113eu,pvp,horde");
+});
+
+check("deposits: expected losses come off the profit, and can be turned off", async open => {
+  const d = await open({ saved: { ...PLAIN, listH: 24 } });
+  // vendor pays 500 for the hide; as many expire as sell, so one lost 60% deposit per sale
+  near(await d.desk("depLoss(8172)"), 300, "24 hours"); near(await d.desk("S.listH='8',depLoss(8172)"), 100, "8 hours");
+  const p = h => d.desk(`(S.listH='${h}',renderAll(),calc('leatherworking').find(r=>r.product===8172).p1)`);
+  near(await p(0) - await p(24), 300, "profit difference");
+});
+check("a second visit reuses the big files, and prices still refresh", async open => {
+  const d = await open({ saved: PLAIN }), first = [...d.calls];
+  assert.ok(first.some(c => c.endsWith("/history")));
+  const avg = await d.desk("avg7All(8172)"); d.calls.length = 0;
+  await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  assert.ok(!d.calls.some(c => /history$|recipes$/.test(c)), d.calls.join());
+  assert.ok(d.calls.some(c => c.endsWith("/items")));
+  assert.equal(await d.desk("avg7All(8172)"), avg);
+  await d.desk("kept('history:eu:110',HOUR,async()=>({items:{}}),'tomorrow')");
+  assert.equal((await d.desk("idbDo('readonly',s=>s.getAllKeys())")).filter(k => k.startsWith("history")).length, 1, "a new day replaces the old copy"); assert.equal(await d.desk("REC.leatherworking.length"), 3);
+});
+
+module.exports = checks;

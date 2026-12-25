@@ -1,3 +1,40 @@
-# wow-gold-desk
+# Jikky's Gold Desk
+
+Works out what to craft, flip, farm and fish for gold in WoW Forever, priced live from your own auction house.
 
 ### **[→ Open the desk](https://jikkles.github.io/wow-gold-desk/)**
+
+It runs entirely in the browser from one HTML file: no install, accounts or keys. Pick your realm, faction and professions on the first visit and it remembers them.
+
+## Tabs
+
+- **Dashboard.** The best craft, flip, vendor deal, farm and fishing spot right now.
+- **Craft** (eight professions). Every recipe's materials, profit per craft and profit per day at your share of real sales. A material is costed at what it takes to make when that's cheaper than buying it.
+- **Flips.** Buy on Blackwater, sell on your own auction house, rated by risk.
+- **Vendors.** Vendor goods that sell for more on the auction house, and auctions listed for less than a vendor pays.
+- **Mob farming** and **Fishing.** Gold an hour by area, with maps, limited to what your auction house actually buys.
+- **Materials** and **Shopping list.** When to buy, and one list grouped by where to go. 🛒 on any tab adds to it.
+
+Press `/` to look up any item. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). The **How it works** tab explains the sums.
+
+## Data
+
+Prices: [Umbral Market](https://umbralmarket.com/forever), [auctionhouse.tk.gg](https://auctionhouse.tk.gg/) and [AHledger](https://ahledger.com/wow-forever/economy), whichever has the newest scan. Tooltips, drop rates and vendor prices: Wowhead and MetaForge. Not affiliated with Blizzard.
+
+## Changing it
+
+`index.html` is **built**: edit the files in `src/`, not `index.html` itself.
+
+```
+node tools/build.js           # after editing src/
+node tools/build.js --check   # does index.html match src/?
+node tools/smoke.js           # open every tab in a headless browser and check the sums
+```
+
+| In `src/` | What it is |
+| --- | --- |
+| `index.html`, `style.css` | The page and its styles |
+| `js/*.js` | One file per tab or job, joined in the order `index.html` lists them. They share one scope. |
+| `data/*.js` | Drop rates, spawn points, fishing catches and stack sizes |
+
+The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push. To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.

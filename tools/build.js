@@ -4,7 +4,7 @@
 //   node tools/build.js --check   exit 1 if index.html is not what src/ builds
 //
 // src/index.html is the shell. A line holding only /*@include path*/ is replaced by that file
-// (path relative to src/). Every script shares one scope, so the order of the includes matters.
+// (path relative to src/); /*@datauri x.svg*/ becomes that picture as a data: address. Every script shares one scope, so the order of the includes matters.
 const fs = require("fs");
 const path = require("path");
 
@@ -14,7 +14,8 @@ const INDEX = path.join(ROOT, "index.html");
 const HEADER = "<!-- Built from src/ by tools/build.js. Edit the files there, then run: node tools/build.js -->\n";
 
 const read = f => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
-const fill = text => text.replace(/^\/\*@include ([\w./-]+)\*\/$/gm, (m, rel) => read(path.join(SRC, rel)).replace(/\n$/, ""));
+const fill = text => text.replace(/^\/\*@include ([\w./-]+)\*\/$/gm, (m, rel) => read(path.join(SRC, rel)).replace(/\n$/, ""))
+  .replace(/\/\*@datauri ([\w./-]+\.svg)\*\//g, (m, rel) => "data:image/svg+xml;base64," + Buffer.from(read(path.join(SRC, rel))).toString("base64"));
 
 function build() {
   const html = fill(read(path.join(SRC, "index.html")));

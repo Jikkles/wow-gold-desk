@@ -274,6 +274,25 @@ check("herbs: worth a day, and maps", async open => {
   assert.deepEqual(d.errors, []);
 });
 const planOf = (d, p) => d.desk(`(L=>({cost:L.cost,rec:L.recipes,mats:L.mats,steps:L.steps.map(s=>s.c?[s.c.x.name,s.from,s.to,s.n]:["gap",s.from,s.to])}))(levelPlan("${p}"))`);
+check("herb routes: a loop past most of the worth, that follows skill and price", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "herb", herbTab: "routes" } });
+  // a tight square of herbs and one far away: the loop is the square, and skips the outlier
+  const sq = await d.desk("herbLoop([[10,10,1],[10,30,1],[30,30,1],[30,10,1],[20,10,1],[20,30,1],[95,95,1]])");
+  assert.equal(sq.length, 6); assert.ok(!sq.some(p => p[0] > 90)); near(await d.desk(`loopLen(${JSON.stringify(sq)})`), 2 * 20 + 2 * 20 * 772 / 515, "round the square, not across it");
+  const rs = await d.desk("zoneRoutes(herbRows({})).map(r=>({k:r.key,n:r.n,t:r.total,on:r.mix.reduce((s,m)=>s+m.on*herbNet(m.h.id),0),all:r.hs.reduce((s,h)=>s+h.pts.length*herbNet(h.id),0)}))");
+  assert.equal(rs.length, 18); for (const r of rs) assert.ok(r.on >= r.all * .7 && r.n <= r.t, JSON.stringify(r));
+  await d.page.click('[data-hr="616"]'); assert.equal(await d.page.locator("#hrT svg.route polyline").count(), 2); assert.match(await d.page.innerText("#hrT tr.det"), /Dreamfoil[\s\S]*Marefoil/);
+  assert.equal(await d.desk("zoneRoutes(herbRows({}))[0].gph"), null, "no gold an hour until you've timed yourself");
+  await d.page.fill("#herbHr", "50"); assert.ok(await d.desk("zoneRoutes(herbRows({})).every(r=>r.rare?r.gph===null:r.gph>0&&r.gph<=r.worth*50+1)"));
+  await d.page.fill("#herbSkill", "20"); assert.equal(await d.page.locator("#hrT tr[data-hr]").count(), 1, "only Zephras Isle at 20");
+  await d.page.click('#herbView [data-v="herbs"]'); await d.page.click('[data-h="765"]'); assert.equal(await d.page.locator("#herbT svg.route").count(), 1);
+  assert.deepEqual(d.errors, []);
+});
+check("herb routes: the map fits a phone", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "herb", herbTab: "routes" }, size: [390, 844] });
+  await d.page.click('[data-hr="616"]'); const b = await d.page.locator("#hrT .mapbox").boundingBox();
+  assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b));
+});
 check("levelling: the cheapest recipes, buying one when it pays", async open => {
   // an Alchemy range typed in before there was a Levelling tab carries over
   const d = await open({ saved: { ...PLAIN, tab: "level", lvProf: "alchemy", lvFrom: "1", lvTo: "21" } });

@@ -133,7 +133,7 @@ tr.det td{background:#0c1224;text-align:left;white-space:normal}
 .hrow{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid #1c2542;border-radius:0;padding:7px 6px;font-weight:400}
 .hrow:hover{background:#151f3b}.hrow .ico{width:32px;height:32px}.hrow small{display:block;color:var(--mute);font-size:12px}
 .hr1{display:flex;align-items:center;border-top:1px solid #1c2542}.hr1 .hrow{border-top:0;flex:1}.hr1 .cart{padding:10px 8px}.nocart{width:33px;flex:none}
-#shopT td input[type=number]{width:64px}#shopT tr.done td{opacity:.45}#shopT tr.done .nm a{text-decoration:line-through}#lvPick{flex-wrap:wrap}#t-level .chip{white-space:normal}#t-level h3{margin:16px 0 6px;font-size:16px;color:var(--gold)}
+#shopT td input[type=number]{width:64px}#shopT tr.done td{opacity:.45}#shopT tr.done .nm a{text-decoration:line-through}@media (min-width:1301px){.farmdet.hroute{grid-template-columns:minmax(280px,720px) minmax(260px,1fr)}}@media (max-width:760px){.hroute>*{max-width:calc(100vw - 50px)}}.mapbox i.hdot{width:5px;height:5px;padding:0;border:0;margin:-2.5px 0 0 -2.5px;box-shadow:0 0 0 1px #000}#lvPick{flex-wrap:wrap}#t-level .chip{white-space:normal}#t-level h3{margin:16px 0 6px;font-size:16px;color:var(--gold)}
 th[data-k]:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 .hn{flex:1}.hn b{font-weight:600}.hv{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
@@ -303,13 +303,21 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 </section>
 
 <section class="tab" id="t-herb">
+  <div class="subtabs" id="herbView" role="tablist"><button role="tab" data-v="herbs">Herbs</button><button role="tab" data-v="routes">Farming routes</button></div>
     <div class="filters">
       <input type="search" id="herbQ" placeholder="Search herbs or zones" aria-label="Search herbs">
       <label title="Hides herbs you can't pick yet">My Herbalism skill <input type="number" id="herbSkill" min="1" max="300" placeholder="all"></label>
+      <label id="herbHrL" title="Optional. Time yourself once, and routes show gold an hour">Herbs / hour <input type="number" id="herbHr" min="1" step="10" placeholder="not set"></label>
       <span class="sorthint" id="hintHerb"></span>
     </div>
+    <div id="herbList">
     <div class="tw"><table id="herbT"><thead><tr><th data-k="name">Herb</th><th data-k="price">Price</th><th data-k="pct">vs 7 days</th><th data-k="skill">Skill</th><th data-k="zone">Best zone, or found with</th><th data-k="spots" title="Spawn points recorded in that zone">Spawn points</th><th data-k="sold">Sold / day</th><th data-k="day" title="Your share of a day's sales, after the AH cut">Most you could sell / day</th><th data-k="need" title="How many your Alchemy plan on the Levelling tab uses">To level Alchemy</th></tr></thead><tbody></tbody></table></div>
     <p class="note">Click a herb for its map. <b>Most you could sell / day</b> is what your share of a day's sales would bring in if you picked that many. It isn't gold an hour, because nobody records how fast herbs respawn or how contested they are.</p>
+    </div>
+    <div id="herbRoutes" hidden>
+    <div class="tw"><table id="hrT"><thead><tr><th data-k="name">Route</th><th data-k="worth" title="Average for a herb picked on this route, after the AH cut">Worth per herb</th><th data-k="gph" title="Needs Herbs / hour. Anything over your share of a day's sales counts at its vendor price">Gold / hour</th><th data-k="skill" title="To pick everything on it">Herbalism skill</th><th data-k="n" title="Spawn points close enough to see as you pass">Spawn points passed</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Click a route for its map. Each is a loop worked out from every recorded spawn point and today's prices: the shortest way round, leaving out the stretches that add the most running for the fewest herbs. Set your Herbalism skill and the routes leave out what you can't pick. They can't see hills, water or guards, so treat the line as a guide. Each herb is only recorded in the zone where it has the most spawn points, so you'll find other herbs along the way too.</p>
+    </div>
 </section>
 
 <section class="tab" id="t-level">
@@ -401,7 +409,7 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
   <p><b>Vendors.</b> "Vendor → auction house" lists goods vendors sell that go for more on your AH, after your discount and the cut. "Auction house → vendor" lists things on your AH for less than a vendor pays. tk.gg supplies the vendor prices, but it quotes some items for a stack of 5, so each one is confirmed on Wowhead before it's shown.</p>
   <p><b>Mob farming.</b> Lists farming areas (groups of the same mobs spawning close together) with their level, spawn points, notable drops and an estimated gold per hour. Drop chances are Wowhead's per-kill figures, averaged across the mobs in an area by how many of each spawn. Exceptions: elemental reagents (Elemental, Essence, Globe, Breath, Heart and Core items, Heart of the Wild, Living Essence, Demonic Rune) use MetaForge rates, averaged with Timesaver's where it has one, wherever Wowhead Forever's figure was at least 1.5 times higher, because Wowhead's look inflated. Rare and event mobs with very few recorded kills (the Deadwind Pass ghosts, Watery and Blazing Invaders, Hive'Zora Wasps) use MetaForge rates too. Every crafting material a mob drops is listed (cloth, meat, leather, hides, herbs, gems, elemental and other trade goods), however rare, with which professions use it. Gold per hour counts those plus recipes and green-or-better drops that have a price on your AH, after the AH cut; tick "Crafting reagents only" to count just the materials. It leaves out coin, grey and vendor items, and assumes gear sells at its market value, which can take a while for rarely bought greens. Kills per hour is a guess by mob level (120 at level 40, 105 to 47, 90 to 52, 75 to 56, then 60); set your own in the box. Tick "I skin" to add skinned leather, hides and scales to each kill. Skinning costs time, so kills per hour drop: each kill takes 3600 ÷ kills per hour seconds, plus the seconds per skin (3 unless you change it) on every skinnable corpse, and the kill rate is worked out again from that. The kills-per-hour cell shows "skinning" when this applies; hover it for the rate without skinning. Skinning chances come from MetaForge's Forever database (Classic data) and assume your skill is high enough; Forever-only mobs have no skinning table yet. The data was collected from Wowhead Forever on 8–10 Dec 2026 and covers Badlands, Blasted Lands, Swamp of Sorrows, Dustwallow Marsh, Tanaris, Burning Steppes, Felwood, Winterspring, Eastern Plaguelands, Un'Goro Crater, Searing Gorge, Silithus, Deadwind Pass, Azshara, Feralas, The Hinterlands, Western Plaguelands, Stranglethorn Vale (level 40+ areas), Riverglades and Mount Hyjal (normal mobs only: Hyjal's elites and named quest mobs are left out).</p>
   <p><b>Fishing.</b> The Fishing tab has three views. <b>Fishing areas</b> splits each zone into its coast and its lakes and rivers. Wowhead Forever only records catches per zone, so each catch is given to the water it comes from: sea fish, trunks, crates and wreckage loot to the coast; trout, redgill, salmon, catfish and other river fish inland. Shared loot (ore, leather, potions, recipes) is split by how much of the zone's fishing is coast. That makes area rates estimates. <b>Mithril Bound Trunks</b> lists the coasts trunks come from (Stranglethorn, Tanaris, Riverglades, Feralas and Azshara) with a hand-drawn route along each shoreline; trunks per hour is your Trunks / hour box (40 by default, for Floating Wreckage pools with Luremaster), because Wowhead Forever has no wreckage-pool data or locations yet. <b>By catch</b> lists every catch and which areas it comes from. Zones: the Classic 205 tier (Azshara, Felwood, Feralas, Moonglade, Tanaris, The Hinterlands, Un'Goro Crater, Western Plaguelands), the 330 tier (Burning Steppes, Deadwind Pass, Eastern Plaguelands, Silithus, Winterspring), plus Stranglethorn Vale, Riverglades and Mount Hyjal. Per hour = catch rate × average stack × your catches per hour (240 by default, about one every 15 seconds). Value: fish and materials use your AH price after the cut, or the vendor price if that's higher; recipes always use the AH price; trunks, crates, chests and bloated fish use the average value of their contents plus coin, with green gear inside at its vendor price. Locked chests need a rogue to open. Iron Bound Trunk, Bloated Rockscale Cod, Bloated Glossy Mightfish and a few others have no contents recorded on Wowhead Forever yet. Burning Steppes, Silithus and Un'Goro have very few recorded casts, so their rates are rough. Data collected from Wowhead Forever on 11 Dec 2026.</p>
-  <p><b>Herbalism.</b> Skill needed and spawn points come from Wowhead Forever, collected on 26 Dec 2026, for the one zone where each herb has the most. Swiftthistle, Wildvine, Frilled Lichen, Rosecap, Stranglevine and Death Lotus have no nodes: they're bonuses from other herbs, listed as warcraft.wiki.gg has them. </p>
+  <p><b>Herbalism.</b> Skill needed and spawn points come from Wowhead Forever, collected on 26 Dec 2026, for the one zone where each herb has the most. Swiftthistle, Wildvine, Frilled Lichen, Rosecap, Stranglevine and Death Lotus have no nodes: they're bonuses from other herbs, listed as warcraft.wiki.gg has them. Farming routes group nearby spawn points into stops weighted by price, find the shortest loop through them, and shorten it by dropping the least worthwhile stops, while still passing at least 70% of the zone's herbs by worth. </p>
   <p><b>Levelling.</b> Works out the cheapest route to 300 for any of the eight crafting professions. Yellow and grey points come from Umbral Market's recipe feed. Trainers' learning skills come from Classic 1.12 (the open CMaNGOS database), or the point where Forever turns the recipe yellow if that's lower: Forever moved many Leatherworking, Tailoring and Blacksmithing recipes down, and almost none up. Enchants that go straight onto gear are included here. More notes are on the tab.</p>
   <p><b>Backup.</b> Everything you set is kept only in this browser. Settings → Backup saves it to a file you can restore here or on another computer.</p>
   <p><b>Outliers.</b> A recipe is flagged ⚠ Outlier, greyed out and left out of every recommendation (it still sorts in its normal place by whichever column you've picked) when its margin is over 300% and fewer than 20 are listed or sold a day, its sell price is 60%+ away from its 7-day average, or fewer than 3 are listed. Those are almost always thin or mispriced markets, like a fish with one cheap listing. They're hidden by default; untick "Hide outliers" to see them.</p>
@@ -1160,21 +1168,76 @@ const HERBX=[[2452,"Swiftthistle",50,"20-40% chance",[785,2450]],[8153,"Wildvine
 const herbNames=ids=>{const n=ids.map(i=>HERBS.find(h=>h[0]===i)[1]);return n.length>4?`${n.slice(0,3).join(', ')} and ${n.length-3} more`:n.join(n.length===2?' or ':', ')};
 // where to pick an item: its best zone, or the herbs it comes with
 function herbWhere(id){const h=HERBS.find(x=>x[0]===id),x=HERBX.find(x=>x[0]===id);return h?{name:h[1],text:HERBZ[h[3]],skill:h[2]}:x?{name:x[1],text:'with '+herbNames(x[4]),skill:x[2]}:null}
-function herbRows(need){const cut=Math.max(0,+S.cut||0)/100;
- return [...HERBS,...HERBX.map(([id,name,skill,how,from])=>[id,name,skill,null,[],how,from])].map(([id,name,skill,z,pts,how,from])=>{const price=farmPrice(id),a7=avg7All(id),sold=soldDay(id),net=price==null?null:Math.max(0,price*(1-cut)-depLoss(id));
+// what one sells for after the cut and lost deposits
+function herbNet(id){const p=farmPrice(id);return p==null?null:Math.max(0,p*(1-Math.max(0,+S.cut||0)/100)-depLoss(id))}
+function herbRows(need){
+ return [...HERBS,...HERBX.map(([id,name,skill,how,from])=>[id,name,skill,null,[],how,from])].map(([id,name,skill,z,pts,how,from])=>{const price=farmPrice(id),a7=avg7All(id),sold=soldDay(id),net=herbNet(id);
   return{id,name,skill,z,how,from,zone:z?HERBZ[z]:'With '+herbNames(from),pts,spots:z?pts.length:null,price,pct:price&&a7?(price-a7)/a7:null,sold,day:net==null?null:net*sold*shareOf(),need:need[id]||0}})}
 const herbOpen=new Set();
-function renderHerb(){const q=(S.herbQ||'').toLowerCase().trim(),max=+S.herbSkill>0?+S.herbSkill:300,{k,d}=S.herbSort||{k:'price',d:-1};
+function renderHerb(){const view=S.herbTab==='routes'?'routes':'herbs';document.querySelectorAll('#herbView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));$('herbList').hidden=view!=='herbs';$('herbRoutes').hidden=$('herbHrL').hidden=view!=='routes';
+ const q=(S.herbQ||'').toLowerCase().trim(),max=+S.herbSkill>0?+S.herbSkill:300,{k,d}=S.herbSort||{k:'price',d:-1};
+ if(view==='routes')return renderHerbRoutes(herbRows({}).filter(r=>r.skill<=max),q);
  const rows=herbRows(levelPlan('alchemy').mats).filter(r=>r.skill<=max&&(!q||(r.name+' '+r.zone).toLowerCase().includes(q))).sort((a,b)=>k==='name'||k==='zone'?d*a[k].localeCompare(b[k]):d*((a[k]??-1e15)-(b[k]??-1e15)));
  $('herbT').querySelector('tbody').innerHTML=rows.map(r=>{const o=herbOpen.has(r.id);
   return `<tr class="farmrow" data-h="${r.id}" style="cursor:pointer"><td><div class="nm"><span class="caret">${o?'▾':'▸'}</span>${icon(r.id)}<div>${link(r.id,r.name)}</div></div></td><td><b>${coin(r.price)}</b></td><td>${pct(r.pct)}</td><td>${r.skill}</td><td class="src">${esc(r.zone)}${r.how?`<small class="m" style="display:block">${esc(r.how)}</small>`:''}</td><td>${r.spots??'<span class="m">–</span>'}</td><td>${few(r.sold)}</td><td>${coin(r.day)}</td><td>${r.need?few(r.need):'<span class="m">–</span>'}</td></tr>`
-  +(o?`<tr class="det"><td colspan="9">${r.from?`<p style="margin:4px 0">${esc(r.name)} has no nodes of its own. You get it as a bonus (${esc(r.how)}) when you pick:</p><div class="chips">${r.from.map(i=>HERBS.find(h=>h[0]===i)).map(h=>`<span class="chip" data-tt="${h[0]}">${esc(h[1])} · ${esc(HERBZ[h[3]])} · skill ${h[2]}</span>`).join('')}</div>`:`<div class="farmmap" style="max-width:620px"><div class="mapbox"><img src="https://wow.zamimg.com/images/wow/classicplus/maps/enus/zoom/${r.z}.jpg" alt="Map of ${esc(r.zone)}" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('nomap')">${r.pts.map(p=>`<i style="left:${p[0]}%;top:${p[1]}%"></i>`).join('')}</div><p class="m" style="font-size:12px;margin:4px 0 0">Every spawn point recorded for ${esc(r.name)} in ${esc(r.zone)}, the zone with the most. Only some are up at once.</p></div>`}</td></tr>`:'')}).join('')||'<tr><td colspan="9" class="more">No herbs match.</td></tr>';
+  +(o?`<tr class="det"><td colspan="9">${r.from?`<p style="margin:4px 0">${esc(r.name)} has no nodes of its own. You get it as a bonus (${esc(r.how)}) when you pick:</p><div class="chips">${r.from.map(i=>HERBS.find(h=>h[0]===i)).map(h=>`<span class="chip" data-tt="${h[0]}">${esc(h[1])} · ${esc(HERBZ[h[3]])} · skill ${h[2]}</span>`).join('')}</div>`:`<div class="farmmap" style="max-width:620px">${herbMap([r],r.z,herbRoute([r]))}<p class="m" style="font-size:12px;margin:4px 0 0">${herbKey([r])}. Every spawn point recorded in ${esc(r.zone)}, the zone with the most, and a loop past the best of them. Only some are up at once.</p></div>`}</td></tr>`:'')}).join('')||'<tr><td colspan="9" class="more">No herbs match.</td></tr>';
  const m=sortMark($('herbT'),k,d,'tbody tr.farmrow');$('hintHerb').innerHTML=`${rows.length} herbs · sorted by <b>${esc(m.name)}</b> (${d<0?'highest':'lowest'} first)`}
 
 {for(const k of ['herbQ','herbSkill']){$(k).value=S[k]??'';$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderHerb()})}
  $('herbT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const s=S.herbSort||{k:'price',d:-1};S.herbSort={k,d:s.k===k?-s.d:['name','zone','skill'].includes(k)?1:-1};save();renderHerb()});
  $('herbT').querySelector('tbody').addEventListener('click',e=>{if(e.target.closest('a'))return;const tr=e.target.closest('[data-h]');if(!tr)return;const id=+tr.dataset.h;herbOpen.has(id)?herbOpen.delete(id):herbOpen.add(id);renderHerb()});}
 
+// ---------- herb routes: a loop through each zone's spawn points, worked out from where herbs grow and what they sell for ----------
+// Distances use the map's shape (772 x 515), so 1 = 1% of its height
+const MAPW=772/515,hrDist=(a,b)=>Math.hypot((a[0]-b[0])*MAPW,a[1]-b[1]);
+const loopLen=s=>s.reduce((t,p,i)=>t+hrDist(p,s[(i+1)%s.length]),0);
+// how far a point is from a stretch of the route
+function offLine(p,a,b){const dx=(b[0]-a[0])*MAPW,dy=b[1]-a[1],px=(p[0]-a[0])*MAPW,py=p[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,(px*dx+py*dy)/l)):0;return Math.hypot(px-t*dx,py-t*dy)}
+const NEAR=3; // close enough to see on the minimap as you pass
+// pts: [x, y, worth]. Returns the stops in order; the last leads back to the first
+function herbLoop(pts){
+ // 1. group spawn points into stops, richest spot first
+ const stops=[],sum=a=>a.reduce((t,p)=>t+p[2],0),by=pts.map(p=>pts.flatMap((q,i)=>hrDist(p,q)<=NEAR?[i]:[])),w=by.map(g=>g.reduce((t,i)=>t+pts[i][2],0)),used=pts.map(()=>false);
+ for(let left=pts.length;left;){let top=-1;for(let i=0;i<pts.length;i++)if(!used[i]&&(top<0||w[i]>w[top]+1e-6))top=i;
+  const g=by[top].filter(i=>!used[i]),n=g.length;stops.push([g.reduce((t,i)=>t+pts[i][0],0)/n,g.reduce((t,i)=>t+pts[i][1],0)/n,g.reduce((t,i)=>t+pts[i][2],0)]);
+  for(const i of g){used[i]=true;left--;for(const j of by[i])w[j]-=pts[i][2]}}
+ if(stops.length<4)return stops;
+ // 2. shortest loop: always go to the nearest stop, then uncross it
+ let tour=[stops[0]],rest=stops.slice(1);while(rest.length){const at=tour.at(-1);let b=0;rest.forEach((s,i)=>{if(hrDist(at,s)<hrDist(at,rest[b]))b=i});tour.push(rest.splice(b,1)[0])}
+ const uncross=()=>{for(let again=true,k=0;again&&k<60;k++){again=false;const n=tour.length;for(let i=0;i<n-1;i++)for(let j=i+2;j<n;j++){if(!i&&j===n-1)continue;const a=tour[i],b=tour[i+1],c=tour[j],d=tour[(j+1)%n];if(hrDist(a,c)+hrDist(b,d)<hrDist(a,b)+hrDist(c,d)-1e-9){for(let x=i+1,y=j;x<y;x++,y--)[tour[x],tour[y]]=[tour[y],tour[x]];again=true}}}};
+ uncross();
+ // 3. shorten the lap: leave out the stops that add most running for what they're worth, but keep 75% of the zone's herbs by worth (a few at the edge of a stop are missed, so at least 70% are really passed)
+ const all=sum(stops);let have=all,len=loopLen(tour);
+ while(tour.length>4){let best=null;tour.forEach((s,i)=>{const n=tour.length,a=tour[(i+n-1)%n],b=tour[(i+1)%n],cut=hrDist(a,s)+hrDist(s,b)-hrDist(a,b);if(have-s[2]<all*.75)return;const r=(have-s[2])/(len-cut);if(!best||r>best.r)best={i,r,cut,w:s[2]}});if(!best)break;tour.splice(best.i,1);have-=best.w;len-=best.cut}
+ uncross();
+ const s=tour.reduce((b,p,i)=>p[2]>tour[b][2]?i:b,0);return[...tour.slice(s),...tour.slice(0,s)]}
+const onLoop=(p,s)=>s.some((a,i)=>offLine(p,a,s[(i+1)%s.length])<=NEAR);
+const _loops=new Map();
+// hs: rows from herbRows. Worth is what's left after the cut; herbs with no price only count a little
+function herbRoute(hs){const key=hs.map(h=>h.id+':'+Math.round(herbNet(h.id)||0)).join();if(_loops.has(key))return _loops.get(key);
+ const stops=herbLoop(hs.flatMap(h=>h.pts.map(p=>[p[0],p[1],Math.max(1,herbNet(h.id)||0)]))),r={stops,on:hs.map(h=>h.pts.filter(p=>onLoop(p,stops)).length)};
+ if(_loops.size>200)_loops.clear();_loops.set(key,r);return r}
+const HCOL=['#ffd100','#5ad1ff','#ff8ad8','#8dff8a','#ffa65a'];
+function herbMap(hs,z,route){const s=route.stops,pl=[...s,s[0]].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),line=(c,w,x='')=>`<polyline points="${pl}" fill="none" stroke="${c}" style="stroke-width:${w}px" vector-effect="non-scaling-stroke" stroke-linejoin="round"${x}/>`;
+ return `<div class="mapbox"><img src="https://wow.zamimg.com/images/wow/classicplus/maps/enus/zoom/${z}.jpg" alt="Map of ${esc(HERBZ[z])} with a herb route" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('nomap')">${hs.map((h,i)=>h.pts.map(p=>`<i class="hdot" style="left:${p[0]}%;top:${p[1]}%;background:${HCOL[i%HCOL.length]}"></i>`).join('')).join('')}${s.length>2?`<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none">${line('#000',6,' stroke-opacity=".6"')}${line('#fff',2.5,' stroke-dasharray="8 5"')}</svg><b class="ctr" style="left:${s[0][0]}%;top:${s[0][1]}%;border-color:#4ade80" title="Start"></b>`:''}</div>`}
+const herbKey=hs=>hs.map((h,i)=>`<b style="color:${HCOL[i%HCOL.length]}">●</b> ${esc(h.name)}`).join(' · ')+' · <b style="color:#4ade80">○</b> start';
+const LOTUS=13468; // rarely up, so its route is never ranked as if you could pick one after another
+const KELP=3820; // grows on the sea bed, so it gets a route of its own
+function zoneRoutes(rows){const by={};for(const r of rows)if(r.z){const k=r.z+(r.id===KELP?'k':'');(by[k]=by[k]||[]).push(r)}const hr=Math.max(0,+S.herbHr||0);
+ return Object.entries(by).map(([key,hs])=>{const route=herbRoute(hs),n=route.on.reduce((a,b)=>a+b,0),total=hs.reduce((t,h)=>t+h.pts.length,0),mix=hs.map((h,i)=>({h,on:route.on[i],share:n?route.on[i]/n:0})),priced=mix.some(m=>herbNet(m.h.id)!=null);
+  const rare=hs.every(h=>h.id===LOTUS);
+  return{key,rare,z:hs[0].z,name:HERBZ[hs[0].z]+(key.endsWith('k')?' coast':''),hs,route,mix,n,total,skill:Math.max(...hs.map(h=>h.skill)),worth:priced?mix.reduce((t,m)=>t+m.share*(herbNet(m.h.id)||0),0):null,
+   gph:priced&&hr&&!rare?mix.reduce((t,m)=>t+(herbNet(m.h.id)!=null?sellHour(m.h.id,hr*m.share,herbNet(m.h.id)):0),0):null}})}
+const hrOpen=new Set();
+function renderHerbRoutes(rows,q){const s=S.hrSort||{k:'worth',d:-1},{k,d}=s,rs=zoneRoutes(rows).filter(r=>!q||(r.name+' '+r.hs.map(h=>h.name).join(' ')).toLowerCase().includes(q)).sort((a,b)=>k==='name'?d*a.name.localeCompare(b.name):(k==='worth'?a.rare-b.rare:0)||d*((a[k]??-1e15)-(b[k]??-1e15)));
+ $('hrT').querySelector('tbody').innerHTML=rs.map(r=>{const o=hrOpen.has(r.key);
+  return `<tr class="farmrow" data-hr="${r.key}" style="cursor:pointer"><td><div class="nm"><span class="caret">${o?'▾':'▸'}</span><div><b>${esc(r.name)}</b><small>${r.hs.map(h=>`${esc(h.name)} (${h.skill})`).join(', ')}</small></div></div></td><td><b>${coin(r.worth)}</b>${r.rare?'<small class="w" style="display:block">rarely up</small>':''}</td><td>${r.gph==null?'<span class="m">–</span>':coin(r.gph)}</td><td>${r.skill}</td><td>${r.n} <span class="m">of ${r.total}</span></td></tr>`
+  +(o?`<tr class="det"><td colspan="5"><div class="farmdet hroute"><div class="farmmap">${herbMap(r.hs,r.z,r.route)}<p class="m" style="font-size:12px;margin:4px 0 0">${herbKey(r.hs)}</p></div><div><h4>On this route</h4><table class="mini"><thead><tr><th>Herb</th><th>Skill</th><th>Spawn points passed</th><th>Price</th></tr></thead><tbody>${r.mix.map(m=>`<tr><td>${link(m.h.id,m.h.name)}</td><td>${m.h.skill}</td><td>${m.on} <span class="m">of ${m.h.pts.length}</span></td><td>${coin(m.h.price)}</td></tr>`).join('')}</tbody></table><p class="m" style="font-size:12px">A loop, so go either way round and keep going. Lines are straight: go around hills${r.key.endsWith('k')?' and come up for air':', water and enemy towns'}.${r.rare?' Black Lotus is rarely up and others will be looking for it, so check these spots while you do something else in the zone.':''}</p></div></div></td></tr>`:'')}).join('')||'<tr><td colspan="5" class="more">No routes match.</td></tr>';
+ const m=sortMark($('hrT'),k,d,'tbody tr.farmrow');$('hintHerb').innerHTML=`${rs.length} routes · sorted by <b>${esc(m.name)}</b> (${d<0?'highest':'lowest'} first)`}
+{$('herbView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.herbTab=b.dataset.v;save();renderHerb()});
+ $('herbHr').value=S.herbHr??'';$('herbHr').addEventListener('input',e=>{S.herbHr=e.target.value;save();renderHerb()});
+ $('hrT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const s=S.hrSort||{k:'worth',d:-1};S.hrSort={k,d:s.k===k?-s.d:['name','skill'].includes(k)?1:-1};save();renderHerb()});
+ $('hrT').querySelector('tbody').addEventListener('click',e=>{if(e.target.closest('a'))return;const tr=e.target.closest('[data-hr]');if(!tr)return;const k=tr.dataset.hr;hrOpen.has(k)?hrOpen.delete(k):hrOpen.add(k);renderHerb()})}
 // ---------- what trainers teach, and from what skill: {recipe id: skill} ----------
 // The recipe feed has no learning skill for trainer recipes. These are the trainers' requirements in Classic 1.12 (CMaNGOS classic-db, matched by spell, collected 26 Dec 2026), with 1 for the recipes a new crafter already knows.
 // Where Forever turns a recipe yellow before Classic taught it, the yellow point is used instead: on recipe items, where the feed gives both, Forever lowered plenty of Leatherworking, Tailoring and Blacksmithing skills, raised only two recipes, and hardly touched the rest.
@@ -1266,7 +1329,7 @@ function itemPanel(id){
  f.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},150));
  box.addEventListener('mousedown',e=>{const li=e.target.closest('[data-id]');if(li){e.preventDefault();pick(+li.dataset.id)}});
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();f.focus()}});
- $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbSkill='';$('herbSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}
+ $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbTab='herbs';S.herbSkill='';$('herbSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}
 // ---------- dashboard: the best of every tab ----------
 const myProfs=()=>S.have&&S.have.length?S.have:Object.keys(PROFS);
 function bestCrafts(){return myProfs().flatMap(prof=>calc(prof).filter(r=>!r.cross&&!r.out&&!r.xm&&r.inc>0&&r.days!=null&&r.days<=7&&!(prof==='cooking'&&S.hideOven&&r.oven)).map(r=>({...r,prof}))).sort((a,b)=>b.inc-a.inc)}
@@ -1349,8 +1412,8 @@ const TOUR=[
   p:'<b>Vendor → auction house</b> lists vendor goods that sell for more on the auction house. <b>Auction house → vendor</b> lists auctions going for less than a vendor pays: buy them, sell them to any vendor, and there\'s no waiting for a buyer.'},
  {h:'Mob farming: where to kill things',tab:'farm',at:()=>$('farmQ').closest('.filters'),
   p:'Areas ranked by <b>Steady gold / hour</b>, which leaves out rare lucky drops. Tick <b>I skin</b> if you do, and type your own <b>Kills / hour</b> once you\'ve timed yourself, because the starting number is a guess. Click an area for its map and drops.'},
- {h:'Herbalism: what to pick',tab:'herb',at:()=>$('herbQ').closest('.filters'),
-  p:'Which herbs sell, the best zone for each, and its spawn points on a map: click a herb to see it. Put your Herbalism skill in the box to hide the ones you can\'t pick yet.'},
+ {h:'Herbalism: what to pick',tab:'herb',at:()=>$('herbView'),
+  p:'<b>Herbs</b> shows which ones sell and the best zone for each. <b>Farming routes</b> has a loop to run in each zone, drawn on its map. Put your Herbalism skill in the box to hide the ones you can\'t pick yet.'},
  {h:'Fishing: where to cast',tab:'fish',at:()=>$('fishView'),
   p:'<b>Fishing areas</b> ranks each zone\'s coast and inland water by gold an hour. <b>Mithril Bound Trunks</b> has routes along the coasts where they come up. <b>By catch</b> works the other way round: pick a fish and see where to get it.'},
  {h:'Levelling: the cheapest way to 300',tab:'level',at:()=>$('lvPick'),

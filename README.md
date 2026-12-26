@@ -12,7 +12,7 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 - **Craft** (eight professions). Every recipe's materials, profit per craft and profit per day at your share of real sales. A material is costed at what it takes to make when that's cheaper than buying it.
 - **Flips.** Buy on Blackwater, sell on your own auction house, rated by risk.
 - **Vendors.** Vendor goods that sell for more on the auction house, and auctions listed for less than a vendor pays.
-- **Herbalism.** Which herbs sell and where they grow.
+- **Herbalism.** Which herbs sell, where they grow, and a loop to farm in each zone.
 - **Mob farming** and **Fishing.** Gold an hour by area, with maps, limited to what your auction house actually buys.
 - **Levelling.** The cheapest way to level any of the eight crafting professions to 300 at today's prices, and what to buy for it.
 - **Materials** and **Shopping list.** When to buy, and one list grouped by where to go. 🛒 on any tab adds to it.

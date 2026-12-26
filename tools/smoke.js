@@ -10,6 +10,7 @@
    Nothing leaves the machine: every request is answered here or blocked. Exits 1 on any problem. */
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 const vm = require("vm");
 const { ROOT, INDEX } = require("./build");
 
@@ -94,6 +95,13 @@ function recorded(dir) {
   };
 }
 
+/* runs the jobs a few at a time: with every page open at once, a small machine is too busy to click in time */
+async function pool(jobs, size) {
+  const out = []; let next = 0;
+  await Promise.all(Array.from({ length: size }, async () => { while (next < jobs.length) { const i = next++; out[i] = await jobs[i](); } }));
+  return out;
+}
+
 /* ---- one page. opts: saved (localStorage state), size, hash ---- */
 async function open(browser, file, feed, { saved, size = [1440, 900], hash = "" } = {}) {
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] } });
@@ -161,11 +169,11 @@ if (require.main === module) (async () => {
     const [part, parts] = (opt("--part") || "1/1").split("/").map(Number);
     if (!(part >= 1 && part <= parts)) throw new Error("--part wants something like 2/3");
     const jobs = [
-      ...[[1440, 900], [390, 844]].map(size => part === 1 ? drawTabs(browser, file, feed, { saved: { setup: 1 }, size }, shots) : []),
-      // each check gets its own page, so they can all run at once
-      ...checks.filter((c, i) => i % parts === part - 1).map(async c => { try { await c.run(o => open(browser, file, feed, o)); return { name: c.name }; } catch (e) { return { name: c.name, why: String(e.message || e).split("\n").slice(0, 6).join("\n         ") }; } }),
+      ...[[1440, 900], [390, 844]].map(size => async () => part === 1 ? drawTabs(browser, file, feed, { saved: { setup: 1 }, size }, shots) : []),
+      // each check gets its own page, so they can run side by side
+      ...checks.filter((c, i) => i % parts === part - 1).map(c => async () => { try { await c.run(o => open(browser, file, feed, o)); return { name: c.name }; } catch (e) { return { name: c.name, why: String(e.message || e).split("\n").slice(0, 6).join("\n         ") }; } }),
     ];
-    const [desk, phone, ...rest] = await Promise.all(jobs);
+    const [desk, phone, ...rest] = await pool(jobs, Math.max(4, Math.min(12, os.cpus().length * 2)));
     for (const [n, l] of [["desktop", desk], ["phone", phone]]) for (const x of l) say(!x.p.length, `${n} ${x.t} (${x.rows} rows)`, x.p.join("\n         "));
     for (const r of rest) say(!r.why, r.name, r.why);
   } finally { await browser.close(); }

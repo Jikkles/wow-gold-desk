@@ -268,6 +268,9 @@ check("herbs: worth a day, maps, and the cheapest way to level Alchemy", async o
   const d = await open({ saved: { ...PLAIN, tab: "herb", lvTo: 21 } });
   near(await d.desk("herbRows({}).find(r=>r.id===765).day"), 900 * .2 * 95, "Silverleaf a day");
   await d.page.click('[data-h="765"]'); assert.ok(await d.page.locator("#herbT .mapbox i").count() > 100);
+  assert.equal(await d.page.locator('#herbT tr[data-h]').count(), 36); assert.ok(await d.desk("HERBX.every(x=>x[4].every(i=>HERBS.some(h=>h[0]===i)))"));
+  await d.page.click('[data-h="248822"]'); assert.match(await d.page.innerText('#herbT tr.det'), /Lotus Claw[\s\S]*Demonsage · Mount Hyjal/);
+  await d.desk("itemPanel(249274)"); assert.match(await d.page.innerText('#itemDlg'), /Pick it\s+with Sungrass/); await d.page.keyboard.press('Escape');
   const plan = () => d.desk("(L=>({cost:L.cost,rec:L.recipes,mats:L.mats,steps:L.steps.map(s=>[s.c.r.name,s.from,s.to,s.n])}))(levelPlan())");
   // Force: 100 a craft, certain to 10. Brew: 10 a craft from 5, once its 300 recipe is bought
   let p = await plan(); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 5, 4], ["Bargain Brew", 5, 21, 16]]); near(p.cost, 560, "materials"); near(p.rec, 300, "recipe"); assert.deepEqual(p.mats, { 765: 4, 2449: 16 });

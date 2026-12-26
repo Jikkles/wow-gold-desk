@@ -47,7 +47,7 @@ const WOWHEAD_SELL = { 2592: "<span class=\"moneycopper\">33</span>", 273127: "<
 
 function madeUp() {
   const src = f => { const p = path.join(ROOT, "src/data", f); return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : ""; };
-  const data = vm.runInNewContext(`${src("farming.js")};${src("fishing.js")};${src("herbs.js")};({FARM,FISHI,FISHC,HERBS})`);
+  const data = vm.runInNewContext(`${src("farming.js")};${src("fishing.js")};${src("herbs.js")};({FARM,FISHI,FISHC,HERBS:[...HERBS,...HERBX]})`);
   const names = new Map();
   for (const a of data.FARM) for (const d of a.drops || a[6] || []) Array.isArray(d) ? names.set(d[0], d[1]) : names.set(d.id, d.name);
   for (const f of data.FISHI) names.set(f[0], f[1]);

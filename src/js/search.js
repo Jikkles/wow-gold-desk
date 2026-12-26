@@ -18,7 +18,7 @@ function itemPanel(id){
  ${sec('Made with',made.slice(0,4).map(([p,x])=>{const r=calc(p).find(z=>z.rid===x.recipe);return `${go(p,x.name,PROFS[p].label)}${r&&r.p1!=null?` · ${coin(r.p1)} profit a craft`:''}`}))}
  ${sec('Used in',used.slice(0,8).map(([p,x])=>`${go(p,x.name,esc(x.name))} <span class="m">${PROFS[p].label}</span>`).concat(used.length>8?[`<span class="m">and ${used.length-8} more</span>`]:[]))}
  ${sec('Farm it',farms.map(({a,d})=>`${go('farm',a.title+' '+a.zone,esc(a.title))} <span class="m">${esc(a.zone)} · about ${d.ph<1?d.ph.toFixed(2):Math.round(d.ph)} an hour</span>`))}
- ${sec('Pick it',HERBS.filter(h=>h[0]===id).map(h=>`${go('herb',h[1],esc(HERBZ[h[3]]))} <span class="m">Herbalism ${h[2]}</span>`))}
+ ${sec('Pick it',[herbWhere(id)].filter(Boolean).map(h=>`${go('herb',h.name,esc(h.text))} <span class="m">Herbalism ${h.skill}</span>`))}
  ${sec('Fish it',fish&&fish.areas?fish.areas.slice(0,3).map(x=>`${go('fish',x.a.name,esc(x.a.name))} <span class="m">about ${x.ph<1?x.ph.toFixed(2):Math.round(x.ph)} an hour</span>`):[])}`;
  if(!$('itemDlg').open)$('itemDlg').showModal()}
 {const f=$('find'),box=$('findList');let sel=0,hits=[];

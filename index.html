@@ -253,7 +253,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <label>Realm <select id="ruleset"><option value="pvp">PvP</option><option value="normal">PvE</option><option value="rp">RP</option><option value="rppvp">RP PvP</option></select></label>
   <label>Faction <select id="faction"><option value="alliance">Alliance</option><option value="horde">Horde</option><option value="neutral">Blackwater</option></select></label>
   <label title="What a material costs you, and the price compared with its 7-day average. Selling always assumes 1c under the lowest listing">Buying price <select id="basis"><option value="mkt">Market value (cheapest 15%)</option><option value="minp">Lowest buyout</option><option value="med">Median</option></select></label>
-  <label title="Where sales per day comes from. tk.gg stopped sharing the history behind the 7-day averages on 26 Dec 2026, so once the ones this browser has are 2 days old, the last 24 hours are used. The region's average fills in while tk.gg is down">Sales data <select id="sales"><option value="avg">Your house, 7-day average</option><option value="sure">Your house, 7-day average, confirmed only</option><option value="day">Your house, last 24 hours</option><option value="tsm">Region average (TSM), runs low</option></select></label>
+  <label title="Where sales per day comes from. EU auction houses are counted by the desk from Blizzard's data. The region's average fills in where there's no count for yours">Sales data <select id="sales"><option value="avg">Your house, 7-day average</option><option value="sure">Your house, 7-day average, confirmed only</option><option value="day">Your house, last 24 hours</option><option value="tsm">Region average (TSM), runs low</option></select></label>
   <label title="How much of each item's daily sales you expect to win. Counted lower where more than a day of sales is already listed">Your share <input type="number" id="share" min="1" max="100" step="5"> %</label>
   <label title="Most crafts you'd make in a day; caps Profit / day, and is shared by everything in Today's plan">Max crafts / day <input type="number" id="cap" min="1" step="50"></label>
   <label>AH cut <input type="number" id="cut" min="0" max="20" step="1"> %</label>
@@ -496,10 +496,10 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <p><b>Shopping list.</b> Press 🛒 on any recipe, flip, material or vendor item to add it. The list groups everything by where to buy it, adds up shared materials, and says what to make first.</p>
   <p><b>Look up an item.</b> Press / or use the box at the top to see any item's prices, a chart of its market value over the last 30 days, what makes it, what uses it, and where to farm or fish it. Point at the chart, or use the arrow keys, to read a day.</p>
   <p><b>What's changed.</b> The Dashboard compares prices with your last visit. Coming back after 4 hours or more counts as a new visit. It shows crafts whose profit moved 15% or more, materials for your ★ recipes that moved 10% or more, and flips that are new or gone. Materials aren't red or green, because a dearer one costs you if you buy it and pays you if you gather it. <b>Worth more to farm</b> (or skin, or fish) means a dearer material would earn at least a tenth of your best farming or fishing hour by itself. <b>Usually</b> marks a price at least half as much again, or a third less, than its middle price over the last 7 days. The cheap listings may just have sold out for a while, so check in game before farming or buying. Old profits are worked out again with today's settings and sales, so only prices can move them. It's kept in this browser, for each auction house, and isn't part of a backup.</p>
-  <p><b>Freshest source.</b> Prices come from three feeds, and each refresh uses whichever has the newest scan of your auction house. Umbral Market and tk.gg read Blizzard's hourly auction data, so they usually show the same scan. <a href="https://ahledger.com/wow-forever/economy" rel="nofollow">AHledger</a> collects full scans uploaded by players from in-game addons (the game allows one every 15 minutes), so it's often newer than Blizzard's data. When a newer feed wins, its lowest buyouts, medians and listed counts replace the older ones, and market value is kept between the new lowest buyout and median. Hover over "freshest" in the status line to see each feed's scan time. AHledger has no Blackwater data, so Blackwater prices always come from Umbral. Sales per day still come from tk.gg. Leave "Check all feeds every 2 min" ticked to pick up player scans between Blizzard's hourly updates. WoWAuctionHouse can't be used: its prices come from a private API that other sites aren't allowed to read, and it reads the same hourly Blizzard data anyway.</p>
+  <p><b>Freshest source.</b> Prices come from three feeds, and each refresh uses whichever has the newest scan of your auction house. Umbral Market and tk.gg read Blizzard's hourly auction data, so they usually show the same scan. <a href="https://ahledger.com/wow-forever/economy" rel="nofollow">AHledger</a> collects full scans uploaded by players from in-game addons (the game allows one every 15 minutes), so it's often newer than Blizzard's data. When a newer feed wins, its lowest buyouts, medians and listed counts replace the older ones, and market value is kept between the new lowest buyout and median. Hover over "freshest" in the status line to see each feed's scan time. AHledger has no Blackwater data, so Blackwater prices always come from Umbral. Sales per day are counted separately (below). Leave "Check all feeds every 2 min" ticked to pick up player scans between Blizzard's hourly updates. WoWAuctionHouse can't be used: its prices come from a private API that other sites aren't allowed to read, and it reads the same hourly Blizzard data anyway.</p>
   <p><b>How fresh.</b> Blizzard publishes each auction house about once an hour, so no site can be fresher. The Live link listens to tk.gg and refreshes the moment a new scan of your house lands, then again 4 minutes later so Umbral has caught up. Every 2 minutes ("Check all feeds every 2 min") it also checks Umbral, tk.gg and AHledger for a newer scan and does a full refresh only when one has arrived, so player-uploaded scans are picked up within a couple of minutes. Do an Auctionator or TSM scan in game before a big buy.</p>
   <p><b>Prices.</b> Main feed: Umbral Market (lowest buyout, market value = average of the cheapest 15% of units, median, 7-day history). Second opinion and backup: auctionhouse.tk.gg. Vendor prices come from tk.gg's vendor list (plus Flagon of Dwarven Honeymead at 15s, from innkeepers and bartenders), divided by 5 for goods only sold in stacks of 5 (water, milk, Mild Spices, vials, Holiday Spices, Morning Glory Dew).</p>
-  <p><b>Sales per day.</b> Counted in units, not auctions: 5 stacks of 100 count as 500. tk.gg compares Blizzard's hourly scans of your own auction house and works out what was bought, leaving out auctions that expired or were cancelled. "Your house, 7-day average" (default) averaged the last 7 full days, but on 26 Dec 2026 tk.gg stopped sharing the daily history it needs. Averages already in this browser are used until they're 2 days old. After that, and for anything marked "last 24h", it's the last 24 hours, so one busy or quiet day can mislead you. "Region avg" marks a figure used because there's none for your auction house. tk.gg is certain of only some of those sales, shown as "confirmed" underneath; the rest look like sales, but a few could be auctions someone cancelled. "Confirmed only" counts just the certain ones, so it's the cautious choice and usually too low. Neither can see an auction listed and bought between two scans. Gear only has estimated sales and shows "est.". "Region average (TSM)" is TradeSkillMaster's average across every auction house in the region, quiet ones included. On a busy house it's often under a fifth of what really sells.</p>
+  <p><b>Sales per day.</b> Counted in units, not auctions: 5 stacks of 100 count as 500. For EU auction houses the desk counts them itself: every hour it compares Blizzard's latest scan with the one before and works out what was bought, leaving out auctions that expired or were cancelled. "Your house, 7-day average" (default) averages the last 7 full days, or as many as have been counted. Anything marked "last 24h" has no average yet, so one busy or quiet day can mislead you. Where the desk has no count, tk.gg's last 24 hours are used if it's answering. "Region avg" marks a figure used because there's none for your auction house. Only some of those sales are certain, shown as "confirmed" underneath; the rest look like sales, but a few could be auctions someone cancelled. "Confirmed only" counts just the certain ones, so it's the cautious choice and usually too low. Neither can see an auction listed and bought between two scans. Gear only has estimated sales and shows "est.". "Region average (TSM)" is TradeSkillMaster's average across every auction house in the region, quiet ones included. On a busy house it's often under a fifth of what really sells.</p>
   <p><b>Sell price.</b> Everything you'd sell is priced at 1c under your auction house's lowest listing. The exception is a stray: if so few are listed at the lowest price that they'd sell within a couple of hours (2, or 10% of a day's sales), it's 1c under the next price instead, and never more than the market value. When that comes to at least half as much again as the item's middle price over the last 7 days, the usual price is used instead: the cheap listings have probably just sold out, and yours would sell once they're back. "Listed" under a price shows the real one. This covers crafts and everything you gather; Flips and Vendors have their own limits. Materials you buy always cost today's price, with "usually" beside any that's far off. "Buying price" in Settings only changes what materials cost.</p>
   <p><b>Crowded markets.</b> Your share is for a market with up to a day of sales listed. Past that it shrinks nearly in line with the days listed: 2 days cuts it to 55%, 4 days to 31%. That matches how often auctions really sold before expiring on a WoW Forever auction house. The Sold / day column says "days listed" where it cuts your share by nearly half or more.</p>
   <p><b>Buying in bulk.</b> The cheap listings of a material run out. Past them, its price is taken to climb steadily, reaching the median by halfway through what's listed. That goes into Profit / day, the figures for 100 crafts or a stack, Levelling and the shopping list. Profit / day stops at the number of crafts that still pay, and at what's listed. A material a vendor sells never costs more than the vendor.</p>
@@ -575,7 +575,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 
 <script>
 {
-const API='https://umbralmarket.com/api/forever/v1',TK='https://auctionhouse.tk.gg',AHL='https://api.ahledger.com/v1';
+const API='https://umbralmarket.com/api/forever/v1',TK='https://auctionhouse.tk.gg',AHL='https://api.ahledger.com/v1',COUNTS='https://raw.githubusercontent.com/Jikkles/wow-gold-desk/data/sales';
 const PROFS={cooking:{label:'Cooking',mc:true,ico:'inv_misc_food_15'},first_aid:{label:'First Aid',ico:'spell_holy_sealofsacrifice'},leatherworking:{label:'Leatherworking',ico:'inv_misc_armorkit_17'},alchemy:{label:'Alchemy',ico:'trade_alchemy'},tailoring:{label:'Tailoring',ico:'trade_tailoring'},blacksmithing:{label:'Blacksmithing',ico:'trade_blacksmithing'},engineering:{label:'Engineering',ico:'trade_engineering'},enchanting:{label:'Enchanting',ico:'trade_engraving'}};
 // recipe id -> cooldown hours (Wowhead Forever spell data)
 const CDH={10487:95,9943:23,9945:23,9944:23,9946:23,9950:23,9947:23,9948:23,9949:23,9840:47,59405:47,13146:1/6,6020:1,6021:1};
@@ -672,12 +672,12 @@ const houseName=()=>S.faction==='horde'?'Horde':'Alliance';
 function priceOf(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED){const d=ahOf(DEEPROCK);if(d!=null)return d}const v=vend(id),a=ahOf(id);if(v!=null)return a!=null&&a<v?a:v;return a}
 function avg7(id){const h=H[id];if(!h)return null;const k=S.basis==='minp'?0:S.basis==='med'?2:1;const prev=h.slice(-8,-1).filter(Boolean).map(x=>x[k]).filter(x=>x>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
 function sig(id){const p=ahOf(id),a=avg7(id);return p&&a?(p-a)/a:null}
-// Units sold a day at your own auction house: its average over 7 full days if this browser has one (see sales.js), else the last 24 hours.
-// all: everything tk.gg counts as sold. sure: only what it could confirm, which misses many real sales. TSM's figure averages every
-// house in the region and runs far lower, so it's only used if picked, or when tk.gg has nothing
-const lastDay=id=>{const t=T[id]||TA[id]||{};return{all:t.vol??null,sure:t.sure??null}};
+// Units sold a day at your own auction house: its average over 7 full days if there is one (see sales.js), else the last 24 hours.
+// all: everything counted as sold. sure: only what's certain, which misses many real sales. TSM's figure averages every
+// house in the region and runs far lower, so it's only used if picked, or when nothing else has any
+const lastDay=id=>{const t=T[id]||TA[id]||{};return ownOf(id,'day')||{all:t.vol??null,sure:t.sure??null}};
 const soldIn=x=>S.sales==='sure'&&x.sure>0?x.sure:x.all;
-function salesOf(id){const tsm=(P[id]||FA[id]||{}).spd??null,day=lastDay(id),w=S.sales==='day'?null:WK[id];
+function salesOf(id){const tsm=(P[id]||FA[id]||{}).spd??null,day=lastDay(id),w=S.sales==='day'?null:weekOf(id);
  if(S.sales==='tsm'&&tsm!=null)return{v:tsm,est:false,from:'region',sure:null};
  const x=w||day,v=soldIn(x);if(v==null)return{v:tsm,est:tsm!=null,from:'region',sure:null};
  return{v,est:v>0&&!(x.sure>0),from:w?'week':'day',sure:x.sure>0?x.sure:null}}
@@ -848,7 +848,7 @@ function buildTab(prof){
 // where a sales figure isn't a full week's, and how much of it is certain
 function soldText(s){if(s.v==null||S.sales==='tsm')return '';const n=x=>Math.round(x).toLocaleString('en-GB');
  return s.from==='region'?REGION_AVG
-  :(S.sales==='avg'&&s.sure>0&&s.sure<s.v*.95?`<small class="m" style="display:block" title="Sales tk.gg is certain of. The rest left the auction house looking like sales, but a few could be cancelled auctions">${n(s.sure)} confirmed</small>`:'')+(s.from==='day'&&S.sales!=='day'?'<small class="m" style="display:block" title="There\'s no 7-day average for this one">last 24h</small>':'')}
+  :(S.sales==='avg'&&s.sure>0&&s.sure<s.v*.95?`<small class="m" style="display:block" title="Sales that are certain. The rest left the auction house looking like sales, but a few could be cancelled auctions">${n(s.sure)} confirmed</small>`:'')+(s.from==='day'&&S.sales!=='day'?'<small class="m" style="display:block" title="There\'s no 7-day average for this one">last 24h</small>':'')}
 // a warning where more is listed than sells in a couple of days
 function crowdText(id){const d=stockDays(id),c=crowding(id);return c>.55?'':`<small class="w" style="display:block" title="${Math.round(d)} days of sales are already listed, so many auctions won't sell. Your share is counted as ${+(shareOf(id)*100).toFixed(1)}% instead of ${+S.share||20}%">${Math.round(d)} days listed</small>`}
 // what the table leaves out, in the row you click open
@@ -946,7 +946,7 @@ function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fday
   const raw=S.fsell==='mkt'?a.mkt:(a.minp?listAt(id,a):null);if(!raw||raw<=0)continue;
   const capped=a7&&raw>a7*1.25;const sell=capped?Math.round(a7*1.25):raw;
   const unit=sell*(1-cut)-depLoss(+id)-b.ask,roi=unit/b.ask;
-  const avg=avgSold(+id),week=WK[id]&&WK[id].all,day=lastDay(id).all;
+  const avg=avgSold(+id),week=(weekOf(id)||{}).all,day=lastDay(id).all;
   const near=b.near||b.listed||1;const mineDay=avg*shareOf(id);const sugg=Math.max(0,Math.floor(Math.min(near,mineDay*days)));
   const outl=roi>3?'Return over 300%: check both prices':(a.qty!=null&&a.qty<3)?`Fewer than 3 on ${houseName()}: price unreliable`:(a7&&raw>a7*1.5)?`Price spike: ${houseName()} is ${Math.round((raw-a7)/a7*100)}% above its 7-day average and likely to drop`:null;
   const why=[];if(roi<.15)why.push('thin margin (under 15%)');if(a7&&Math.abs(raw-a7)/a7>.25)why.push(`${houseName()} price is ${Math.round((raw-a7)/a7*100)}% vs its 7-day average${capped?' (profit worked out at 7-day avg +25%)':''}`);if(avg<10)why.push('under 10 sold a day on '+houseName());if(near<5)why.push('only '+near+' near the Blackwater price');if(b.nc)why.push('gear: sales are estimates');if(week>0&&day!=null&&(day/week>3||day/week<1/3))why.push('sales in the last 24 hours are far from the 7-day average');if(mineDay<1)why.push('you\'d sell under 1 a day');
@@ -986,12 +986,21 @@ async function kept(key,maxAge,get,stamp=''){let old=null;try{old=await idbDo('r
  return v}
 const HOUR=36e5;
 // ---------- sales: what your auction house sells a day ----------
-// The last 24 hours come with the house's prices (see load.js). Averages over 7 days needed a request to tk.gg for every item; it
-// stopped sharing that history on 26 Dec 2026, so none are made now. Ones this browser already has are used until they're 2 days old.
-// WK: item -> {all, sure, day it was worked out}
+// Three sources, best first: the desk's own counts, which a GitHub job works out every hour from Blizzard's data (see tools/sales.js);
+// tk.gg's last 24 hours, which come with its prices (see load.js); and 7-day averages this browser kept from before 26 Dec 2026, when
+// tk.gg stopped sharing the history behind them, until they're 2 days old. WK: item -> {all, sure, day it was worked out}
 const salesKey=()=>meta.house?`sales:${S.region}:${meta.house}`:null;
 async function keptSales(){const key=salesKey();if(!key||Object.keys(WK).length)return;
  try{const old=await idbDo('readonly',s=>s.get(key));if(!old||key!==salesKey())return;const today=utcDay(Date.now());for(const id in old)if(today-old[id].day<=2*864e5)WK[id]=old[id]}catch(e){}}
+// OWN: the desk's own counts for the auction house picked, or nothing if it isn't counted. Asked for at most every 20 minutes
+let OWN={key:null,at:0,v:null};
+async function loadOwn(){const key=salesKey();if(!key||(OWN.key===key&&Date.now()-OWN.at<20*60000))return;
+ let v=OWN.key===key?OWN.v:null;try{const got=await getJSON(`${COUNTS}/${S.region}-${meta.house}.json`);if(got.items&&got.t)v=got}catch(e){}
+ if(key===salesKey())OWN={key,at:Date.now(),v}}
+// what: 'day' or 'week'. An item it never saw sell sold nothing. Counts that stopped being updated aren't used for long
+function ownOf(id,what){const v=OWN.key===salesKey()?OWN.v:null,day=what==='day';if(!v||v[what+'Hours']<(day?12:24)||Date.now()-v.t>(day?12:72)*HOUR)return null;
+ const x=v.items[id],at=v.f.indexOf(what);return x?{all:x[at]||0,sure:x[at+1]||0}:{all:0,sure:0}}
+const weekOf=id=>ownOf(id,'week')||WK[id]||null;
 // ---------- TradeSkillMaster (optional) ----------
 // Someone who uses TSM can point the desk at its saved file, for the recipes they know, what they own and the share of sales they really
 // win. The file is read in this browser and never sent anywhere. With none connected, every function here steps aside.
@@ -1482,8 +1491,9 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  }catch(e){meta.ahlOff=e.message||'no answer'}}
  // how many sit near the lowest price and what comes next, where tk.gg saw the same lowest price
  for(const all of [P,FA])for(const id in all){const d=all[id],t=TA[id],same=t&&t.ask>0&&Math.abs(t.ask-d.minp)<=d.minp*.05;d.near=same?t.near??null:null;d.next=same?t.next??null:null}
- if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "
-  +(Object.keys(TA).length?'Sales are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Auctions a vendor pays more for are missing until it\'s back. ')+triedAgain());
+ await Promise.all([keptSales(),loadOwn()]);const counted=!!(ownOf(0,'week')||ownOf(0,'day'));
+ if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:counted?"tk.gg isn't answering. Prices and sales still work from the other feeds. Auctions a vendor pays more for "+(Object.keys(TA).length?'may be out of date. ':'are missing until it\'s back. ')+triedAgain()
+  :"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "+(Object.keys(TA).length?'Sales are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Auctions a vendor pays more for are missing until it\'s back. ')+triedAgain());
  if(!Object.keys(P).length){st.innerHTML='<span class="dot err"></span>Couldn\'t load prices';er.textContent='No price source answered. '+warn.join(' · ')+'. Check your connection, then press Refresh prices to try again.';er.style.display='block';renderAll();return}
  const ago=meta.ts?Math.max(0,Math.round((Date.now()-meta.ts)/60000)):null,stale=ago!=null&&ago>90;const hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?';
  const fresh=` · <span title="Umbral scan ${hm(meta.umTs)} · tk.gg scan ${hm(meta.tkTs)} · AHledger scan ${hm(meta.ahlTs)}">freshest: <b>${esc(meta.fresh||'Umbral')}</b> (${hm(meta.ts)})</span>`;
@@ -1491,7 +1501,7 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- await keptSales();renderAll();tsmText();loadTsmShare();keepWorth();
+ renderAll();tsmText();loadTsmShare();keepWorth();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);

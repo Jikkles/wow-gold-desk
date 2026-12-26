@@ -46,4 +46,8 @@ node tools/smoke.js           # open every tab in a headless browser and check t
 | `js/*.js` | One file per tab or job, joined in the order `index.html` lists them. They share one scope. |
 | `data/*.js` | Drop rates, spawn points, herbs, veins, trainer skills, fishing catches and stack sizes |
 
-Run several `--part 1/3` style shares side by side to finish it sooner. The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push, and only publishes the site if it passes. To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.
+Run several `--part 1/3` style shares side by side to finish it sooner. The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push, and only publishes the site if it passes.
+
+[tools/sales.js](tools/sales.js) counts what each EU auction house sells, from Blizzard's hourly data. GitHub runs it every hour and puts the counts on the `data` branch, which the desk reads. It needs a free key from [Blizzard's developer site](https://develop.battle.net), saved as the repo secrets `BLIZZARD_CLIENT_ID` and `BLIZZARD_CLIENT_SECRET`.
+
+To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.

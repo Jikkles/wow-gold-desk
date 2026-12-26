@@ -27,7 +27,7 @@ function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fday
   const raw=S.fsell==='mkt'?a.mkt:(a.minp?listAt(id,a):null);if(!raw||raw<=0)continue;
   const capped=a7&&raw>a7*1.25;const sell=capped?Math.round(a7*1.25):raw;
   const unit=sell*(1-cut)-depLoss(+id)-b.ask,roi=unit/b.ask;
-  const avg=avgSold(+id),week=WK[id]&&WK[id].all,day=lastDay(id).all;
+  const avg=avgSold(+id),week=(weekOf(id)||{}).all,day=lastDay(id).all;
   const near=b.near||b.listed||1;const mineDay=avg*shareOf(id);const sugg=Math.max(0,Math.floor(Math.min(near,mineDay*days)));
   const outl=roi>3?'Return over 300%: check both prices':(a.qty!=null&&a.qty<3)?`Fewer than 3 on ${houseName()}: price unreliable`:(a7&&raw>a7*1.5)?`Price spike: ${houseName()} is ${Math.round((raw-a7)/a7*100)}% above its 7-day average and likely to drop`:null;
   const why=[];if(roi<.15)why.push('thin margin (under 15%)');if(a7&&Math.abs(raw-a7)/a7>.25)why.push(`${houseName()} price is ${Math.round((raw-a7)/a7*100)}% vs its 7-day average${capped?' (profit worked out at 7-day avg +25%)':''}`);if(avg<10)why.push('under 10 sold a day on '+houseName());if(near<5)why.push('only '+near+' near the Blackwater price');if(b.nc)why.push('gear: sales are estimates');if(week>0&&day!=null&&(day/week>3||day/week<1/3))why.push('sales in the last 24 hours are far from the 7-day average');if(mineDay<1)why.push('you\'d sell under 1 a day');

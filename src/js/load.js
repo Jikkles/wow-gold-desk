@@ -68,8 +68,9 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  }catch(e){meta.ahlOff=e.message||'no answer'}}
  // how many sit near the lowest price and what comes next, where tk.gg saw the same lowest price
  for(const all of [P,FA])for(const id in all){const d=all[id],t=TA[id],same=t&&t.ask>0&&Math.abs(t.ask-d.minp)<=d.minp*.05;d.near=same?t.near??null:null;d.next=same?t.next??null:null}
- if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "
-  +(Object.keys(TA).length?'Sales are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Auctions a vendor pays more for are missing until it\'s back. ')+triedAgain());
+ await Promise.all([keptSales(),loadOwn()]);const counted=!!(ownOf(0,'week')||ownOf(0,'day'));
+ if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:counted?"tk.gg isn't answering. Prices and sales still work from the other feeds. Auctions a vendor pays more for "+(Object.keys(TA).length?'may be out of date. ':'are missing until it\'s back. ')+triedAgain()
+  :"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "+(Object.keys(TA).length?'Sales are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Auctions a vendor pays more for are missing until it\'s back. ')+triedAgain());
  if(!Object.keys(P).length){st.innerHTML='<span class="dot err"></span>Couldn\'t load prices';er.textContent='No price source answered. '+warn.join(' · ')+'. Check your connection, then press Refresh prices to try again.';er.style.display='block';renderAll();return}
  const ago=meta.ts?Math.max(0,Math.round((Date.now()-meta.ts)/60000)):null,stale=ago!=null&&ago>90;const hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?';
  const fresh=` · <span title="Umbral scan ${hm(meta.umTs)} · tk.gg scan ${hm(meta.tkTs)} · AHledger scan ${hm(meta.ahlTs)}">freshest: <b>${esc(meta.fresh||'Umbral')}</b> (${hm(meta.ts)})</span>`;
@@ -77,7 +78,7 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- await keptSales();renderAll();tsmText();loadTsmShare();keepWorth();
+ renderAll();tsmText();loadTsmShare();keepWorth();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);

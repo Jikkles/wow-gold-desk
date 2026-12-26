@@ -1,0 +1,74 @@
+# Counts what each EU auction house sells, from Blizzard's hourly data (how: see tools/sales.js).
+# The counts go on the "data" branch, one commit that is replaced each time, where the desk reads them.
+# What it needs to remember between runs is kept in the "sales-state" release.
+# Does nothing until the repo has the secrets BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET.
+name: Count sales
+
+on:
+  schedule:
+    # Blizzard's EU scan lands at about 14 minutes past. The second go catches a late scan or a skipped run
+    - cron: "20,50 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sales
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+      BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - id: key
+        run: |
+          if [ -n "$BLIZZARD_CLIENT_ID" ] && [ -n "$BLIZZARD_CLIENT_SECRET" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No Blizzard key yet, so there's nothing to do. Add BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET under Settings, Secrets and variables, Actions."; fi
+
+      - uses: actions/checkout@v5
+        if: steps.key.outputs.ok
+        with:
+          persist-credentials: false
+
+      # only a release that isn't there counts as a first run: a failed download must not wipe a week of counts
+      - name: Fetch what the last run remembered
+        if: steps.key.outputs.ok
+        run: |
+          mkdir -p "$RUNNER_TEMP/state"
+          if gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name' > "$RUNNER_TEMP/tags"; then
+            if grep -qx sales-state "$RUNNER_TEMP/tags"; then
+              gh release download sales-state -p state.tar -D "$RUNNER_TEMP"
+              tar xf "$RUNNER_TEMP/state.tar" -C "$RUNNER_TEMP/state"
+            else
+              gh release create sales-state --latest=false --title "Sales job state" --notes "What the Count sales workflow remembers between runs. Deleting it starts the counts again."
+              tar cf "$RUNNER_TEMP/state.tar" -C "$RUNNER_TEMP/state" .
+              gh release upload sales-state "$RUNNER_TEMP/state.tar"
+            fi
+          else exit 1; fi
+
+      - name: Count
+        if: steps.key.outputs.ok
+        run: node tools/sales.js "$RUNNER_TEMP/state" "$RUNNER_TEMP/out"
+
+      - name: Remember it for the next run
+        if: steps.key.outputs.ok
+        run: |
+          tar cf "$RUNNER_TEMP/state.tar" -C "$RUNNER_TEMP/state" .
+          gh release upload sales-state "$RUNNER_TEMP/state.tar" --clobber
+
+      - name: Publish the counts
+        if: steps.key.outputs.ok
+        run: |
+          cd "$RUNNER_TEMP/out"
+          echo "Written by the Count sales workflow on main, and replaced every hour. Don't edit or delete this branch: the desk reads it." > README.md
+          git init -q -b data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Sales counts, $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git" data

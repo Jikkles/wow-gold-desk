@@ -229,6 +229,64 @@ check("feeds: tk.gg is never asked item by item, and Blackwater comes from Umbra
   const tk = d.calls.filter(c => /^\/api\/(m|x)\//.test(c)); assert.deepEqual([...new Set(tk)], ["/api/m/eu-2-110"], "only your own auction house, whole");
   d.calls.length = 0; await d.desk("(async()=>{await load();await loadFlips()})()"); assert.equal(d.calls.filter(c => c.endsWith("/items")).length, 2, "yours and Blackwater's");
 });
+/* ---- the job that counts sales, without a browser ---- */
+const NOW1 = 1798240800000, job = require("./sales"), H1 = 36e5, D1 = 24 * H1, auc = (id, price, n, left = "VERY_LONG", item = 1) => ({ id, item: { id: item }, unit_price: price, quantity: n, time_left: left });
+check("sales job: what's bought counts, what's cancelled or expired doesn't", async () => {
+  const sold = (was, now, h = 1) => job.compare(job.readScan([], was), job.readScan([], now), h)[1] || [0, 0];
+  assert.deepEqual(sold([auc(1, 100, 50)], [auc(1, 100, 30)]), [20, 20], "part of an auction");
+  assert.deepEqual(sold([auc(1, 100, 50), auc(2, 110, 9)], [auc(2, 110, 9)]), [50, 50], "the cheapest went");
+  assert.deepEqual(sold([auc(1, 100, 50), auc(2, 110, 9)], [auc(1, 100, 50)]), [0, 0], "a dearer one was cancelled");
+  assert.deepEqual(sold([auc(1, 100, 50), auc(2, 100, 9)], [auc(1, 100, 50)]), [9, 0], "same price: probably");
+  assert.deepEqual(sold([auc(1, 100, 50)], []), [50, 0], "sold out: probably");
+  assert.deepEqual(sold([auc(1, 100, 50, "SHORT")], []), [0, 0], "ran out of time"); assert.deepEqual(sold([auc(1, 100, 50, "LONG")], [], 3), [0, 0], "could have, in 3 hours");
+  assert.deepEqual(sold([auc(1, 100, 50, "SHORT"), auc(2, 110, 9)], [auc(2, 110, 9)]), [50, 0], "cheapest, but short of time");
+  assert.deepEqual(sold([auc(1, 100, 50)], [auc(1, 100, 50), auc(2, 90, 5)]), [0, 0], "new listings aren't sales");
+  const gear = (id, buyout, bonus) => ({ id, item: { id: 7, bonus_lists: bonus }, buyout, quantity: 1, time_left: "LONG" });
+  assert.deepEqual(job.compare(job.readScan([gear(1, 500, [3]), gear(2, 90, [4]), { id: 3, item: { id: 7 }, bid: 5, quantity: 1 }]), job.readScan([gear(2, 90, [4])]), 1), { 7: [1, 0] }, "each kind of a piece of gear by itself, never certain, and no bid-only ones");
+});
+check("sales job: a day and a week, gaps scaled up, and one long gap never counted", async () => {
+  // the same auction loses 10 an hour
+  const start = Math.floor(NOW1 / D1) * D1; let s = null, left = 1e6;
+  const scan = (t, n = 10) => { left -= n; s = job.step(s, job.readScan([], [auc(5, 100, left)]), t); };
+  scan(start); for (let h = 1; h <= 11; h++) scan(start + h * H1);
+  assert.equal(job.summary(s).items[1], undefined, "11 hours is too few"); scan(start + 12 * H1);
+  assert.deepEqual(job.summary(s).items[1], [240, 240, null, null], "10 an hour is 240 a day");
+  const was = JSON.stringify(s); s = job.step(s, [], s.ts); assert.equal(JSON.stringify(s), was, "the same scan again changes nothing");
+  scan(start + 20 * H1, 5000); for (let h = 21; h <= 24 * 3; h++) scan(start + h * H1);
+  const x = job.summary(s); assert.deepEqual(x.items[1], [240, 240, 240, 240], "the 8 hours away are left out"); assert.equal(x.weekHours, 64); assert.equal(x.dayHours, 24);
+  for (let h = 73; h <= 24 * 12; h++) scan(start + h * H1, 20); assert.deepEqual(job.summary(s).items[1], [480, 480, 480, 480], "older days drop out"); assert.ok(Object.keys(s.days).length <= 8);
+});
+check("sales job: reads Blizzard, remembers between runs, and one bad house doesn't stop the rest", async () => {
+  const fs = require("fs"), path = require("path"), dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "sales-")), said = [], asked = [];
+  let t = NOW1, n = 100, broken = true;
+  const get = async (url, o) => {
+    asked.push([url, o]); const p = new URL(url).pathname, ok = b => new Response(JSON.stringify(b), { headers: { "last-modified": new Date(t).toUTCString() } });
+    if (p === "/token") return ok({ access_token: "tok" });
+    if (p.endsWith("/auctions/")) return ok({ auctions: [{ id: 110, name: "Alliance Auction House" }, { id: 112, name: "Empty" }, { id: 113, name: "Horde Auction House" }] });
+    if (p.endsWith("/112")) return ok({ id: 112 }); if (p.includes("/113") && broken) return new Response("no", { status: 404 });
+    return p.endsWith("/commodities") ? ok({ auctions: [auc(1, 100, n)] }) : ok({ auctions: [{ id: 2, item: { id: 7 }, buyout: 5, quantity: 1, time_left: "LONG" }] });
+  };
+  const go = () => job.run({ region: "eu", stateDir: path.join(dir, "state"), outDir: path.join(dir, "out"), ask: job.blizzard("eu", "id", "secret", get), say: x => said.push(x) }), out = f => JSON.parse(fs.readFileSync(path.join(dir, "out", "sales", f)));
+  try {
+    assert.deepEqual(await go(), { scanned: 1, bad: 1 }); assert.equal(asked[0][1].method, "POST"); assert.equal(asked[1][0], "https://eu.api.blizzard.com/data/wow/ruleset/2/auctions/");
+    assert.equal(asked[1][1].headers.authorization, "Bearer tok"); assert.equal(asked[1][1].headers["battlenet-namespace"], "dynamic-forever-eu"); assert.ok(!said.join().includes("secret"));
+    broken = false; for (let h = 1; h <= 12; h++) { t += H1; n -= 2; await go(); }
+    assert.deepEqual(out("eu-110.json").items, { 1: [48, 48, null, null] }); assert.equal(out("eu-110.json").t, t); assert.ok(fs.existsSync(path.join(dir, "out", "sales", "eu-113.json"))); assert.ok(!fs.existsSync(path.join(dir, "out", "sales", "eu-112.json")));
+    assert.deepEqual(await go(), { scanned: 0, bad: 0 }, "nothing new");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+check("sales: the desk's own counts are used first, for as long as they're fresh", async open => {
+  const d = await open({ saved: PLAIN }), at = id => d.desk("(s=>s.v+'|'+s.from)(salesOf(" + id + "))"), counts = o => JSON.stringify({ t: NOW1 - 36e5, dayHours: 24, weekHours: 100, f: ["day", "daySure", "week", "weekSure"], items: { 900001: [300, 200, 250, 100] }, ...o });
+  let body = counts(); await d.page.route(/raw\.githubusercontent/, r => r.fulfill({ status: 200, contentType: "text/plain", headers: { "access-control-allow-origin": "*" }, body })); await d.page.route(/tk\.gg/, r => r.abort());
+  const again = o => { body = counts(o); return d.desk("(async()=>{OWN.at=0;T={};TA={};WK={};await load()})()"); };
+  assert.notEqual((await at(900001)).split("|")[0], "250"); await again();
+  assert.equal(await at(900001), "250|week"); assert.equal(await at(900010), "0|week", "never seen selling"); assert.equal(await d.desk("salesOf(900001).sure"), 100);
+  assert.match(await d.page.innerText("#err"), /Prices and sales still work/); assert.ok(!/region avg/.test(await d.page.innerHTML("#tbl-cooking")));
+  await d.desk("S.sales='day'"); assert.equal(await at(900001), "300|day"); await d.desk("S.sales='avg'");
+  await again({ weekHours: 10 }); assert.equal(await at(900001), "300|day", "no week yet"); await again({ weekHours: 0, dayHours: 5 }); assert.match(await at(900001), /region/, "too little of either");
+  await again({ t: NOW1 - 4 * 864e5 }); assert.match(await at(900001), /region/, "the job stopped days ago"); assert.match(await d.page.innerText("#err"), /can't see what/);
+  await again(); await d.desk("(async()=>{S.region='us';await load()})()"); assert.equal(await d.desk("ownOf(900001,'week')===null||OWN.key.startsWith('sales:us')"), true); assert.deepEqual(d.errors, []);
+});
 check("flips: how many are near the lowest Blackwater price is never guessed high", async open => {
   const d = await open({ saved: PLAIN }), at = (mkt, med, qty = 100) => d.desk(`nearLow(${JSON.stringify({ minp: 1000, mkt, med, qty })})`);
   assert.equal(await at(1000, 1040), 50, "half cost no more than the median"); assert.equal(await at(1020, 2000), 15, "the cheapest 15%"); assert.equal(await at(1300, 2000), 1, "one cheap listing"); assert.equal(await at(1000, 1000, 1), 1);
@@ -738,7 +796,9 @@ check("TSM: kept after a reload, only used for its own auction house, and discon
   await d.page.click("#tsmDrop"); await d.page.waitForFunction(() => window.__desk("TSM===null")); assert.equal(await d.desk("idbDo('readonly',s=>s.get('tsm')).then(x=>x===undefined)"), true); assert.deepEqual(d.errors, []);
 });
 check("TSM: a connected file is read again when TSM saves, or offers a button if the browser wants a click", async open => {
-  const d = await open({ saved: PLAIN }); await tsmLoad(d, tsmLua());
+  const d = await open({ saved: PLAIN });
+  // waits for all of it: the page lets go of the last file just after it has read the new one
+  await d.page.evaluate(t => { window.lua = t; }, tsmLua()); await d.desk("tsmPicked(new File([lua],'TradeSkillMaster.lua'))");
   await d.page.evaluate(([a]) => { window.perm = "prompt"; window.__desk("0"); window.fakeFile = { queryPermission: async () => perm, requestPermission: async () => perm = "granted", getFile: async () => new File([a], "TradeSkillMaster.lua", { lastModified: Date.now() + 5000 }) }; }, [tsmLua({ stock: { 12223: 7 } })]);
   await d.desk("tsmFile=fakeFile;tsmCheck()"); assert.equal(await d.page.locator("#tsmAgain").isVisible(), true); assert.equal(await d.desk("tsmMade(12223)"), 600);
   await d.page.click("#tsmAgain"); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); assert.equal(await d.page.locator("#tsmAgain").isVisible(), false); assert.deepEqual(d.errors, []);

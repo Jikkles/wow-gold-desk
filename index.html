@@ -222,6 +222,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 .lcbox{position:relative;border-bottom:1px solid var(--edge);touch-action:pan-y;cursor:crosshair}.lcbox:focus-visible{outline:2px solid var(--gold);outline-offset:4px}.lcbox svg{display:block;width:100%;height:100%;overflow:visible}.lcbox path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .lcbox .pcline{stroke:#3987e5}.lcbox .lcfut{stroke-dasharray:5 5}.lcbox .lcband{fill:#3987e5;opacity:.14}.lcbox .lcmark{stroke:var(--gold);stroke-width:1}.lcgoal{position:absolute;left:4px;transform:translateY(-100%);font-size:12px;color:var(--gold);pointer-events:none}.lcdays{position:relative}
 .stkey i.lcdash{width:18px;height:0;border-top:2px dashed #3987e5;border-radius:0;vertical-align:middle}
+#statWorth{margin-bottom:26px}#statWorth .lk{color:var(--ink)}#statWorth .lk:hover{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -304,6 +305,9 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
     <p class="note" id="statHow"></p>
     <div class="stgoal"><label>Goal <input type="number" id="goal" min="0" step="100" placeholder="none"> gold</label> <span id="goalWhen" role="status"></span></div>
     <div id="statGold"></div>
+    <div id="statWorth" hidden><div class="sthead"><h2>What it's all worth</h2></div>
+      <div class="cards" id="worthCards"></div>
+      <p class="note">Goods count at what you'd get for them on your auction house, but only as many as you'd sell in about 30 days. The rest count at what a vendor pays. <span id="worthTop"></span></p></div>
     <div class="sthead"><h2>What happened</h2><span class="m" id="statWhen" role="status"></span></div>
     <div class="rchips" id="statSpan" role="group" aria-label="Days to show"><button class="rchip r-all" data-s="d0"></button><button class="rchip r-all" data-s="d1"></button><button class="rchip r-all" data-s="7">7 days</button><button class="rchip r-all" data-s="30">30 days</button><button class="rchip r-all" data-s="all">All</button><button class="rchip" id="statPrev">‹ Day before</button><button class="rchip" id="statNext">Day after ›</button></div>
     <div class="cards" id="statCards"></div>
@@ -516,7 +520,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <p><b>Mining.</b> Skill needed, and each vein's main zone, come from Wowhead Forever, collected on 26 Dec 2026. It only gives one zone a vein, so the other zones use Wowhead Classic's spawn points; where both have a zone, about 80–95% of them match. Mount Hyjal, Riverglades and Zephras Isle are new, so they only show veins that have one of them as their main zone. Two veins recorded in the same place count as one spot, with either as likely to be up. Silver, Gold and Truesilver mostly turn up on a commoner vein's spot, and nobody records how often, so routes show them but leave them out of the worth. Stones, gems and scarce ores are left out too, so a route is worth a bit more than it says. Which veins give Pyrite, Bauxite and Pitchblende comes from player guides, and Pitchblende's aren't confirmed. The loops are worked out the same way as Herbalism's. Gold an hour is your Veins / hour (30 to start with, a guess) times 3 ore a vein; guides say 2 to 4, and no exact count is recorded. Quest ores, dungeons and obsidian (skill 305) aren't covered.</p>
   <p><b>Levelling.</b> Works out the cheapest route to 300 for any of the eight crafting professions. Yellow and grey points come from Umbral Market's recipe feed. Trainers' learning skills come from Classic 1.12 (the open CMaNGOS database), or the point where Forever turns the recipe yellow if that's lower: Forever moved many Leatherworking, Tailoring and Blacksmithing recipes down, and almost none up. Enchants that go straight onto gear are included here. More notes are on the tab.</p>
   <p><b>TradeSkillMaster (optional).</b> Under Settings you can connect the TSM addon's saved file. The desk reads it in your browser and uploads none of it. It uses the characters on the realm and faction picked in Settings, and each part can be switched off. <b>Recipes:</b> once TSM has seen a profession's window, only recipes it saw count as yours, plus any you've marked or starred. <b>What you own:</b> bags, bank and mail fill in "Have" on the Shopping list for crafts, and Today's plan leaves out materials you needn't buy and items you've already made or listed. Materials you own still count as a cost, because you could sell them. <b>Your real share:</b> what you sold, against what your auction house sold on the same days, over the last 30. Only days you had some left over (cancelled or expired) count, because selling all of a small batch doesn't show how many you could have sold. An item with 3 such days uses its own share, instead of the setting and the crowded market sum. Once you have 10 in all, other items never count on more than your usual share. The copy it keeps isn't part of a backup.</p>
-  <p><b>My sales.</b> Appears once TSM is connected, and covers every character TSM has seen on your realm and faction, back to when you started using TSM. Sales are after the auction house cut. Gold sent between characters is left out of money in and out. Projections carry on the average daily change in your actual gold over the days you pick, leaving out today because it isn't finished. They use your gold because TSM's records don't fully explain it: lost deposits, training and quest gold aren't in them. That also makes money in minus money out, and profit, a little off. The range covers about 8 in 10 outcomes if your days keep varying as much as they have, so one big purchase widens it. Set a goal to see roughly when you'd reach it.</p>
+  <p><b>My sales.</b> Appears once TSM is connected, and covers every character TSM has seen on your realm and faction, back to when you started using TSM. Sales are after the auction house cut. Gold sent between characters is left out of money in and out. Projections carry on the average daily change in your actual gold over the days you pick, leaving out today because it isn't finished. They use your gold because TSM's records don't fully explain it: lost deposits, training and quest gold aren't in them. That also makes money in minus money out, and profit, a little off. The range covers about 8 in 10 outcomes if your days keep varying as much as they have, so one big purchase widens it. Set a goal to see roughly when you'd reach it. TSM only knows what you own now, so the desk notes what it's all worth each day you open it, in this browser.</p>
   <p><b>Backup.</b> Everything you set is kept only in this browser. Settings → Backup saves it to a file you can restore here or on another computer.</p>
   <p><b>Outliers.</b> A recipe is flagged ⚠ Outlier, greyed out and left out of every recommendation (it still sorts in its normal place by whichever column you've picked) when its margin is over 300% and fewer than 20 are listed or sold a day, its sell price is 60%+ away from its 7-day average, or fewer than 3 are listed. Those are almost always thin or mispriced markets, like a fish with one cheap listing. They're hidden by default; untick "Hide outliers" to see them.</p>
   <p><b>Learn from.</b> Trainer, or the pattern's lowest AH price if one is listed, so you can spot a cheap pattern worth buying.</p>
@@ -1075,7 +1079,7 @@ async function loadTsmShare(){const h=tsmHere('share'),key=salesKey();if(!h||!ke
 
 // ---------- connecting the file ----------
 const tsmPut=(k,v)=>idbDo('readwrite',s=>v==null?s.delete(k):s.put(v,k)).catch(()=>{});
-async function tsmTake(file){const got=readTsm(await file.text(),file.lastModified,TSM?TSM.region:S.region);TSM=got;await tsmPut('tsm',got);tsmText();renderAll();loadTsmShare()}
+async function tsmTake(file){const got=readTsm(await file.text(),file.lastModified,TSM?TSM.region:S.region);TSM=got;await tsmPut('tsm',got);tsmText();renderAll();loadTsmShare();keepWorth()}
 // looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
 async function tsmCheck(ask){if(!tsmFile)return;
  try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';
@@ -1085,7 +1089,7 @@ async function tsmCheck(ask){if(!tsmFile)return;
 async function tsmStart(){try{TSM=await idbDo('readonly',s=>s.get('tsm'))||null;tsmFile=await idbDo('readonly',s=>s.get('tsmfile'))||null}catch(e){}tsmText();await tsmCheck()}
 async function tsmPicked(file,handle){try{const was=TSM;TSM=null;try{await tsmTake(file)}catch(e){TSM=was;throw e}
   tsmFile=handle||null;tsmLocked=false;await tsmPut('tsmfile',tsmFile);$('tsmErr').textContent=''}catch(e){$('tsmErr').textContent='Couldn\'t use it: '+e.message+'.'}tsmText()}
-async function tsmOff(){TSM=tsmFile=null;tsmLocked=false;tsmVol={key:null,items:{}};await tsmPut('tsm');await tsmPut('tsmfile');tsmText();renderAll();toast('TSM disconnected. The desk is back to its own estimates')}
+async function tsmOff(){TSM=tsmFile=null;tsmLocked=false;tsmVol={key:null,items:{}};await tsmPut('tsm');await tsmPut('tsmfile');await tsmPut('tsmworth');WORTH=null;tsmText();renderAll();toast('TSM disconnected. The desk is back to its own estimates')}
 function tsmWhen(){const d=new Date(TSM.at),o={hour:'2-digit',minute:'2-digit'};return Date.now()-TSM.at<864e5?d.toLocaleTimeString('en-GB',o):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
 function tsmText(){showStats();const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(o).length.toLocaleString('en-GB'),p=x=>+(x*100).toFixed(1)+'%';
  $('tsmBtn').textContent=TSM?'Connected, saved '+tsmWhen():'Connect…';$('tsmAgain').hidden=!(TSM&&tsmFile&&tsmLocked);
@@ -1186,6 +1190,28 @@ function renderGoal(h,p){const end=statEnd(),goal=+S.goal>0?+S.goal*1e4:null,day
  const when=d=>statDay(end+d*DAY,{day:'numeric',month:'short',year:'numeric'}),g=goal&&p?statGoal(p,h.money,goal):null;
  $('goalWhen').innerHTML=!goal?'':!g?'Needs a few more days of gold to work out.':g.done?'<b class="g">You\'re there.</b>':g.day?`At this rate, around <b>${when(g.day)}</b>${g.soon<g.day?`, or ${when(g.soon)} if things go well`:''}.`:p.rate<=0?`Not at this rate, because your gold isn't growing${g.soon?`. If things go well, ${when(g.soon)}`:''}.`:'More than two years away at this rate.'}
 
+// ---------- gold plus goods ----------
+// What you own at what you'd get for it after the cut, never over the usual price. Only as many as WORTH_DAYS of your share of sales
+// would clear count at that; the rest, and anything nobody buys, counts at what a vendor pays. One odd listing can't make you rich.
+const WORTH_DAYS=30;
+function statWorth(h){const cut=1-Math.max(0,+S.cut||0)/100,out={stock:0,listed:0,top:[]};
+ for(const id of new Set([...Object.keys(h.stock),...Object.keys(h.listed)])){const a=h.stock[id]||0,b=h.listed[id]||0,n=a+b,ask=askOf(+id),pays=Math.min(vendorPays(id),ask||Infinity),sell=ask?Math.min(sellAt(id,FA[id]),weekMid(id)||Infinity)*cut:0;
+  const good=sell>pays?Math.min(n,soldDay(id)*shareOf(id)*WORTH_DAYS):0,v=good*sell+(n-good)*pays;if(!(v>0))continue;out.stock+=v*a/n;out.listed+=v*b/n;out.top.push({id:+id,n,v})}
+ out.top.sort((a,b)=>b.v-a.v);return out}
+// TSM only knows what you own now, so each day's worth is noted as the desk sees it. {auction house: {day: [gold, goods]}}
+let WORTH=null,worthQ=Promise.resolve();
+const worthKey=()=>[TSM.region,S.ruleset,S.faction].join('|');
+function keepWorth(){return worthQ=worthQ.then(async()=>{const h=tsmHere('stock');if(!h||TSM.v!==TSM_V||!meta.ts)return;const w=statWorth(h),day=statEnd(),key=worthKey(),money=h.money;
+ WORTH=await idbDo('readonly',s=>s.get('tsmworth'))||{};const log=WORTH[key]=WORTH[key]||{};
+ // a day that's over keeps what it was worth then
+ if(!log[day]||day===localDay(Date.now())){log[day]=[money,Math.round(w.stock+w.listed)];for(const d in log)if(+d<day-400*DAY)delete log[d];await idbDo('readwrite',s=>s.put(WORTH,'tsmworth'))}
+ if(S.tab==='stats')renderStats()}).catch(()=>{})}
+function renderWorth(h,card){const show=!!tsmHere('stock')&&!!meta.ts;$('statWorth').hidden=!show;if(!show)return;
+ const w=statWorth(h),end=statEnd(),all=h.money+w.stock+w.listed,log=(WORTH||{})[worthKey()]||{},days=Object.keys(log).map(Number).filter(d=>d<end).sort((a,b)=>a-b),was=days.filter(d=>d<=end-7*DAY).pop()??days[0];
+ const ch=was==null?null:{all:all-log[was][0]-log[was][1],gold:h.money-log[was][0],goods:w.stock+w.listed-log[was][1]},step=v=>`${v<0?'down':'up'} ${gold0(Math.abs(v))}`;
+ $('worthCards').innerHTML=card('Altogether',gold0(all),ch?`${step(ch.all)} since ${statDay(was)}`:'from tomorrow, this says how it\'s changed')+card('Gold',gold0(h.money),ch?step(ch.gold):'&nbsp;')+card('In bags, bank and mail',gold0(w.stock),ch?`goods ${step(ch.goods)}, with what's on auction`:'after the auction house cut')+card('On auction',gold0(w.listed),'after the auction house cut');
+ $('worthTop').innerHTML=w.top.length?'Most of the goods: '+w.top.slice(0,5).map(x=>`<button class="lk" data-item="${x.id}">${esc(statName(x.id))}</button> ${gold0(x.v)}`).join(', ')+'.':''}
+
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
  for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});
@@ -1205,7 +1231,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
  $('statProj').innerHTML=card(`Now${isNow?'':', '+statDay(end)}`,gold0(h.money),h.chars.length>1?`across ${h.chars.length} characters`:'on your character')
   +(p?[[7,'In a week'],[14,'In 2 weeks'],[30,'In 30 days']].map(([d,l])=>{const x=p.at(d);return card(`${l} · ${statDay(end+d*DAY)}`,gold0(x.mid),`likely ${gold0(x.lo)} to ${gold0(x.hi)}<br>selling about ${gold0(p.inn*d)}`)}).join(''):'');
  $('statHow').innerHTML=!p?'Projections need at least 3 full days of TSM\'s gold log.':`On an average day over ${p.n<span?'the':'the last'} ${p.n} full days${p.n<span?' TSM has':''}, you took in <b>${gold0(p.inn)}</b> and spent <b>${gold0(p.out)}</b>${Math.abs(p.other)>=1000?`. Another <b>${gold0(Math.abs(p.other))}</b> a day ${p.other<0?'left your gold without TSM recording why. Lost auction deposits are probably part of it':'came in without TSM recording why. Quests and looted gold are probably part of it'}`:''}. Overall, your gold went <b class="${p.rate<0?'w':'g'}">${p.rate<0?'down':'up'} ${gold0(Math.abs(p.rate))} a day</b>.`;
- renderGoal(h,p);
+ renderGoal(h,p);renderWorth(h,card);
  // the days picked
  const [from,to]=statRange(h),one=from===to,rows=h.led.filter(r=>r[0]>=from&&r[0]<=to),s=statSum(rows),days=Math.round((to-from)/DAY)+1,sold=statSold(h,rows),spent=statSpent(rows),src=statSources(sold);
  const label=t=>t===end&&isNow?'Today':t===end-DAY&&isNow?'Yesterday':statDay(t),on=one&&statSpan[0]==='d'?(to===end?'d0':to===end-DAY?'d1':''):statSpan;
@@ -1396,7 +1422,7 @@ async function loadOnce(){visitOk=false;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- await keptSales();renderAll();loadSales();tsmText();loadTsmShare();
+ await keptSales();renderAll();loadSales();tsmText();loadTsmShare();keepWorth();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);

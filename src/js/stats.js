@@ -76,6 +76,28 @@ function renderGoal(h,p){const end=statEnd(),goal=+S.goal>0?+S.goal*1e4:null,day
  const when=d=>statDay(end+d*DAY,{day:'numeric',month:'short',year:'numeric'}),g=goal&&p?statGoal(p,h.money,goal):null;
  $('goalWhen').innerHTML=!goal?'':!g?'Needs a few more days of gold to work out.':g.done?'<b class="g">You\'re there.</b>':g.day?`At this rate, around <b>${when(g.day)}</b>${g.soon<g.day?`, or ${when(g.soon)} if things go well`:''}.`:p.rate<=0?`Not at this rate, because your gold isn't growing${g.soon?`. If things go well, ${when(g.soon)}`:''}.`:'More than two years away at this rate.'}
 
+// ---------- gold plus goods ----------
+// What you own at what you'd get for it after the cut, never over the usual price. Only as many as WORTH_DAYS of your share of sales
+// would clear count at that; the rest, and anything nobody buys, counts at what a vendor pays. One odd listing can't make you rich.
+const WORTH_DAYS=30;
+function statWorth(h){const cut=1-Math.max(0,+S.cut||0)/100,out={stock:0,listed:0,top:[]};
+ for(const id of new Set([...Object.keys(h.stock),...Object.keys(h.listed)])){const a=h.stock[id]||0,b=h.listed[id]||0,n=a+b,ask=askOf(+id),pays=Math.min(vendorPays(id),ask||Infinity),sell=ask?Math.min(sellAt(id,FA[id]),weekMid(id)||Infinity)*cut:0;
+  const good=sell>pays?Math.min(n,soldDay(id)*shareOf(id)*WORTH_DAYS):0,v=good*sell+(n-good)*pays;if(!(v>0))continue;out.stock+=v*a/n;out.listed+=v*b/n;out.top.push({id:+id,n,v})}
+ out.top.sort((a,b)=>b.v-a.v);return out}
+// TSM only knows what you own now, so each day's worth is noted as the desk sees it. {auction house: {day: [gold, goods]}}
+let WORTH=null,worthQ=Promise.resolve();
+const worthKey=()=>[TSM.region,S.ruleset,S.faction].join('|');
+function keepWorth(){return worthQ=worthQ.then(async()=>{const h=tsmHere('stock');if(!h||TSM.v!==TSM_V||!meta.ts)return;const w=statWorth(h),day=statEnd(),key=worthKey(),money=h.money;
+ WORTH=await idbDo('readonly',s=>s.get('tsmworth'))||{};const log=WORTH[key]=WORTH[key]||{};
+ // a day that's over keeps what it was worth then
+ if(!log[day]||day===localDay(Date.now())){log[day]=[money,Math.round(w.stock+w.listed)];for(const d in log)if(+d<day-400*DAY)delete log[d];await idbDo('readwrite',s=>s.put(WORTH,'tsmworth'))}
+ if(S.tab==='stats')renderStats()}).catch(()=>{})}
+function renderWorth(h,card){const show=!!tsmHere('stock')&&!!meta.ts;$('statWorth').hidden=!show;if(!show)return;
+ const w=statWorth(h),end=statEnd(),all=h.money+w.stock+w.listed,log=(WORTH||{})[worthKey()]||{},days=Object.keys(log).map(Number).filter(d=>d<end).sort((a,b)=>a-b),was=days.filter(d=>d<=end-7*DAY).pop()??days[0];
+ const ch=was==null?null:{all:all-log[was][0]-log[was][1],gold:h.money-log[was][0],goods:w.stock+w.listed-log[was][1]},step=v=>`${v<0?'down':'up'} ${gold0(Math.abs(v))}`;
+ $('worthCards').innerHTML=card('Altogether',gold0(all),ch?`${step(ch.all)} since ${statDay(was)}`:'from tomorrow, this says how it\'s changed')+card('Gold',gold0(h.money),ch?step(ch.gold):'&nbsp;')+card('In bags, bank and mail',gold0(w.stock),ch?`goods ${step(ch.goods)}, with what's on auction`:'after the auction house cut')+card('On auction',gold0(w.listed),'after the auction house cut');
+ $('worthTop').innerHTML=w.top.length?'Most of the goods: '+w.top.slice(0,5).map(x=>`<button class="lk" data-item="${x.id}">${esc(statName(x.id))}</button> ${gold0(x.v)}`).join(', ')+'.':''}
+
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
  for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});
@@ -95,7 +117,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
  $('statProj').innerHTML=card(`Now${isNow?'':', '+statDay(end)}`,gold0(h.money),h.chars.length>1?`across ${h.chars.length} characters`:'on your character')
   +(p?[[7,'In a week'],[14,'In 2 weeks'],[30,'In 30 days']].map(([d,l])=>{const x=p.at(d);return card(`${l} · ${statDay(end+d*DAY)}`,gold0(x.mid),`likely ${gold0(x.lo)} to ${gold0(x.hi)}<br>selling about ${gold0(p.inn*d)}`)}).join(''):'');
  $('statHow').innerHTML=!p?'Projections need at least 3 full days of TSM\'s gold log.':`On an average day over ${p.n<span?'the':'the last'} ${p.n} full days${p.n<span?' TSM has':''}, you took in <b>${gold0(p.inn)}</b> and spent <b>${gold0(p.out)}</b>${Math.abs(p.other)>=1000?`. Another <b>${gold0(Math.abs(p.other))}</b> a day ${p.other<0?'left your gold without TSM recording why. Lost auction deposits are probably part of it':'came in without TSM recording why. Quests and looted gold are probably part of it'}`:''}. Overall, your gold went <b class="${p.rate<0?'w':'g'}">${p.rate<0?'down':'up'} ${gold0(Math.abs(p.rate))} a day</b>.`;
- renderGoal(h,p);
+ renderGoal(h,p);renderWorth(h,card);
  // the days picked
  const [from,to]=statRange(h),one=from===to,rows=h.led.filter(r=>r[0]>=from&&r[0]<=to),s=statSum(rows),days=Math.round((to-from)/DAY)+1,sold=statSold(h,rows),spent=statSpent(rows),src=statSources(sold);
  const label=t=>t===end&&isNow?'Today':t===end-DAY&&isNow?'Yesterday':statDay(t),on=one&&statSpan[0]==='d'?(to===end?'d0':to===end-DAY?'d1':''):statSpan;

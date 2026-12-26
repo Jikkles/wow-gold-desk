@@ -722,10 +722,10 @@ check("TSM: looks for a newer save every 10 minutes", async open => {
   await d.page.clock.runFor(61000); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); assert.equal(await d.page.evaluate(() => looks), 1); assert.deepEqual(d.errors, []);
 });
 /* a ledger with prices: 12223 is bought at 100 and is the only thing in Bat Hachee (900001: 2 of it, and a 2692 nobody bought, 40 from a vendor) */
-function ledgerLua() {
+function ledgerLua(o = {}) {
   const csv = (head, rows) => '"' + [head, ...rows].join("\\n") + '"', H = "itemString,stackSize,quantity,price,otherPlayer,player,time,source", sale = (i, q, p, d, src = "Auction", who = "Test Er") => ["i:" + i, q, q, p, "Secret Buyer", who, tsmDay(d), src].join();
   const gold = days => csv("minute,copper", days.map(([d, c]) => tsmDay(d) / 60 + "," + c));
-  return tsmLua({ more: [
+  return tsmLua({ ...o, more: [
     '["r@PvP@internalData@csvSales"] = ' + csv(H, [sale(900001, 10, 1000, 1), sale(900001, 10, 1200, 1), sale(8172, 5, 300, 2), sale(2592, 4, 33, 2, "Vendor"), sale(12223, 9, 999, 1, "Auction", "Foe")]),
     '["r@PvP@internalData@csvBuys"] = ' + csv(H, [sale(12223, 100, 100, 2), sale(8172, 2, 200, 3)]),
     '["r@PvP@internalData@csvExpense"] = ' + csv("type,amount,otherPlayer,player,time", ["Repair Bill,500,Merchant,Test Er," + tsmDay(1), "Money Transfer,99999,Alt,Test Er," + tsmDay(1)]),
@@ -738,7 +738,7 @@ function ledgerLua() {
   ] });
 }
 // saved at the page's own now, unlike an uploaded file, which gets the real date
-const ledgerLoad = d => d.page.evaluate(([a, t]) => { window.ledger = new File([a], "TradeSkillMaster.lua", { lastModified: t }); return window.__desk("tsmPicked(ledger)"); }, [ledgerLua(), TSM_AT]);
+const ledgerLoad = (d, lua = ledgerLua()) => d.page.evaluate(([a, t]) => { window.ledger = new File([a], "TradeSkillMaster.lua", { lastModified: t }); return window.__desk("tsmPicked(ledger)"); }, [lua, TSM_AT]);
 check("My sales: money in and out by day, leaving out gold sent between characters and other factions", async open => {
   const d = await open({ saved: { ...PLAIN, mc: 0 } }); assert.equal(await d.page.locator("#statTab").isVisible(), false, "no tab without TSM");
   await ledgerLoad(d); await d.page.click("#statTab");
@@ -786,6 +786,18 @@ check("My sales: a gold goal says when, and the chart reads by day", async open 
   await d.page.focus("#statBase"); await d.page.keyboard.press("Tab"); await d.page.keyboard.press("Tab"); const tip = () => d.page.innerText("#statGold .pctip");
   assert.match(await tip(), /Fri,? 25 Dec: 3\.7g/); await d.page.keyboard.press("ArrowLeft"); assert.match(await tip(), /24 Dec: 3\.3g/); await d.page.keyboard.press("ArrowRight"); await d.page.keyboard.press("ArrowRight"); assert.match(await tip(), /26 Dec: about/);
   await d.page.click("#statSpan [data-s=d0]"); assert.ok(!/NaN|undefined/.test(await d.page.innerHTML("#statGold"))); assert.deepEqual(d.errors, []);
+});
+check("My sales: what it's all worth, capped at what would sell, and how it's changed", async open => {
+  // 40 of 8172 at 4999 less 5%: 100 sold a day x 20% x 30 days is plenty. 900002 sells 1 a day, so 6 of 20 count and a vendor takes the rest at 35
+  const lua = ledgerLua({ stock: { 8172: 30, 900002: 20 }, listed: { 8172: 10 } }), d = await open({ saved: { ...PLAIN, sales: "day" } });
+  await ledgerLoad(d, lua); await d.page.click("#statTab");
+  const w = await d.desk("statWorth(tsmHere())"), one = 4999 * .95; near(w.listed, 10 * one, "on auction");
+  const slow = await d.desk("soldDay(900002)*shareOf(900002)*30"); near(w.stock, 30 * one + slow * 349 * .95 + (20 - slow) * 35 + (100 * 99 + 999) * .95, "bags, and the alt's bank: 100 of 12223 and one 8169"); assert.ok(slow < 20);
+  assert.match(await d.page.innerText("#worthCards"), /from tomorrow/); assert.match(await d.page.innerText("#worthTop"), /Cured Thick Hide/);
+  await d.desk("(async()=>{await worthQ;const l=WORTH[worthKey()],e=statEnd();l[e-3*DAY]=[30000,l[e][1]];l[e-9*DAY]=[17000,l[e][1]-10000];renderStats()})()");
+  assert.match(await d.page.innerText("#worthCards"), /up 3g since Wed,? 16 Dec[\s\S]*up 2g[\s\S]*up 1g/);
+  await d.page.evaluate(() => document.getElementById("tsm-stock").click()); assert.equal(await d.page.locator("#statWorth").isVisible(), false, "switched off");
+  await d.desk("tsmOff()"); assert.equal(await d.desk("idbDo('readonly',s=>s.get('tsmworth')).then(x=>x===undefined)"), true); assert.deepEqual(d.errors, []);
 });
 check("My sales: fits a phone in every view", async open => {
   const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");

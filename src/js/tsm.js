@@ -87,7 +87,7 @@ async function loadTsmShare(){const h=tsmHere('share'),key=salesKey();if(!h||!ke
 
 // ---------- connecting the file ----------
 const tsmPut=(k,v)=>idbDo('readwrite',s=>v==null?s.delete(k):s.put(v,k)).catch(()=>{});
-async function tsmTake(file){const got=readTsm(await file.text(),file.lastModified,TSM?TSM.region:S.region);TSM=got;await tsmPut('tsm',got);tsmText();renderAll();loadTsmShare()}
+async function tsmTake(file){const got=readTsm(await file.text(),file.lastModified,TSM?TSM.region:S.region);TSM=got;await tsmPut('tsm',got);tsmText();renderAll();loadTsmShare();keepWorth()}
 // looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
 async function tsmCheck(ask){if(!tsmFile)return;
  try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';
@@ -97,7 +97,7 @@ async function tsmCheck(ask){if(!tsmFile)return;
 async function tsmStart(){try{TSM=await idbDo('readonly',s=>s.get('tsm'))||null;tsmFile=await idbDo('readonly',s=>s.get('tsmfile'))||null}catch(e){}tsmText();await tsmCheck()}
 async function tsmPicked(file,handle){try{const was=TSM;TSM=null;try{await tsmTake(file)}catch(e){TSM=was;throw e}
   tsmFile=handle||null;tsmLocked=false;await tsmPut('tsmfile',tsmFile);$('tsmErr').textContent=''}catch(e){$('tsmErr').textContent='Couldn\'t use it: '+e.message+'.'}tsmText()}
-async function tsmOff(){TSM=tsmFile=null;tsmLocked=false;tsmVol={key:null,items:{}};await tsmPut('tsm');await tsmPut('tsmfile');tsmText();renderAll();toast('TSM disconnected. The desk is back to its own estimates')}
+async function tsmOff(){TSM=tsmFile=null;tsmLocked=false;tsmVol={key:null,items:{}};await tsmPut('tsm');await tsmPut('tsmfile');await tsmPut('tsmworth');WORTH=null;tsmText();renderAll();toast('TSM disconnected. The desk is back to its own estimates')}
 function tsmWhen(){const d=new Date(TSM.at),o={hour:'2-digit',minute:'2-digit'};return Date.now()-TSM.at<864e5?d.toLocaleTimeString('en-GB',o):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
 function tsmText(){showStats();const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(o).length.toLocaleString('en-GB'),p=x=>+(x*100).toFixed(1)+'%';
  $('tsmBtn').textContent=TSM?'Connected, saved '+tsmWhen():'Connect…';$('tsmAgain').hidden=!(TSM&&tsmFile&&tsmLocked);

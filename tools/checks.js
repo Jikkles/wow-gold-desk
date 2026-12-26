@@ -282,6 +282,7 @@ check("herb routes: a loop past most of the worth, that follows skill and price"
   const rs = await d.desk("zoneRoutes(herbRows({})).map(r=>({k:r.key,n:r.n,t:r.total,on:r.mix.reduce((s,m)=>s+m.on*herbNet(m.h.id),0),all:r.hs.reduce((s,h)=>s+h.pts.length*herbNet(h.id),0)}))");
   assert.equal(rs.length, 18); for (const r of rs) assert.ok(r.on >= r.all * .7 && r.n <= r.t, JSON.stringify(r));
   await d.page.click('[data-hr="616"]'); assert.equal(await d.page.locator("#hrT svg.route polyline").count(), 2); assert.match(await d.page.innerText("#hrT tr.det"), /Dreamfoil[\s\S]*Marefoil/);
+  assert.equal(await d.page.locator("#hrT .mini .ico").count(), 4, "an icon each");
   // each name in the table has its dots' colour
   assert.ok(await d.page.$eval("#hrT tr.det", r => { const c = e => getComputedStyle(e), keys = [...r.querySelectorAll(".mini .hkey")].map(e => c(e).color), dots = new Set([...r.querySelectorAll(".hdot")].map(e => e.classList.contains("ring") ? c(e).color : c(e).backgroundColor)); return keys.length === 4 && new Set(keys).size === 4 && keys.every(x => dots.has(x)); }));
   assert.equal(await d.desk("zoneRoutes(herbRows({}))[0].gph"), null, "no gold an hour until you've timed yourself");
@@ -316,6 +317,7 @@ check("mining routes: shared spots count once, rare veins don't add worth, and s
   assert.equal(rs.length, 40); for (const r of rs) { near(r.s, 1, "shares"); assert.ok(!r.rare && r.n >= r.t * .5 && r.n <= r.t && r.w > 0 && r.w <= r.max + .01, JSON.stringify(r)); }
   await d.page.click('[data-mr="616"]'); assert.match(await d.page.innerText("#mrT tr.det"), /Rich Thorium Vein[\s\S]*Heavy Thorium Vein/); assert.equal(await d.page.locator("#mrT svg.route polyline").count(), 2);
   await d.page.click('[data-mr="616"]'); await d.page.click('[data-mr="331"]');
+  assert.equal(await d.page.locator("#mrT .mini .ico").count(), 5, "an icon each");
   // each name in the table has its dots' colour
   assert.ok(await d.page.$eval("#mrT tr.det", r => { const c = e => getComputedStyle(e), keys = [...r.querySelectorAll(".mini .hkey")].map(e => c(e).color), dots = new Set([...r.querySelectorAll(".hdot")].map(e => e.classList.contains("ring") ? c(e).color : c(e).backgroundColor)); return keys.length === 5 && new Set(keys).size === 5 && keys.every(x => dots.has(x)); }));
   assert.equal(await d.desk("mineRoutes(300)[0].gph"), null, "no gold an hour until you've timed yourself");

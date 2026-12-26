@@ -259,7 +259,10 @@ check("I have this recipe: patterns only count once you say so", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "leatherworking", v5: 1, hideOut: {} } }), row = '#tbl-leatherworking tr[data-rid="9202"]', btn = d.page.locator(row + ' [data-act="know"]'), cards = () => d.page.innerText("#cards-leatherworking");
   const steady = async () => (await cards()).split("Worth learning")[0], show = v => d.page.selectOption("#view-leatherworking", v), there = () => d.page.locator(row).count();
   assert.ok(!/Thick Test Armor/.test(await steady())); assert.match((await cards()).split("Worth learning")[1], /Thick Test Armor/);
-  assert.equal(await d.page.locator('tr[data-rid="9201"] [data-act="know"]').count(), 0, "a trainer teaches this one");
+  const hide = '#tbl-leatherworking tr[data-rid="9201"]', hideBtn = d.page.locator(hide + ' [data-act="know"]');
+  assert.equal(await hideBtn.getAttribute("aria-pressed"), "true", "a trainer teaches this one"); assert.equal(await d.page.locator('tr[data-rid="9203"] [data-act="know"]').getAttribute("aria-pressed"), "false", "no pattern, but no trainer either");
+  await hideBtn.click(); assert.deepEqual(await d.desk("[S.cross.leatherworking,calc('leatherworking').find(r=>r.rid===9201).known]"), [[9201], false]); await hideBtn.click(); assert.deepEqual(await d.desk("[S.cross.leatherworking,S.know.leatherworking]"), [[], []]);
+  assert.deepEqual(await d.desk("[fromTrainer('cooking',{recipe:52640,yellow:1}),fromTrainer('leatherworking',{recipe:51874,yellow:320}),fromTrainer('leatherworking',{recipe:2195,yellow:50}),fromTrainer('leatherworking',{recipe:2195,taught_by:[1]})]"), [true, false, true, false], "campfire, Polar Tunic, light hide, anything with a pattern");
   await show("mine"); assert.equal(await there(), 0); await show("need"); assert.equal(await there(), 1); await show("all");
   await btn.click(); assert.equal(await btn.getAttribute("aria-pressed"), "true"); assert.equal(await d.page.locator("#tbl-leatherworking tr.det").count(), 0, "doesn't open the row");
   assert.match(await steady(), /Thick Test Armor/); await show("need"); assert.equal(await there(), 0); await show("mine"); assert.equal(await there(), 1);

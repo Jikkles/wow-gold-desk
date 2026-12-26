@@ -70,7 +70,7 @@ function madeUp() {
   const tk = mul => ({ house: 110, t: NOW - 300000, hours: 24, f, items: ids.map(id => { const [p, s, q] = price(id), v = Math.round(p * mul); return { id, name: names.get(id), q: "COMMON", icon: "", cls: "Trade Goods", sub: "", sell: SELL[id] ?? Math.round(p / 10), buy: VENDOR[id] || 0, lvl: 1, o: [v, v, q, 5, 40, v, v, v, v, v, s, 0, 0, 0, s, q, 24, s, NOW - 1e6, v] }; }) });
   const midnight = Math.floor(NOW / 864e5) * 86400;
   const hist = { ts: NOW / 1000, fields: ["minp", "mkt", "med", "qty"], days: Array.from({ length: 12 }, (_, i) => midnight - (11 - i) * 86400), items: Object.fromEntries(ids.map(id => [id, Array.from({ length: 12 }, () => [price(id)[0], price(id)[0], price(id)[0], 10])])) };
-  return url => {
+  return Object.assign(url => {
     const p = url.pathname, q = url.searchParams;
     if (p.endsWith("/houses")) return { sets: [{ set: "A", ruleset: "pvp", label: "PvP", empty: false, houses: { alliance: 110, horde: 113, neutral: 116 }, scanned: { alliance: NOW / 1000 - 300, horde: NOW / 1000 - 300, neutral: NOW / 1000 - 300 } }] };
     if (p.endsWith("/items")) return items(q.get("faction") === "neutral" ? .7 : 1);
@@ -79,7 +79,7 @@ function madeUp() {
     if (p === "/api/recipes") return { items: {}, vendor: VENDOR };
     if (/^\/api\/m\//.test(p)) return tk(p.endsWith("116") ? .7 : 1);
     return null;
-  };
+  }, { trained: Object.fromEntries(Object.entries(RECIPES).map(([p, l]) => [p, l.filter(r => !r.taught_by.length && r.yellow == null && r.recipe !== 9203).map(r => r.recipe)])) });
 }
 function recorded(dir) {
   const j = f => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
@@ -116,7 +116,9 @@ async function open(browser, file, feed, { saved, size = [1440, 900], hash = "" 
     if (s && !localStorage.getItem("jikkygolddesk")) localStorage.setItem("jikkygolddesk", JSON.stringify(s));
   }, [NOW, saved || null]);
   // tests read the page's own functions through this; it is added here, never shipped
-  const html = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").replace(/\n\}\n<\/script>/, "\nwindow.__desk=c=>eval(c);\n}\n</script>");
+  const html = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").replace(/\n\}\n<\/script>/, "\nwindow.__desk=c=>eval(c);\n}\n</script>")
+    // the made-up recipes count as a trainer's, all but one (9203), which has no known source
+    .replace("\nconst LEARN=", () => `\nqueueMicrotask(()=>{const t=${JSON.stringify(feed.trained || {})};for(const p in t)for(const r of t[p])LEARN[p][r]??=1});\nconst LEARN=`);
   await page.route("**/*", route => {
     const u = new URL(route.request().url());
     const json = b => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });

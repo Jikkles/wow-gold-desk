@@ -36,7 +36,7 @@ const houseName=()=>S.faction==='horde'?'Horde':'Alliance';
 function priceOf(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED){const d=ahOf(DEEPROCK);if(d!=null)return d}const v=vend(id),a=ahOf(id);if(v!=null)return a!=null&&a<v?a:v;return a}
 function avg7(id){const h=H[id];if(!h)return null;const k=S.basis==='minp'?0:S.basis==='med'?2:1;const prev=h.slice(-8,-1).filter(Boolean).map(x=>x[k]).filter(x=>x>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
 function sig(id){const p=ahOf(id),a=avg7(id);return p&&a?(p-a)/a:null}
-// Units sold a day at your own auction house: its average over the last 7 full days once loaded (see sales.js), else the last 24 hours.
+// Units sold a day at your own auction house: its average over 7 full days if this browser has one (see sales.js), else the last 24 hours.
 // all: everything tk.gg counts as sold. sure: only what it could confirm, which misses many real sales. TSM's figure averages every
 // house in the region and runs far lower, so it's only used if picked, or when tk.gg has nothing
 const lastDay=id=>{const t=T[id]||TA[id]||{};return{all:t.vol??null,sure:t.sure??null}};

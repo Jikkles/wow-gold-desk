@@ -10,15 +10,15 @@ function retryLive(){liveText('off');wsTry++;setTimeout(connectLive,Math.min(600
 setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},50000);
 
 // ---------- controls ----------
-['region','ruleset','faction','basis','sales'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.value;save();if(k==='basis'||k==='sales'){renderAll();if(k==='sales')loadSales()}else load()})});
+['region','ruleset','faction','basis','sales'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.value;save();if(k==='basis'||k==='sales'){renderAll()}else load()})});
 ['mc','cut','share','cap'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderAll()})});
 ['hon','ownSalt','useBW','sub'].forEach(k=>{$(k).checked=!!S[k];$(k).addEventListener('change',e=>{S[k]=e.target.checked;save();k==='useBW'&&S.useBW&&!Object.keys(PB).length?load():renderAll()})});
 ['bart','listH'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=k==='bart'?+e.target.value:e.target.value;save();renderAll()})});
 $('refresh').addEventListener('click',load);
 const EVERY=2*60000;let next=0,checking=false,lastCheck=null;const auto=$('auto');if(S.autoV2==null){S.auto=true;S.autoV2=1;save()}auto.checked=!!S.auto;auto.addEventListener('change',()=>{S.auto=auto.checked;next=Date.now()+EVERY;save()});
 async function checkFeeds(){if(checking)return;checking=true;let newer=[];
- try{const hs=await getJSON(`${API}/houses?region=${S.region}`);const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);const t=set&&set.scanned&&set.scanned[S.faction]*1000;if(t&&meta.umHouse&&t>meta.umHouse+30000)newer.push('Umbral')}catch(e){}
- try{const m=await getJSON(`${TK}/api/markets`);const k=houseKey();const x=k&&m.houses.find(y=>y.key===k);if(x&&x.snapshot&&(meta.tkOff||meta.flipOff||meta.tkTs&&x.snapshot>meta.tkTs+30000))newer.push('tk.gg')}catch(e){}
+ try{const hs=await getJSON(`${API}/houses?region=${S.region}`);const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);const t=set&&set.scanned&&set.scanned[S.faction]*1000;if(t&&(meta.flipOff||meta.umHouse&&t>meta.umHouse+30000))newer.push('Umbral')}catch(e){}
+ try{const m=await getJSON(`${TK}/api/markets`);const k=houseKey();const x=k&&m.houses.find(y=>y.key===k);if(x&&x.snapshot&&(meta.tkOff||meta.tkTs&&x.snapshot>meta.tkTs+30000))newer.push('tk.gg')}catch(e){}
  if(S.faction!=='neutral'){try{const txt=await ahlTable(1,{cache:'no-cache'});const ts=(+txt.slice(0,200).split('\n')[0].split('|')[2])*1000;if(ts&&(!meta.ahlTs||ts>meta.ahlTs+30000))newer.push('AHledger')}catch(e){}}
  lastCheck=Date.now();checking=false;
  if(newer.length){$('cd').textContent='(new scan: '+newer.join(', ')+')';await load()}}

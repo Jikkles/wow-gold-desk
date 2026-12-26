@@ -210,12 +210,6 @@ check("profit a day: a week's sales, a range, and material supply", async open =
 });
 check("sales: your own house's 7-day average, in units", async open => {
   const d = await open({ saved: PLAIN });
-  // today and anything over 7 days ago don't count; a day with no row sold nothing; 12 watched hours count as half a day
-  const week = rows => d.desk(`(t=>weekSales({f:["d","vol","hours","sure"],rows:${JSON.stringify(rows)}.map(([n,...r])=>[t-n*864e5,...r])}))(utcDay(Date.now()))`);
-  let w = await week([[9, 99999, 24, 0], [7, 700, 24, 350], [6, 700, 24, 0], [5, 700, 24, 0], [4, 700, 24, 0], [3, 700, 24, 0], [1, 700, 24, 350], [0, 99999, 12, 0]]);
-  near(w.all, 600, "sold"); near(w.sure, 100, "confirmed");
-  w = await week([[2, 100, 12, 0], [1, 200, 24, 0]]); near(w.all, 200, "part of a day");
-  assert.equal(await week([[0, 500, 12, 0]]), null, "only today");
   // TSM's regional figure, 10 here, never drags the house's own down
   const v = s => d.desk(`S.sales='${s}',P[900001].spd=FA[900001].spd=10,T[900001].vol=3000,T[900001].sure=1000,salesOf(900001).v`);
   assert.equal(await v("avg"), 3000, "last 24 hours until the average loads");
@@ -223,10 +217,28 @@ check("sales: your own house's 7-day average, in units", async open => {
   assert.equal(await v("avg"), 2000); assert.equal(await v("sure"), 800); assert.equal(await v("day"), 3000); assert.equal(await v("tsm"), 10);
   await v("avg"); assert.equal(await d.desk("avgSold(900001)"), 2000, "every tab uses the same figure");
   await d.desk("goTab('cooking')"); assert.match(await d.page.innerText('#tbl-cooking tr[data-rid="9001"]'), /2,000\s+800 confirmed/);
-  // loading: one request an item, kept for the day
-  await d.desk("(async()=>{WK={};window.asked=[];getJSON=async u=>{asked.push(u);const t=utcDay(Date.now());return{daily:{f:['d','vol','hours','sure'],rows:[[t-864e5,480,24,240]]}}};while(salesBusy)await new Promise(r=>setTimeout(r,20));await loadSales()})()");
-  assert.equal(await d.desk("salesOf(900001).v+'|'+salesOf(900001).from"), "480|week");
-  assert.equal(await d.desk("(async()=>{const n=asked.length;await loadSales();WK={};await keptSales();await loadSales();return n>0&&n===new Set(asked).size&&asked.length===n&&WK[900001].all===480})()"), true, "asked once");
+  // averages kept from before are used for 2 days
+  await d.desk("idbDo('readwrite',s=>s.put({900001:{all:480,sure:0,day:utcDay(Date.now())-2*864e5},900010:{all:480,sure:0,day:utcDay(Date.now())-3*864e5}},salesKey()))");
+  await d.desk("(async()=>{WK={};await keptSales()})()"); assert.equal(await d.desk("salesOf(900001).v+'|'+salesOf(900001).from+'|'+salesOf(900010).from"), "480|week|day");
+});
+check("feeds: tk.gg is never asked item by item, and Blackwater comes from Umbral once a refresh", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home" } }); await tsmLoad(d, tsmLua({ sold: [[900001, 50, 1]], left: [[900001, 1]] }));
+  for (const t of ["cooking", "flips", "vend", "farm", "fish", "herb", "mine", "skin", "home"]) await d.desk("goTab('" + t + "')");
+  for (const s of ["day", "avg"]) await d.page.evaluate(v => { const x = document.getElementById("sales"); x.value = v; x.dispatchEvent(new Event("change")); }, s);
+  await d.page.waitForFunction(() => window.__desk("flipTs>0")); await d.page.waitForTimeout(300);
+  const tk = d.calls.filter(c => /^\/api\/(m|x)\//.test(c)); assert.deepEqual([...new Set(tk)], ["/api/m/eu-2-110"], "only your own auction house, whole");
+  d.calls.length = 0; await d.desk("(async()=>{await load();await loadFlips()})()"); assert.equal(d.calls.filter(c => c.endsWith("/items")).length, 2, "yours and Blackwater's");
+});
+check("flips: how many are near the lowest Blackwater price is never guessed high", async open => {
+  const d = await open({ saved: PLAIN }), at = (mkt, med, qty = 100) => d.desk(`nearLow(${JSON.stringify({ minp: 1000, mkt, med, qty })})`);
+  assert.equal(await at(1000, 1040), 50, "half cost no more than the median"); assert.equal(await at(1020, 2000), 15, "the cheapest 15%"); assert.equal(await at(1300, 2000), 1, "one cheap listing"); assert.equal(await at(1000, 1000, 1), 1);
+  await d.page.waitForFunction(() => window.__desk("flipTs>0"));
+  assert.deepEqual(await d.desk("(b=>[b.ask,b.listed,b.near,b.cls])(TB[900001])"), await d.desk("(p=>[p.minp,p.qty,Math.floor(p.qty*.5),'Trade Goods'])(PB[900001])"));
+});
+check("flips: Umbral being down is said, not left loading", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home" } }); await d.page.waitForFunction(() => window.__desk("flipTs>0"));
+  await d.page.route(/faction=neutral/, r => r.abort()); await d.desk("(async()=>{S.faction='horde';await load();await loadFlips()})()");
+  assert.match(await d.page.innerText("#homeP"), /Flips need Umbral Market/); assert.ok(!/Loading Blackwater/.test(await d.page.innerText("#homeP")));
 });
 check("sales: a desk from before keeps its own choice, moved to the new names", async open => {
   const was = async s => { const d = await open({ saved: { ...PLAIN, sales: s, v8: undefined } }); return d.desk("S.sales+'|'+$('sales').value"); };
@@ -395,7 +407,7 @@ check("tk.gg being down is said plainly, its stand-in figures are marked, and it
   assert.match(await text("#err"), /last time it answered/, "the same house keeps what it had");
   await d.desk("(async()=>{S.faction='horde';await load();await loadFlips()})()");
   assert.match(await text("#err"), /tk\.gg isn't answering.*region avg.*every 2 minutes/); assert.ok(!/Failed to fetch/.test(await text("#err"))); assert.match(await text("#status"), /tk\.gg offline/);
-  assert.match(await text("#plan"), /regional averages/); assert.match(await text("#homeP"), /Flips need tk\.gg/); assert.ok(!/Loading Blackwater/.test(await text("#homeP")));
+  assert.match(await text("#plan"), /regional averages/); assert.ok(await d.desk("flipRows().length>0"), "flips don't need it");
   await d.desk("goTab('cooking')"); assert.match(await text("#tbl-cooking"), /region avg/);
   await d.desk("S.vview='sell',goTab('vend')"); assert.match(await text("#vendT"), /needs tk\.gg/);
   await d.desk("S.vview='buy',renderVend()"); assert.match(await text("#vendT"), /region avg/);
@@ -668,8 +680,8 @@ function tsmLua({ sold = [], left = [], recipes = [1009001, 1009202], stock = { 
   ].join(",\r\n") + ",\r\n}\r\n";
 }
 const tsmLoad = async (d, lua) => { await d.page.setInputFiles("#tsmInput", { name: "TradeSkillMaster.lua", mimeType: "text/plain", buffer: Buffer.from(lua) }); await d.page.waitForFunction(() => window.__desk("!!TSM||$('tsmErr').textContent!==''")); };
-/* every item sold 1,000 on each day tk.gg watched */
-const tsmFeed = d => d.desk("(async()=>{while(salesBusy)await new Promise(r=>setTimeout(r,20));const g=getJSON;window.asked=0;getJSON=async u=>{if(!/\\/item\\/\\d+\\?hours=1/.test(u))return g(u);asked++;const t=utcDay(Date.now());return{daily:{f:['d','vol','hours','sure'],rows:[1,2,3,4,5].map(n=>[t-n*864e5,1000,24,500])}}}})()");
+/* days this browser already has: every item sold 1,000 on each */
+const tsmFeed = d => d.desk("idbDo('readwrite',s=>s.put({items:Object.fromEntries([900001,8170,14047,12223].map(id=>[id,Object.fromEntries([1,2,3,4,5].map(n=>[utcDay(Date.now())-n*864e5,1000]))]))},'tsmshare:'+salesKey()))");
 check("TSM: without it nothing shows or changes, and a wrong file is refused kindly", async open => {
   const d = await open({ saved: PLAIN });
   assert.equal(await d.desk("TSM"), null); assert.equal(await d.page.locator("#tsmAgain").isVisible(), false); near(await d.desk("shareOf(12223)"), .2, "the setting");
@@ -708,14 +720,13 @@ check("TSM: today's plan spends less on what you own, and doesn't remake what yo
   await tsmLoad(d, tsmLua({ recipes: all, stock: {}, listed: { 900001: 5000 } })); await d.page.waitForFunction(() => window.__desk("tsmMade(900001)") === 5000); assert.equal((await plan()).n, 0); assert.deepEqual(d.errors, []);
 });
 check("TSM: your real share comes from days you had some left over", async open => {
-  const d = await open({ saved: { ...PLAIN, sales: "day" } }); await tsmFeed(d);   // "day": the desk asks for no 7-day sales of its own, which would be counted too
+  const d = await open({ saved: PLAIN }); await tsmFeed(d);
   const days = [1, 2, 3], sold = [...days.map(n => [900001, 50, n]), ...days.map(n => [12223, 10, n]), ...[1, 2, 3, 4].flatMap(n => [[8170, 30, n], [14047, 40, n]]), [900001, 900, 1, "Foe"], [900001, 900, 2, "Test Er", "Vendor"]];
   const left = [...days.map(n => [900001, n]), ...[1, 2, 3, 4].flatMap(n => [[8170, n], [14047, n]])];
-  await tsmLoad(d, tsmLua({ sold, left })); await d.page.waitForFunction(() => window.__desk("!!tsmShares()&&asked>=3"));
+  await tsmLoad(d, tsmLua({ sold, left })); await d.page.waitForFunction(() => window.__desk("!!tsmShares()&&!!tsmShares().items[900001]"));
   near(await d.desk("shareOf(900001)"), .05, "150 of 3,000; not the other faction's or a vendor's");
   // 900001 at 5% three times, 8170 at 3% and 14047 at 4% four times each: the middle one is 4%
   near(await d.desk("tsmShares().usual"), .04, "usual"); near(await d.desk("shareOf(12223)"), .04, "always sold out, so it's not measured at 1%");
-  assert.equal(await d.desk("asked"), 3, "one request an item"); await d.desk("loadTsmShare()"); assert.equal(await d.desk("asked"), 3, "once a day");
   await d.desk("S.share=2"); near(await d.desk("shareOf(12223)"), .02, "a lower setting still counts"); await d.desk("S.share=20");
   await d.page.evaluate(() => document.getElementById("tsm-share").click()); near(await d.desk("shareOf(900001)"), .2, "switched off"); assert.deepEqual(d.errors, []);
 });

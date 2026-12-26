@@ -6,7 +6,7 @@
 // when: {weekday (0 Sunday) * 24 + hour: [auctions sold, copper]}}}}
 let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
 // a copy kept by an older desk is missing what was added since, so it's read again
-const TSM_DAYS=30,TSM_ITEMS=60,TSM_V=3;
+const TSM_DAYS=30,TSM_V=3;
 const tsmOn=k=>(S.tsm||{})[k]!==false;
 // a Lua table written by the game, as nested objects
 function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(text);if(!m)return null;let i=m.index+m[0].length;
@@ -73,19 +73,12 @@ function tsmShares(){const h=tsmHere('share');if(!h||tsmVol.key!==salesKey())ret
  all.sort((a,b)=>a-b);tsmVol.for=h;return tsmVol.got={items,usual:all.length>=10?all[Math.floor(all.length/2)]:null}}
 // an item you've sold often enough uses its own; the rest never count on more than you usually win
 function realShare(id,guess){const r=tsmShares();return !r?guess:r.items[id]??(r.usual==null?guess:Math.min(guess,r.usual))}
-// what the auction house sold of each on those days, from tk.gg: asked for once a day
+// what the auction house sold of each on those days. It came from tk.gg's daily history, which it stopped sharing on 26 Dec 2026, so
+// only days this browser already has can be compared
 let tsmBusy=false;
-async function loadTsmShare(){const h=tsmHere('share'),key=salesKey();if(!h||!key||tsmBusy)return;tsmBusy=true;const today=utcDay(Date.now());
- try{const ids=Object.keys(h.sold).map(id=>[id,tsmSpare(h,id).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,TSM_ITEMS).map(x=>x[0]);
-  let old=null;try{old=await idbDo('readonly',s=>s.get('tsmshare:'+key))}catch(e){}
-  const items=old&&old.day===today?{...old.items}:{},want=ids.filter(id=>!items[id]);let next=0,failed=0;
-  await Promise.all(Array.from({length:SALES_AT_ONCE},async()=>{while(next<want.length&&failed<5&&key===salesKey()){const id=want[next++];
-   try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.house}/item/${id}?hours=1`),f=m.daily?m.daily.f:[],g=k=>f.indexOf(k),o={};
-    // a day tk.gg watched for under half can't be compared
-    for(const r of (m.daily||{}).rows||[]){const hrs=r[g('hours')]??24;if(hrs>=12&&r[g('d')]<today)o[r[g('d')]]=(r[g('vol')]||0)*24/hrs}items[id]=o}catch(e){failed++}}}));
-  if(key!==salesKey())return;tsmVol={key,items};
-  if(want.length)try{await idbDo('readwrite',s=>s.put({day:today,items},'tsmshare:'+key))}catch(e){}
-  renderAll();tsmText()}finally{tsmBusy=false;if(key!==salesKey()||h!==tsmHere('share'))loadTsmShare()}}
+async function loadTsmShare(){const h=tsmHere('share'),key=salesKey();if(!h||!key||tsmBusy)return;tsmBusy=true;
+ try{let old=null;try{old=await idbDo('readonly',s=>s.get('tsmshare:'+key))}catch(e){}
+  if(key!==salesKey())return;tsmVol={key,items:(old||{}).items||{}};renderAll();tsmText()}finally{tsmBusy=false;if(key!==salesKey()||h!==tsmHere('share'))loadTsmShare()}}
 
 // ---------- connecting the file ----------
 const tsmPut=(k,v)=>idbDo('readwrite',s=>v==null?s.delete(k):s.put(v,k)).catch(()=>{});
@@ -108,7 +101,7 @@ function tsmText(){showStats();const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(
  $('tsmState').innerHTML=!h?`<span class="w">Nothing in this file is for the auction house picked in Settings, so it isn't being used. It has: ${esc(Object.keys(TSM.houses).map(k=>k.replace('|',' ')).join(', '))} (${esc(TSM.region.toUpperCase())}).</span>`
   :`Saved <b>${tsmWhen()}</b>, with ${h.chars.length} character${h.chars.length===1?'':'s'} here: ${esc(h.chars.join(', '))}.`;
  $('tsmN-recipes').textContent=h?`${n(h.recipes)} recipes`:'';$('tsmN-stock').textContent=h?`${n(h.stock)} different items`:'';
- $('tsmN-share').textContent=!h||!tsmOn('share')?'':!r||(r.usual==null&&!Object.keys(r.items).length)?'not enough sales yet, so Settings\' share is used':`${r.usual==null?'':`usually ${p(r.usual)}, `}${n(r.items)} item${n(r.items)==='1'?'':'s'} measured`}
+ $('tsmN-share').textContent=!h||!tsmOn('share')?'':!r||(r.usual==null&&!Object.keys(r.items).length)?'can\'t be measured without daily sales history, so Settings\' share is used':`${r.usual==null?'':`usually ${p(r.usual)}, `}${n(r.items)} item${n(r.items)==='1'?'':'s'} measured`}
 $('tsmBtn').addEventListener('click',()=>{$('tsmErr').textContent='';tsmText();$('tsmDlg').showModal()});
 $('tsmPick').addEventListener('click',async()=>{if(!window.showOpenFilePicker)return $('tsmInput').click();
  let h;try{[h]=await showOpenFilePicker({id:'tsm',types:[{description:'TSM saved data',accept:{'text/plain':['.lua']}}]})}catch(e){$('tsmErr').textContent='No file picked. If your browser said it can\'t open it, use "Load it once" instead.';return}

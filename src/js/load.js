@@ -14,12 +14,15 @@ async function loadStatic(){
  if(Object.values(REC).some(a=>!a.length)){for(const prof in PROFS){if(REC[prof].length)continue;const r=await kept('recipes:'+prof,24*HOUR,()=>getJSON(`${API}/recipes?profession=${prof}`));const seen=new Set();REC[prof]=r.recipes.filter(x=>x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));if(prof==='enchanting')RECX[prof]=r.recipes.filter(x=>!x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));initStars(prof)}}
  if(!Object.keys(TKI).length){try{const t=await kept('items',24*HOUR,()=>getJSON(`${TK}/api/recipes`));TKI=t.items||{};TKV=t.vendor||{}}catch(e){}}
 }
+// Blackwater's listings, for the prices beside your own and for Flips: asked for once a refresh
+let bwAsked=null;
+const bwItems=()=>bwAsked=bwAsked||getJSON(`${API}/items?region=${S.region}&set=${meta.set}&faction=neutral`).catch(e=>{bwAsked=null;throw e});
 // one refresh at a time: asking again during one (changing realm, say) runs another straight after
 let loading=null,loadAgain=false;
 function load(){if(loading){loadAgain=true;return loading}
  loading=(async()=>{do{loadAgain=false;await loadOnce()}while(loadAgain)})().finally(()=>{loading=null});return loading}
 let houseWas=null;
-async function loadOnce(){visitOk=false;
+async function loadOnce(){visitOk=false;bwAsked=null;
  const hk=[S.region,S.ruleset,S.faction].join();// another auction house: nothing from the last one may be left to fill gaps if a feed is down
  if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};HDAYS=[];SINCE=null;T={};WK={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
  const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';const warn=[],src=[];
@@ -28,13 +31,13 @@ async function loadOnce(){visitOk=false;
  try{
   // always asked for, but the kept copy still says which house is which if Umbral is down
   const hs=await kept('houses:'+S.region,0,()=>getJSON(`${API}/houses?region=${S.region}`));const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);if(!set)throw new Error('no '+S.ruleset+' house');
-  meta={house:set.houses[S.faction],label:set.label,umHouse:set.scanned&&set.scanned[S.faction]?set.scanned[S.faction]*1000:null};
+  meta={set:set.set,house:set.houses[S.faction],label:set.label,umHouse:set.scanned&&set.scanned[S.faction]?set.scanned[S.faction]*1000:null};
   const it=await getJSON(`${API}/items?region=${S.region}&set=${set.set}&faction=${S.faction}`);const f=it.fields,ix=k=>f.indexOf(k);P={};
   FA={};for(const r of it.rows){if(!r[ix('bkey')])FA[r[0]]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')]}}
   meta.bwHouse=set.houses.neutral;
   for(const r of it.rows){const id=r[0];if(!want.has(id))continue;if(P[id]&&r[ix('bkey')])continue;P[id]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')]}}
   meta.ts=(it.scanned||it.ts)*1000;src.push('Umbral');
-  PB={};if(S.useBW&&S.faction!=='neutral'){try{const bw=await getJSON(`${API}/items?region=${S.region}&set=${set.set}&faction=neutral`);const bf=bw.fields,bx=k=>bf.indexOf(k);for(const r of bw.rows){const id=r[0];if(!want.has(id))continue;if(PB[id]&&r[bx('bkey')])continue;PB[id]={minp:r[bx('minp')],mkt:r[bx('mkt')],med:r[bx('med')],qty:r[bx('qty')]}}src.push('Blackwater')}catch(e){warn.push('Blackwater prices unavailable')}}
+  PB={};if(S.useBW&&S.faction!=='neutral'){try{const bw=await bwItems();const bf=bw.fields,bx=k=>bf.indexOf(k);for(const r of bw.rows){const id=r[0];if(!want.has(id))continue;if(PB[id]&&r[bx('bkey')])continue;PB[id]={minp:r[bx('minp')],mkt:r[bx('mkt')],med:r[bx('med')],qty:r[bx('qty')]}}src.push('Blackwater')}catch(e){warn.push('Blackwater prices unavailable')}}
   try{// 5 MB, and it only gains one entry a day: keep the last 30 days of each item, for up to 6 hours of the same day
    const h=await kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const got=await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`),all=got.items||{},items={};for(const id in all)items[id]=all[id].slice(-30);return{items,days:(got.days||[]).slice(-30)}},new Date(Date.now()).toISOString().slice(0,10)+' 30 days');HALL=h.items||{};HDAYS=(h.days||[]).map(t=>t*1000);H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
  }catch(e){warn.push('Umbral Market: '+e.message);P={}}
@@ -66,7 +69,7 @@ async function loadOnce(){visitOk=false;
  // how many sit near the lowest price and what comes next, where tk.gg saw the same lowest price
  for(const all of [P,FA])for(const id in all){const d=all[id],t=TA[id],same=t&&t.ask>0&&Math.abs(t.ask-d.minp)<=d.minp*.05;d.near=same?t.near??null:null;d.next=same?t.next??null:null}
  if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "
-  +(Object.keys(TA).length?'Sales and flips are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Flips, and auctions a vendor pays more for, are missing until it\'s back. ')+triedAgain());
+  +(Object.keys(TA).length?'Sales are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Auctions a vendor pays more for are missing until it\'s back. ')+triedAgain());
  if(!Object.keys(P).length){st.innerHTML='<span class="dot err"></span>Couldn\'t load prices';er.textContent='No price source answered. '+warn.join(' · ')+'. Check your connection, then press Refresh prices to try again.';er.style.display='block';renderAll();return}
  const ago=meta.ts?Math.max(0,Math.round((Date.now()-meta.ts)/60000)):null,stale=ago!=null&&ago>90;const hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?';
  const fresh=` · <span title="Umbral scan ${hm(meta.umTs)} · tk.gg scan ${hm(meta.tkTs)} · AHledger scan ${hm(meta.ahlTs)}">freshest: <b>${esc(meta.fresh||'Umbral')}</b> (${hm(meta.ts)})</span>`;
@@ -74,7 +77,7 @@ async function loadOnce(){visitOk=false;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- await keptSales();renderAll();loadSales();tsmText();loadTsmShare();keepWorth();
+ await keptSales();renderAll();tsmText();loadTsmShare();keepWorth();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);

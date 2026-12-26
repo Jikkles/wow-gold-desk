@@ -134,6 +134,21 @@ function statCompare(h){const end=statEnd(),one=statSpan[0]==='d',n=one?1:+statS
  const items=join(A.sold,B.sold,'id',(id,a,b)=>{const pa=a?a.profit:0,pb=b?b.profit:0;return pa==null||pb==null?null:{id,name:statName(id),was:pa,now:pb,ch:pb-pa,mag:Math.abs(pb-pa),qa:a?a.q:0,qb:b?b.q:0}}).filter(Boolean);
  return{now,was,n,A,B,items,src:join(A.src,B.src,'s',(s,a,b)=>({name:statSrc(s),was:a?a.v:0,now:b?b.v:0,ch:(b?b.v:0)-(a?a.v:0)})).sort((x,y)=>Math.abs(y.ch)-Math.abs(x.ch))}}
 
+// ---------- when auctions sell ----------
+// Everything TSM has, since a week alone says little. Weekdays are averaged over how many of each there have been
+const WHEN_MIN=100,WEEK=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function statWhen(h){const n=Object.values(h.when).reduce((t,x)=>t+x[0],0),end=statEnd(),first=h.led.reduce((m,r)=>r[1]==='sa'?Math.min(m,r[0]):m,end),had=Array(7).fill(0);for(let d=first;d<=end;d+=DAY)had[new Date(d).getUTCDay()]++;
+ const sum=f=>Object.entries(h.when).reduce((t,[k,x])=>f(Math.floor(k/24),k%24)?[t[0]+x[0],t[1]+x[1]]:t,[0,0]);
+ const days=WEEK.map((l,i)=>{const w=(i+1)%7,s=sum(d=>d===w),k=had[w]||1;return{l,n:s[0]/k,c:s[1]/k}}),hours=Array.from({length:24},(_,i)=>{const s=sum((d,x)=>x===i);return{h:i,n:s[0],c:s[1]}});
+ let top=0,best=-1;for(let i=0;i<24;i++){const v=hours[i].n+hours[(i+1)%24].n+hours[(i+2)%24].n;if(v>best){best=v;top=i}}
+ return{n,first,days,hours,top,share:n?best/n:0,day:[...days].sort((a,b)=>b.n-a.n)[0]}}
+const clock=i=>String(i%24).padStart(2,'0')+':00';
+const oneBars=(cols,label)=>{const top=Math.max(...cols.map(c=>c.v),1e-9);return `<div class="stchart"><p class="stkey"><b>${label}</b></p><div class="stbars">${cols.map((c,i)=>`<button aria-label="${c.name}: ${c.tip.replace(/<br>/g,', ')}"><i class="in" style="height:${(c.v/top*100).toFixed(2)}%"></i><span class="sttip${i<cols.length/2?'':' r'}"><b>${c.name}</b><br>${c.tip}</span></button>`).join('')}</div><div class="stlabs" aria-hidden="true">${cols.map(c=>`<span>${c.l}</span>`).join('')}</div></div>`};
+function whenHtml(h){const w=statWhen(h);if(w.n<WHEN_MIN)return`<p class="stlead">This needs at least ${WHEN_MIN} auctions sold to mean anything. TSM has ${w.n} so far.</p>`;const f1=v=>+v.toFixed(1);
+ return`<p class="stlead">Your auctions sell most on <b>${w.day.l}s</b>, and between <b>${clock(w.top)} and ${clock(w.top+3)}</b>, when ${Math.round(w.share*100)}% of them sold. From all ${w.n.toLocaleString('en-GB')} since ${dayText(w.first)}, whichever days are picked above.</p>`
+  +oneBars(w.days.map(d=>({l:d.l.slice(0,3),name:d.l,v:d.n,tip:`${f1(d.n)} sold on average<br>${gold0(d.c)} on average`})),'Auctions sold on an average day')+oneBars(w.hours.map(x=>({l:x.h%6?'':clock(x.h),name:`${clock(x.h)} to ${clock(x.h+1)}`,v:x.n,tip:`${x.n} sold<br>${Math.round(x.n/w.n*100)}% of them`})),'Auctions sold by hour')
+  +'<p class="note">This is when they sold while you had things listed, so it also reflects when you usually post. If you never list on a Tuesday, nothing sells on one. TSM times a sale by when the gold reached your mailbox, which can be a little after it sold.</p>'}
+
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
  for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});
@@ -163,7 +178,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
  const known=sold.filter(x=>x.profit!=null),made=known.reduce((t,x)=>t+x.profit,0),best=[...known].sort((a,b)=>b.profit-a.profit)[0],a=v=>one?'':` · ${gold0(v/days)} a day`;
  $('statCards').innerHTML=card('Money in',gold0(s.inn),`${num(s.n)} auction${s.n===1?'':'s'} sold${a(s.inn)}`)+card('Money out',gold0(s.out),`${spent.length?'most on '+esc([...spent].sort((x,y)=>y.c-x.c)[0].name):'nothing spent'}${a(s.out)}`)
   +card('In minus out',`<span class="${s.net<0?'w':'g'}">${s.net>0?'+':''}${gold0(s.net)}</span>`,'only what TSM records')+card('Profit on what you sold, estimated',`<span class="${made<0?'w':'g'}">${gold0(made)}</span>`,best&&best.profit>0?`most from ${esc(best.name)}, ${gold0(best.profit)}`:'nothing sold');
- document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent','unsold','vs'])$('stat-'+v).hidden=v!==statView;
+ document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent','unsold','vs','when'])$('stat-'+v).hidden=v!==statView;
  if(statView==='days'){$('statChart').innerHTML=one?'':statBars(h,from,to);const list=[];for(let t=to;t>=from;t-=DAY)list.push({t,...statSum(rows.filter(r=>r[0]===t)),gold:h.gold[t]});
   statTable('statDayT',[['','Day',r=>`<button class="lk" data-day="${r.t}">${label(r.t)}</button>`],['','Auctions sold',r=>num(r.n)],['','Money in',r=>gold0(r.inn)],['','Money out',r=>gold0(r.out)],['','In minus out',r=>`<span class="${r.net<0?'w':r.net>0?'g':'m'}">${r.net>0?'+':''}${gold0(r.net)}</span>`],['','Gold at the end',r=>gold0(r.gold)]],list,null,'Nothing here.')}
  const item=r=>`<div class="nm">${icon(r.id,1)}<button class="lk" data-item="${+r.id}">${esc(r.name)}</button></div>`;
@@ -176,6 +191,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
    const cols=[['was','Profit before',r=>coin(r.was)],['now','Profit now',r=>coin(r.now)],['ch','Change',r=>ch(r.ch)]],flat=l=>l.map(([,...c])=>['',...c]);
    statTable('statVsSrcT',[['','Where it came from',r=>esc(r.name)],...flat(cols)],v.src,null,'Nothing sold.');
    statTable('statVsT',[['name','Item',item],['qa','Sold before',r=>num(r.qa)],['qb','Sold now',r=>num(r.qb)],...cols],v.items,statSort.vs,'Nothing sold.')}}
+ if(statView==='when')$('stat-when').innerHTML=whenHtml(h);
  if(statView==='unsold'){const all=statUnsold(rows),u=all.reduce((t,x)=>({sa:t.sa+x.sa,lost:t.lost+x.lost,dep:t.dep+(x.dep||0)}),{sa:0,lost:0,dep:0}),list=all.filter(x=>x.lost);
   $('statUnsoldP').innerHTML=!list.length?'':`Of every 100 units listed, <b>${Math.round(u.sa/(u.sa+u.lost)*100)}</b> sold and the rest were cancelled or expired. ${DEP[S.listH]?`That lost about <b>${gold0(u.dep)}</b> in deposits, if you listed for ${S.listH} hours (<b>List for</b>, in Settings).`:'Pick how long you <b>List for</b> in Settings to see what that cost in deposits.'}`;
   const share=r=>`<span class="${r.rate<.1?'w':''}">${r.rate>0&&r.rate<.01?'under 1':Math.round(r.rate*100)}%</span>`;

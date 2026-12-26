@@ -2,10 +2,11 @@
 // Someone who uses TSM can point the desk at its saved file, for the recipes they know, what they own and the share of sales they really
 // win. The file is read in this browser and never sent anywhere. With none connected, every function here steps aside.
 // TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left,
-// money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js}}}
+// money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js,
+// when: {weekday (0 Sunday) * 24 + hour: [auctions sold, copper]}}}}
 let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
 // a copy kept by an older desk is missing what was added since, so it's read again
-const TSM_DAYS=30,TSM_ITEMS=60,TSM_V=2;
+const TSM_DAYS=30,TSM_ITEMS=60,TSM_V=3;
 const tsmOn=k=>(S.tsm||{})[k]!==false;
 // a Lua table written by the game, as nested objects
 function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(text);if(!m)return null;let i=m.index+m[0].length;
@@ -23,7 +24,7 @@ const tsmId=s=>+(/^i:(\d+)/.exec(s)||[])[1]||0;
 const localDay=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
 // only what the desk uses is kept, and no names of who bought what
 function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if(!db)throw new Error('that isn\'t TSM\'s file. Pick TradeSkillMaster.lua, in SavedVariables');
- const houses={},who={},logs=[],led=new Map(),house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{},money:0,gold:{},led:[]};
+ const houses={},who={},logs=[],led=new Map(),house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{},money:0,gold:{},led:[],when:{}};
  const keys=Object.keys(db).map(k=>/^([sfr])@(.+)@internalData@(\w+)$/.exec(k)).filter(Boolean);
  for(const [k,scope,at_,what] of keys){const v=db[k];
   if(scope==='s'){const c=/^(.+) - (Alliance|Horde) - (.+)$/.exec(at_);if(!c)continue;const h=house(c[3],c[2]);who[c[1]+'|'+c[3]]=h;if(!h.chars.includes(c[1]))h.chars.push(c[1]);
@@ -40,6 +41,7 @@ function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if
  for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i',csvCancelled:'c',csvExpired:'e'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
   const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),C=g(I<0?'amount':'price'),W=g('player'),T_=g('time'),A=g('source'),Y=g('type');
   for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=C<0?0:q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
+   if(io==='s'&&r[A]==='Auction'){const w=new Date(t),s=w.getDay()*24+w.getHours(),x=h.when[s]=h.when[s]||[0,0];x[0]++;x[1]+=c}
    const kind=I<0||C<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
  // each character's log only has a line when their gold changed, so the last one stands until the next
  for(const [h,log] of logs){const by={};for(const l of log.split('\n').slice(1)){const [m,c]=l.split(',').map(Number);if(m>0&&c>=0)by[localDay(m*60000)]=c}

@@ -224,6 +224,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 .stkey i.lcdash{width:18px;height:0;border-top:2px dashed #3987e5;border-radius:0;vertical-align:middle}
 #statWorth{margin-bottom:26px}#statWorth .lk{color:var(--ink)}#statWorth .lk:hover{color:var(--gold)}
 .stgap{margin-bottom:14px}
+.stlabs{display:flex;font-size:12px;color:var(--mute);margin-top:4px}.stlabs span{flex:1;text-align:center;white-space:nowrap}#stat-when .stbars{height:130px}#stat-when .stbars i{max-width:44px}
 </style>
 </head>
 <body>
@@ -312,13 +313,14 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
     <div class="sthead"><h2>What happened</h2><span class="m" id="statWhen" role="status"></span></div>
     <div class="rchips" id="statSpan" role="group" aria-label="Days to show"><button class="rchip r-all" data-s="d0"></button><button class="rchip r-all" data-s="d1"></button><button class="rchip r-all" data-s="7">7 days</button><button class="rchip r-all" data-s="30">30 days</button><button class="rchip r-all" data-s="all">All</button><button class="rchip" id="statPrev">‹ Day before</button><button class="rchip" id="statNext">Day after ›</button></div>
     <div class="cards" id="statCards"></div>
-    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button><button role="tab" data-v="vs">Better or worse</button><button role="tab" data-v="unsold">What didn't sell</button></div>
+    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button><button role="tab" data-v="vs">Better or worse</button><button role="tab" data-v="unsold">What didn't sell</button><button role="tab" data-v="when">When it sells</button></div>
     <div id="stat-days"><div id="statChart"></div><div class="tw"><table id="statDayT"><thead></thead><tbody></tbody></table></div></div>
     <div id="stat-sold"><div id="statSrc"></div><div class="tw"><table id="statSoldT"><thead></thead><tbody></tbody></table></div>
       <p class="note">Profit is an estimate, because TSM records sales and purchases but not which materials went into what. Each sale uses up what you'd bought by then, oldest first: the item itself, or the materials if you can craft it. Once those run out, materials cost what the auction house asked that day (or the price now, if that's too long ago). Anything else counts as farmed or found, at no cost, and so does leather or anything else you can farm, unless making it was cheaper than buying it.</p></div>
     <div id="stat-vs"><p class="stlead" id="statVsP"></p><div id="statVs"><div class="cards" id="statVsCards"></div>
       <div class="tw stgap"><table id="statVsSrcT"><thead></thead><tbody></tbody></table></div><div class="tw"><table id="statVsT"><thead></thead><tbody></tbody></table></div>
       <p class="note">The items whose profit moved most come first. Today is left out of 7 and 30 days, because it isn't finished.</p></div></div>
+    <div id="stat-when"></div>
     <div id="stat-unsold"><p class="stlead" id="statUnsoldP"></p><div class="tw"><table id="statUnsoldT"><thead></thead><tbody></tbody></table></div>
       <p class="note">Cancelling to undercut loses the deposit each time, which is a share of what a vendor pays for the item. Where that's more than a small slice of the profit, list fewer at once or leave them up. TSM doesn't record deposits, so these are worked out.</p></div>
     <div id="stat-spent"><div class="tw"><table id="statSpentT"><thead></thead><tbody></tbody></table></div></div>
@@ -998,10 +1000,11 @@ async function loadSales(){if(salesBusy){salesAgain=true;return}const key=salesK
 // Someone who uses TSM can point the desk at its saved file, for the recipes they know, what they own and the share of sales they really
 // win. The file is read in this browser and never sent anywhere. With none connected, every function here steps aside.
 // TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left,
-// money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js}}}
+// money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js,
+// when: {weekday (0 Sunday) * 24 + hour: [auctions sold, copper]}}}}
 let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
 // a copy kept by an older desk is missing what was added since, so it's read again
-const TSM_DAYS=30,TSM_ITEMS=60,TSM_V=2;
+const TSM_DAYS=30,TSM_ITEMS=60,TSM_V=3;
 const tsmOn=k=>(S.tsm||{})[k]!==false;
 // a Lua table written by the game, as nested objects
 function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(text);if(!m)return null;let i=m.index+m[0].length;
@@ -1019,7 +1022,7 @@ const tsmId=s=>+(/^i:(\d+)/.exec(s)||[])[1]||0;
 const localDay=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
 // only what the desk uses is kept, and no names of who bought what
 function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if(!db)throw new Error('that isn\'t TSM\'s file. Pick TradeSkillMaster.lua, in SavedVariables');
- const houses={},who={},logs=[],led=new Map(),house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{},money:0,gold:{},led:[]};
+ const houses={},who={},logs=[],led=new Map(),house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{},money:0,gold:{},led:[],when:{}};
  const keys=Object.keys(db).map(k=>/^([sfr])@(.+)@internalData@(\w+)$/.exec(k)).filter(Boolean);
  for(const [k,scope,at_,what] of keys){const v=db[k];
   if(scope==='s'){const c=/^(.+) - (Alliance|Horde) - (.+)$/.exec(at_);if(!c)continue;const h=house(c[3],c[2]);who[c[1]+'|'+c[3]]=h;if(!h.chars.includes(c[1]))h.chars.push(c[1]);
@@ -1036,6 +1039,7 @@ function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if
  for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i',csvCancelled:'c',csvExpired:'e'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
   const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),C=g(I<0?'amount':'price'),W=g('player'),T_=g('time'),A=g('source'),Y=g('type');
   for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=C<0?0:q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
+   if(io==='s'&&r[A]==='Auction'){const w=new Date(t),s=w.getDay()*24+w.getHours(),x=h.when[s]=h.when[s]||[0,0];x[0]++;x[1]+=c}
    const kind=I<0||C<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
  // each character's log only has a line when their gold changed, so the last one stands until the next
  for(const [h,log] of logs){const by={};for(const l of log.split('\n').slice(1)){const [m,c]=l.split(',').map(Number);if(m>0&&c>=0)by[localDay(m*60000)]=c}
@@ -1252,6 +1256,21 @@ function statCompare(h){const end=statEnd(),one=statSpan[0]==='d',n=one?1:+statS
  const items=join(A.sold,B.sold,'id',(id,a,b)=>{const pa=a?a.profit:0,pb=b?b.profit:0;return pa==null||pb==null?null:{id,name:statName(id),was:pa,now:pb,ch:pb-pa,mag:Math.abs(pb-pa),qa:a?a.q:0,qb:b?b.q:0}}).filter(Boolean);
  return{now,was,n,A,B,items,src:join(A.src,B.src,'s',(s,a,b)=>({name:statSrc(s),was:a?a.v:0,now:b?b.v:0,ch:(b?b.v:0)-(a?a.v:0)})).sort((x,y)=>Math.abs(y.ch)-Math.abs(x.ch))}}
 
+// ---------- when auctions sell ----------
+// Everything TSM has, since a week alone says little. Weekdays are averaged over how many of each there have been
+const WHEN_MIN=100,WEEK=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function statWhen(h){const n=Object.values(h.when).reduce((t,x)=>t+x[0],0),end=statEnd(),first=h.led.reduce((m,r)=>r[1]==='sa'?Math.min(m,r[0]):m,end),had=Array(7).fill(0);for(let d=first;d<=end;d+=DAY)had[new Date(d).getUTCDay()]++;
+ const sum=f=>Object.entries(h.when).reduce((t,[k,x])=>f(Math.floor(k/24),k%24)?[t[0]+x[0],t[1]+x[1]]:t,[0,0]);
+ const days=WEEK.map((l,i)=>{const w=(i+1)%7,s=sum(d=>d===w),k=had[w]||1;return{l,n:s[0]/k,c:s[1]/k}}),hours=Array.from({length:24},(_,i)=>{const s=sum((d,x)=>x===i);return{h:i,n:s[0],c:s[1]}});
+ let top=0,best=-1;for(let i=0;i<24;i++){const v=hours[i].n+hours[(i+1)%24].n+hours[(i+2)%24].n;if(v>best){best=v;top=i}}
+ return{n,first,days,hours,top,share:n?best/n:0,day:[...days].sort((a,b)=>b.n-a.n)[0]}}
+const clock=i=>String(i%24).padStart(2,'0')+':00';
+const oneBars=(cols,label)=>{const top=Math.max(...cols.map(c=>c.v),1e-9);return `<div class="stchart"><p class="stkey"><b>${label}</b></p><div class="stbars">${cols.map((c,i)=>`<button aria-label="${c.name}: ${c.tip.replace(/<br>/g,', ')}"><i class="in" style="height:${(c.v/top*100).toFixed(2)}%"></i><span class="sttip${i<cols.length/2?'':' r'}"><b>${c.name}</b><br>${c.tip}</span></button>`).join('')}</div><div class="stlabs" aria-hidden="true">${cols.map(c=>`<span>${c.l}</span>`).join('')}</div></div>`};
+function whenHtml(h){const w=statWhen(h);if(w.n<WHEN_MIN)return`<p class="stlead">This needs at least ${WHEN_MIN} auctions sold to mean anything. TSM has ${w.n} so far.</p>`;const f1=v=>+v.toFixed(1);
+ return`<p class="stlead">Your auctions sell most on <b>${w.day.l}s</b>, and between <b>${clock(w.top)} and ${clock(w.top+3)}</b>, when ${Math.round(w.share*100)}% of them sold. From all ${w.n.toLocaleString('en-GB')} since ${dayText(w.first)}, whichever days are picked above.</p>`
+  +oneBars(w.days.map(d=>({l:d.l.slice(0,3),name:d.l,v:d.n,tip:`${f1(d.n)} sold on average<br>${gold0(d.c)} on average`})),'Auctions sold on an average day')+oneBars(w.hours.map(x=>({l:x.h%6?'':clock(x.h),name:`${clock(x.h)} to ${clock(x.h+1)}`,v:x.n,tip:`${x.n} sold<br>${Math.round(x.n/w.n*100)}% of them`})),'Auctions sold by hour')
+  +'<p class="note">This is when they sold while you had things listed, so it also reflects when you usually post. If you never list on a Tuesday, nothing sells on one. TSM times a sale by when the gold reached your mailbox, which can be a little after it sold.</p>'}
+
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
  for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});
@@ -1281,7 +1300,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
  const known=sold.filter(x=>x.profit!=null),made=known.reduce((t,x)=>t+x.profit,0),best=[...known].sort((a,b)=>b.profit-a.profit)[0],a=v=>one?'':` · ${gold0(v/days)} a day`;
  $('statCards').innerHTML=card('Money in',gold0(s.inn),`${num(s.n)} auction${s.n===1?'':'s'} sold${a(s.inn)}`)+card('Money out',gold0(s.out),`${spent.length?'most on '+esc([...spent].sort((x,y)=>y.c-x.c)[0].name):'nothing spent'}${a(s.out)}`)
   +card('In minus out',`<span class="${s.net<0?'w':'g'}">${s.net>0?'+':''}${gold0(s.net)}</span>`,'only what TSM records')+card('Profit on what you sold, estimated',`<span class="${made<0?'w':'g'}">${gold0(made)}</span>`,best&&best.profit>0?`most from ${esc(best.name)}, ${gold0(best.profit)}`:'nothing sold');
- document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent','unsold','vs'])$('stat-'+v).hidden=v!==statView;
+ document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent','unsold','vs','when'])$('stat-'+v).hidden=v!==statView;
  if(statView==='days'){$('statChart').innerHTML=one?'':statBars(h,from,to);const list=[];for(let t=to;t>=from;t-=DAY)list.push({t,...statSum(rows.filter(r=>r[0]===t)),gold:h.gold[t]});
   statTable('statDayT',[['','Day',r=>`<button class="lk" data-day="${r.t}">${label(r.t)}</button>`],['','Auctions sold',r=>num(r.n)],['','Money in',r=>gold0(r.inn)],['','Money out',r=>gold0(r.out)],['','In minus out',r=>`<span class="${r.net<0?'w':r.net>0?'g':'m'}">${r.net>0?'+':''}${gold0(r.net)}</span>`],['','Gold at the end',r=>gold0(r.gold)]],list,null,'Nothing here.')}
  const item=r=>`<div class="nm">${icon(r.id,1)}<button class="lk" data-item="${+r.id}">${esc(r.name)}</button></div>`;
@@ -1294,6 +1313,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
    const cols=[['was','Profit before',r=>coin(r.was)],['now','Profit now',r=>coin(r.now)],['ch','Change',r=>ch(r.ch)]],flat=l=>l.map(([,...c])=>['',...c]);
    statTable('statVsSrcT',[['','Where it came from',r=>esc(r.name)],...flat(cols)],v.src,null,'Nothing sold.');
    statTable('statVsT',[['name','Item',item],['qa','Sold before',r=>num(r.qa)],['qb','Sold now',r=>num(r.qb)],...cols],v.items,statSort.vs,'Nothing sold.')}}
+ if(statView==='when')$('stat-when').innerHTML=whenHtml(h);
  if(statView==='unsold'){const all=statUnsold(rows),u=all.reduce((t,x)=>({sa:t.sa+x.sa,lost:t.lost+x.lost,dep:t.dep+(x.dep||0)}),{sa:0,lost:0,dep:0}),list=all.filter(x=>x.lost);
   $('statUnsoldP').innerHTML=!list.length?'':`Of every 100 units listed, <b>${Math.round(u.sa/(u.sa+u.lost)*100)}</b> sold and the rest were cancelled or expired. ${DEP[S.listH]?`That lost about <b>${gold0(u.dep)}</b> in deposits, if you listed for ${S.listH} hours (<b>List for</b>, in Settings).`:'Pick how long you <b>List for</b> in Settings to see what that cost in deposits.'}`;
   const share=r=>`<span class="${r.rate<.1?'w':''}">${r.rate>0&&r.rate<.01?'under 1':Math.round(r.rate*100)}%</span>`;

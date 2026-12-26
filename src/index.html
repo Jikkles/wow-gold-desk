@@ -97,13 +97,14 @@
     <div class="sthead"><h2>What happened</h2><span class="m" id="statWhen" role="status"></span></div>
     <div class="rchips" id="statSpan" role="group" aria-label="Days to show"><button class="rchip r-all" data-s="d0"></button><button class="rchip r-all" data-s="d1"></button><button class="rchip r-all" data-s="7">7 days</button><button class="rchip r-all" data-s="30">30 days</button><button class="rchip r-all" data-s="all">All</button><button class="rchip" id="statPrev">‹ Day before</button><button class="rchip" id="statNext">Day after ›</button></div>
     <div class="cards" id="statCards"></div>
-    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button><button role="tab" data-v="vs">Better or worse</button><button role="tab" data-v="unsold">What didn't sell</button></div>
+    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button><button role="tab" data-v="vs">Better or worse</button><button role="tab" data-v="unsold">What didn't sell</button><button role="tab" data-v="when">When it sells</button></div>
     <div id="stat-days"><div id="statChart"></div><div class="tw"><table id="statDayT"><thead></thead><tbody></tbody></table></div></div>
     <div id="stat-sold"><div id="statSrc"></div><div class="tw"><table id="statSoldT"><thead></thead><tbody></tbody></table></div>
       <p class="note">Profit is an estimate, because TSM records sales and purchases but not which materials went into what. Each sale uses up what you'd bought by then, oldest first: the item itself, or the materials if you can craft it. Once those run out, materials cost what the auction house asked that day (or the price now, if that's too long ago). Anything else counts as farmed or found, at no cost, and so does leather or anything else you can farm, unless making it was cheaper than buying it.</p></div>
     <div id="stat-vs"><p class="stlead" id="statVsP"></p><div id="statVs"><div class="cards" id="statVsCards"></div>
       <div class="tw stgap"><table id="statVsSrcT"><thead></thead><tbody></tbody></table></div><div class="tw"><table id="statVsT"><thead></thead><tbody></tbody></table></div>
       <p class="note">The items whose profit moved most come first. Today is left out of 7 and 30 days, because it isn't finished.</p></div></div>
+    <div id="stat-when"></div>
     <div id="stat-unsold"><p class="stlead" id="statUnsoldP"></p><div class="tw"><table id="statUnsoldT"><thead></thead><tbody></tbody></table></div>
       <p class="note">Cancelling to undercut loses the deposit each time, which is a share of what a vendor pays for the item. Where that's more than a small slice of the profit, list fewer at once or leave them up. TSM doesn't record deposits, so these are worked out.</p></div>
     <div id="stat-spent"><div class="tw"><table id="statSpentT"><thead></thead><tbody></tbody></table></div></div>

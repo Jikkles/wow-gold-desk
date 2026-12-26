@@ -830,9 +830,18 @@ check("My sales: a sale costs what you'd paid by then, and that day's price once
   await d.desk("REC.cooking.push({recipe:1,spell:77,name:'x',product:14047,qty:1,reagents:[[12223,50]]});tsmHere().recipes[77]=1;tsmHere().led.push([statEnd(),'sa',14047,10,4000,1]);0");
   assert.deepEqual(await d.desk("(x=>[x.parts[0].src,x.profit])(statSold(tsmHere(),tsmHere().led).find(x=>x.id===14047))"), ["found", 4000]); assert.deepEqual(d.errors, []);
 });
+check("My sales: when auctions sell, once there are enough to go on", async open => {
+  const d = await open({ saved: PLAIN }); await ledgerLoad(d); await d.page.click("#statTab"); await d.page.click("#statView [data-v=when]");
+  assert.match(await d.page.innerText("#stat-when"), /TSM has 3 so far/, "vendor sales don't count");
+  const slots = await d.desk("Object.entries(tsmHere().when).map(([k,x])=>[+k,x[0]])"), hour = await d.page.evaluate(t => new Date(t).getHours(), tsmDay(1) * 1000); assert.deepEqual(slots, [[3 * 24 + hour, 1], [4 * 24 + hour, 2]], "Wednesday and Thursday");
+  // 120 at 19:00 on Sundays, 30 at 23:00 and 30 at 00:00 on Mondays; first sale 23 Dec, moved back to 7 Dec so there have been 2 Sundays
+  await d.desk("tsmHere().when={[19]:[120,240000],[24+23]:[30,0],[24]:[30,0]};tsmHere().led.push([statEnd()-18*DAY,'sa',2592,1,1,1]);renderStats()"); const w = await d.desk("statWhen(tsmHere())");
+  assert.equal(w.day.l, "Sunday"); near(w.day.n, 60, "over 2 Sundays"); near(w.days[0].n, 20, "over 3 Mondays"); assert.equal(w.top, 17);
+  assert.match(await d.page.innerText("#stat-when"), /Sundays, and between 17:00 and 20:00, when 67%/); assert.deepEqual(d.errors, []);
+});
 check("My sales: fits a phone in every view", async open => {
   const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");
-  for (const v of ["days", "sold", "spent", "unsold", "vs"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
+  for (const v of ["days", "sold", "spent", "unsold", "vs", "when"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
   assert.deepEqual(d.errors, []);
 });
 check("TSM: its window fits a phone", async open => {

@@ -13,7 +13,7 @@ function itemPanel(id){
  const farms=farmCalc().flatMap(a=>{const d=a.drops.find(z=>z.id===id&&!z.skin);return d?[{a,d}]:[]}).sort((x,y)=>y.d.ph-x.d.ph).slice(0,4),fish=fishCalc().I[id],skins=skinWhere(id);
  const line=(l,v)=>v==null||v===''?'':`<tr><th>${l}</th><td>${v}</td></tr>`,sec=(t,r)=>r.length?`<h4>${t}</h4><ul>${r.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
  $('itemBody').innerHTML=`<div class="nm">${icon(id)}<div><h3>${esc(nameOf(id)==='#'+id?(nameIndex().find(x=>x.id===id)||{}).n||'Item '+id:nameOf(id))}</h3><small><a href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">Umbral</a> · <a href="https://www.wowhead.com/forever/item=${id}" target="_blank" rel="noopener">Wowhead</a></small></div></div>
- <table class="facts">${line(houseName()+' AH, lowest',ask?coin(ask):'<span class="m">not listed</span>')}${line('7-day average',a7?coin(a7):null)}${line('Blackwater, lowest',bw?coin(bw):null)}${line('Vendor sells it for',v!=null?coin(v)+' <small class="m">after your discount</small>':null)}${line('Vendor pays',pays?coin(pays):null)}${line('Sold a day',ask?Math.round(soldDay(id)).toLocaleString('en-GB'):null)}</table>
+ <table class="facts">${line(houseName()+' AH, lowest',ask?coin(ask):'<span class="m">not listed</span>')}${line('7-day average',a7?coin(a7):null)}${line('Blackwater, lowest',bw?coin(bw):null)}${line('Vendor sells it for',v!=null?coin(v)+' <small class="m">after your discount</small>':null)}${line('Vendor pays',pays?coin(pays):null)}${line('Sold a day',ask?Math.round(soldDay(id)).toLocaleString('en-GB')+regionMark(id):null)}</table>
  <p>${cartBtn(`item:${id}:20:auto`,'Add 20 to your shopping list')} Add 20 to your shopping list</p>
  ${whereToBuy(id)}
  ${itemSalesHtml(id)}

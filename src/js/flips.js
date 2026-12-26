@@ -1,8 +1,8 @@
 // ---------- flips: buy on Blackwater, sell on your own faction's AH ----------
 async function loadFlips(){if(!meta.bwHouse||S.faction==='neutral'){$('flipT').querySelector('tbody').innerHTML='<tr><td colspan="12" class="more">Flips need your faction\'s auction house: pick Alliance or Horde in the bar.</td></tr>';return}
  $('hintF').textContent='Loading Blackwater listings…';
- try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.bwHouse}`);const fi=m.f,g=n=>fi.indexOf(n);TB={};for(const x of m.items)TB[x.id]={name:x.name,q:x.q,icon:x.icon,cls:x.cls,sub:x.sub,nc:x.nc,ask:x.o[g('ask')],near:x.o[g('depth5')],listed:x.o[g('listed')],median:x.o[g('median')]};flipTs=Date.now()}
- catch(e){$('hintF').textContent='Couldn\'t load Blackwater listings: '+e.message;return}
+ try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.bwHouse}`);const fi=m.f,g=n=>fi.indexOf(n);TB={};for(const x of m.items)TB[x.id]={name:x.name,q:x.q,icon:x.icon,cls:x.cls,sub:x.sub,nc:x.nc,ask:x.o[g('ask')],near:x.o[g('depth5')],listed:x.o[g('listed')],median:x.o[g('median')]};flipTs=Date.now();meta.flipOff=null}
+ catch(e){meta.flipOff=e.message||'no answer';$('hintF').textContent=(flipTs?'tk.gg isn\'t answering, so these flips are from the last time it did. ':'Flips need tk.gg, which isn\'t answering. ')+triedAgain();if(S.tab==='home')renderHome();return}
  const cats=[...new Set(Object.values(TB).map(x=>x.cls).filter(Boolean))].sort();const fc=$('fcat');const cur=S.fcat||'';fc.innerHTML='<option value="">All</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');fc.value=cur;
  renderFlips();if(S.tab==='home')renderHome();if(S.tab==='flips')loadSales();if(visitOk)markFlips()}
 let _reag=null,_reagN=-1;function reagSet(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_reag&&_reagN===n)return _reag;_reag=new Set();for(const p in REC)for(const x of REC[p])for(const [r] of x.reagents)_reag.add(r);_reagN=n;return _reag}

@@ -46,6 +46,11 @@ function salesOf(id){const tsm=(P[id]||FA[id]||{}).spd??null,day=lastDay(id),w=S
  const x=w||day,v=soldIn(x);if(v==null)return{v:tsm,est:tsm!=null,from:'region',sure:null};
  return{v,est:v>0&&!(x.sure>0),from:w?'week':'day',sure:x.sure>0?x.sure:null}}
 const avgSold=id=>salesOf(id).v??0;
+// beside a sales figure that's the region's average because there's none for your own house
+const REGION_AVG='<small class="w" style="display:block" title="No sales data for your auction house, so this is the average of every house in the region. It usually runs far too low">region avg</small>';
+const regionMark=id=>{const s=salesOf(id);return S.sales!=='tsm'&&s.v!=null&&s.from==='region'?REGION_AVG:''};
+// when a feed that's down is tried again
+const triedAgain=()=>S.auto?'It\'s checked again every 2 minutes.':'Press Refresh prices to try again.';
 // Selling what you farm: your AH only buys so many a day, so each hour gets your share of a day's sales spread over the hours you farm. Any more goes to a vendor.
 const hoursDay=()=>+S.gatherH>0?+S.gatherH:2;
 // Your share of an item's sales. The fuller the market, the fewer auctions sell: on real data (1,598 items, 26 Dec 2026) the part that

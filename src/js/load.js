@@ -38,12 +38,13 @@ async function loadOnce(){visitOk=false;
   try{// 5 MB, and it only gains one entry a day: keep the last 30 days of each item, for up to 6 hours of the same day
    const h=await kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const got=await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`),all=got.items||{},items={};for(const id in all)items[id]=all[id].slice(-30);return{items,days:(got.days||[]).slice(-30)}},new Date(Date.now()).toISOString().slice(0,10)+' 30 days');HALL=h.items||{};HDAYS=(h.days||[]).map(t=>t*1000);H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
  }catch(e){warn.push('Umbral Market: '+e.message);P={}}
+ meta.tkOff=null;meta.umTs=src.includes('Umbral')?meta.ts:null;
  try{const house=meta.house||({eu:{pvp:{alliance:110,horde:113,neutral:116}}}[S.region]?.[S.ruleset]?.[S.faction]);
   if(house){const m=await getJSON(`${TK}/api/m/${S.region}-2-${house}`);const fi=m.f,g=n=>fi.indexOf(n);
    // a house tk.gg has watched for under 24 hours: scaled up to a day
    const aDay=(o,k)=>{const v=g(k)>=0?o[g(k)]:null,h=o[g('flowHours')];return v!=null&&h>0&&h<24?v*24/h:v};TA={};for(const x of m.items)TA[x.id]={name:x.name,q:x.q,listed:x.o[g('listed')],exp:x.o[g('expired24')]||0,sell:x.sell||0,near:x.o[g('depth5')],ask:x.o[g('ask')],next:g('ask2')>=0?x.o[g('ask2')]:null,median:x.o[g('median')],vol:aDay(x.o,'vol24'),sure:aDay(x.o,'sure24')};
    T={};for(const x of m.items)if(want.has(x.id))T[x.id]={ask:x.o[g('ask')],median:x.o[g('median')],vol:aDay(x.o,'vol24'),sure:aDay(x.o,'sure24')};
-   meta.tkTs=m.t;meta.umTs=meta.ts;
+   meta.tkTs=m.t;
    if(!Object.keys(P).length){for(const id in T)P[id]={minp:T[id].ask,mkt:T[id].ask,med:T[id].median,qty:TA[id].listed??null,spd:null};
     FA={};for(const id in TA){const x=TA[id];FA[id]={n:x.name,q:QS[String(x.q).toUpperCase()]??1,minp:x.ask,mkt:x.ask,med:x.median,qty:x.listed??null,spd:null}}meta.ts=m.t;meta.fresh='tk.gg'}
    else if(m.t&&meta.ts&&m.t>meta.ts+60000){// tk.gg has a newer Blizzard scan than Umbral: use its lowest buyouts and medians
@@ -51,7 +52,7 @@ async function loadOnce(){visitOk=false;
     fix(P,T);fix(FA,TA);meta.ts=m.t;meta.fresh='tk.gg'}
    else meta.fresh='Umbral';
    src.push('tk.gg')}
- }catch(e){warn.push('tk.gg: '+e.message)}
+ }catch(e){meta.tkOff=e.message||'no answer'}
  // AHledger: player-uploaded in-game scans (often newer than Blizzard's hourly data); own faction house only
  meta.ahlTs=null;meta.ahlOff=null;
  if(S.faction!=='neutral'&&Object.keys(P).length){try{
@@ -64,10 +65,12 @@ async function loadOnce(){visitOk=false;
  }catch(e){meta.ahlOff=e.message||'no answer'}}
  // how many sit near the lowest price and what comes next, where tk.gg saw the same lowest price
  for(const all of [P,FA])for(const id in all){const d=all[id],t=TA[id],same=t&&t.ask>0&&Math.abs(t.ask-d.minp)<=d.minp*.05;d.near=same?t.near??null:null;d.next=same?t.next??null:null}
+ if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "
+  +(Object.keys(TA).length?'Sales and flips are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Flips, and auctions a vendor pays more for, are missing until it\'s back. ')+triedAgain());
  if(!Object.keys(P).length){st.innerHTML='<span class="dot err"></span>Couldn\'t load prices';er.textContent='No price source answered. '+warn.join(' · ')+'. Check your connection, then press Refresh prices to try again.';er.style.display='block';renderAll();return}
  const ago=meta.ts?Math.max(0,Math.round((Date.now()-meta.ts)/60000)):null,stale=ago!=null&&ago>90;const hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?';
  const fresh=` · <span title="Umbral scan ${hm(meta.umTs)} · tk.gg scan ${hm(meta.tkTs)} · AHledger scan ${hm(meta.ahlTs)}">freshest: <b>${esc(meta.fresh||'Umbral')}</b> (${hm(meta.ts)})</span>`;
- st.innerHTML=`<span class="dot ${stale?'load':'ok'}"></span>${stale?'<b class="w">Prices are '+ago+' min old</b> · ':''}${esc(S.region.toUpperCase())} ${esc(meta.label||S.ruleset)} ${S.faction==='neutral'?'Blackwater':S.faction[0].toUpperCase()+S.faction.slice(1)} · scan <b>${meta.ts?new Date(meta.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?'}</b>${ago!=null?` (${ago} min ago)`:''} · ${esc(src.join(' + '))}${fresh}${meta.ahlOff?` · <span class="w" title="AHledger didn't answer (${esc(meta.ahlOff)}). Prices still work from the other feeds. ${S.auto?'It is checked again every 2 minutes.':'Press Refresh prices to try again.'}">AHledger offline, using ${esc(src.filter(x=>x!=='Blackwater').join(' + '))}</span>`:''}`;
+ st.innerHTML=`<span class="dot ${stale?'load':'ok'}"></span>${stale?'<b class="w">Prices are '+ago+' min old</b> · ':''}${esc(S.region.toUpperCase())} ${esc(meta.label||S.ruleset)} ${S.faction==='neutral'?'Blackwater':S.faction[0].toUpperCase()+S.faction.slice(1)} · scan <b>${meta.ts?new Date(meta.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?'}</b>${ago!=null?` (${ago} min ago)`:''} · ${esc(src.join(' + '))}${fresh}${meta.ahlOff?` · <span class="w" title="AHledger didn't answer (${esc(meta.ahlOff)}). Prices still work from the other feeds. ${S.auto?'It is checked again every 2 minutes.':'Press Refresh prices to try again.'}">AHledger offline, using ${esc(src.filter(x=>x!=='Blackwater').join(' + '))}</span>`:''}${meta.tkOff?` · <span class="w" title="tk.gg didn't answer (${esc(meta.tkOff)}). ${triedAgain()}">tk.gg offline</span>`:''}`;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes

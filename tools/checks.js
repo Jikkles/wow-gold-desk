@@ -388,6 +388,23 @@ check("a feed being down never shows the last auction house's prices or sales", 
   await d.page.route(/umbralmarket/, r => r.abort()); await d.desk("(async()=>{S.faction='alliance';await load()})()");
   assert.match(await d.page.innerText("#err"), /Refresh prices/); assert.ok(!/Gil Desk/.test(await d.page.content()));
 });
+check("tk.gg being down is said plainly, its stand-in figures are marked, and it's noticed coming back", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home" } }), text = s => d.page.innerText(s), off = r => r.abort();
+  assert.ok(!/region avg/.test(await d.page.innerHTML("#t-cooking"))); assert.ok(!/regional averages/.test(await text("#plan")));
+  await d.page.route(/tk\.gg/, off); await d.desk("load()");
+  assert.match(await text("#err"), /last time it answered/, "the same house keeps what it had");
+  await d.desk("(async()=>{S.faction='horde';await load();await loadFlips()})()");
+  assert.match(await text("#err"), /tk\.gg isn't answering.*region avg.*every 2 minutes/); assert.ok(!/Failed to fetch/.test(await text("#err"))); assert.match(await text("#status"), /tk\.gg offline/);
+  assert.match(await text("#plan"), /regional averages/); assert.match(await text("#homeP"), /Flips need tk\.gg/); assert.ok(!/Loading Blackwater/.test(await text("#homeP")));
+  await d.desk("goTab('cooking')"); assert.match(await text("#tbl-cooking"), /region avg/);
+  await d.desk("S.vview='sell',goTab('vend')"); assert.match(await text("#vendT"), /needs tk\.gg/);
+  await d.desk("S.vview='buy',renderVend()"); assert.match(await text("#vendT"), /region avg/);
+  // still down: the check changes nothing. Back, with the scan it had before: loads again
+  await d.desk("checkFeeds()"); assert.ok(await d.desk("!!meta.tkOff"));
+  await d.page.unroute(/tk\.gg/, off); await d.page.route(/tk\.gg\/api\/markets/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ houses: [{ key: "eu-2-113", snapshot: 1 }] }) }));
+  await d.desk("checkFeeds()"); assert.equal(await d.desk("meta.tkOff"), null); assert.ok(await d.desk("Object.keys(TA).length>0"));
+  assert.equal(await d.page.isVisible("#err"), false); assert.ok(!/offline/.test((await text("#status")).replace(/AHledger offline/, ""))); await d.desk("renderVend()"); assert.ok(!/region avg/.test(await text("#vendT")));
+});
 check("vendor check: carries on past false alarms, and never says it's checking when it isn't", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "vend", vview: "sell" } });
   await d.desk("(async()=>{while(vsMax)await new Promise(r=>setTimeout(r,20));VS={};window.setTimeout=(f=>(g,t)=>f(g,t===250?0:t))(setTimeout);let k=0;for(const id in TA){if(k++>=90)break;TA[id].ask=100;TA[id].near=1;TA[id].sell=1000;FA[id].minp=100}await checkVendorSells(60)})()");

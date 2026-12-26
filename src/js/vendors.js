@@ -29,10 +29,10 @@ async function checkVendorSells(max){if(vsMax){vsMax=Math.max(vsMax,max);return}
 // ---------- where to buy: every vendor has the same price, so what differs is whether you're Honored there ----------
 const CITIES=new Set([1519,1537,1657,1637,1638,1497]);
 function whereToBuy(id){const base=baseVendor(id),who=SOLDBY[id];if(base==null||!who)return '';
- const mine=S.faction==='horde'?'H':'A',zones=side=>{const z=new Map();for(const v of who){const [name,zs,s,fac]=VNPC[v];if(s===side)for(const k of zs)z.set(k,[...(z.get(k)||[]),esc(name)+(fac&&!VZONE[k].startsWith(fac)?` (${esc(fac)})`:'')])}
+ const mine=S.faction==='horde'?'H':'A',zones=side=>{const z=new Map();for(const v of who){const [name,zs,s,fac]=VNPC[v];if(s===side)for(const k of zs)z.set(k,[...(z.get(k)||[]),esc(name)+(!fac?' (no reputation)':VZONE[k].startsWith(fac)?'':` (${esc(fac)})`)])}
   return[...z].sort((a,b)=>CITIES.has(b[0])-CITIES.has(a[0])||VZONE[a[0]].localeCompare(VZONE[b[0]])).map(([k,n])=>`<li><b>${VZONE[k]}</b> <span class="m">${n.join(', ')}</span></li>`).join('')};
  const group=(title,l)=>l&&`<h4>${title}</h4><ul>${l}</ul>`;
- return `<div id="whereBuy"><h4>Where to buy it</h4><p>${S.hon?`<b>${coin(vend(id,true))}</b> from a vendor you're Honored with, <b>${coin(vend(id,false))}</b> from any other.`:`<b>${coin(vend(id))}</b> from any vendor.`} <span class="m">They all have the same price, ${plain(base)} each before discounts. Brackets show whose reputation counts; in a city it's usually the city's own.</span></p>
+ return `<div id="whereBuy"><h4>Where to buy it</h4><p>${S.hon?`<b>${coin(vend(id,true))}</b> from a vendor you're Honored with, <b>${coin(vend(id,false))}</b> from any other.`:`<b>${coin(vend(id))}</b> from any vendor.`} <span class="m">They all have the same price, ${plain(base)} each before discounts. Brackets show whose reputation counts, where it isn't the city's own.</span></p>
  ${S.faction==='neutral'?'':group(houseName()+' vendors',zones(mine))}${group('Neutral vendors',zones('N'))}</div>`}
 function renderVend(){
  const view=S.vview||'buy',q=(S.vq||'').toLowerCase().trim(),T_=$('vendT'),buy=view==='buy';

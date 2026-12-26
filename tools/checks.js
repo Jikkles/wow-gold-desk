@@ -301,7 +301,7 @@ check("where to buy: a vendor item lists its vendors, and which discounts count 
   const d = await open({ saved: { ...PLAIN, hon: true, bart: 10, tab: "vend", vview: "buy", vq: "fine thread" } });
   await d.page.click('#vendT [data-where="2321"]'); assert.match(await d.page.innerText("#whereBuy"), /Stormwind City/); await d.page.click("#itemDlg [data-close]");
   await d.desk("itemPanel(14341)"); let t = await d.page.innerText("#whereBuy");
-  assert.match(t, /40s 50c from a vendor you're Honored with, 45s 0c from any other/); assert.match(t, /Bombus Finespindle/); assert.match(t, /Outfitter Eric \(Gnomeregan Exiles\)/); assert.match(t, /Neutral vendors/i);
+  assert.match(t, /40s 50c from a vendor you're Honored with, 45s 0c from any other/); assert.match(t, /Bombus Finespindle/); assert.match(t, /Outfitter Eric \(Gnomeregan Exiles\)/); assert.match(t, /Cowardly Crosby \(no reputation\)/); assert.ok(await d.desk("Object.values(VNPC).every(v=>typeof v[3]==='string')"), "every vendor's reputation is known"); assert.match(t, /Neutral vendors/i);
   // what Bombus Finespindle in Ironforge really charged, Honored and with Bartering rank 2, on 26 Dec 2026
   assert.deepEqual(await d.desk("TKV={2320:10,2321:100,4289:50,4291:500,8343:2000,14341:5000,2325:1000,6260:50,2604:50},Object.keys(TKV).map(i=>[+i,vend(i)])"), [[2320, 9], [2321, 81], [2325, 810], [2604, 41], [4289, 41], [4291, 405], [6260, 41], [8343, 1620], [14341, 4050]]);
   near(await d.desk("vend(3372)"), 32.4, "five Leaded Vials at 1s 62c");

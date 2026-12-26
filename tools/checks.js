@@ -690,7 +690,7 @@ check("TSM: today's plan spends less on what you own, and doesn't remake what yo
   await tsmLoad(d, tsmLua({ recipes: all, stock: {}, listed: { 900001: 5000 } })); await d.page.waitForFunction(() => window.__desk("tsmMade(900001)") === 5000); assert.equal((await plan()).n, 0); assert.deepEqual(d.errors, []);
 });
 check("TSM: your real share comes from days you had some left over", async open => {
-  const d = await open({ saved: PLAIN }); await tsmFeed(d);
+  const d = await open({ saved: { ...PLAIN, sales: "day" } }); await tsmFeed(d);   // "day": the desk asks for no 7-day sales of its own, which would be counted too
   const days = [1, 2, 3], sold = [...days.map(n => [900001, 50, n]), ...days.map(n => [12223, 10, n]), ...[1, 2, 3, 4].flatMap(n => [[8170, 30, n], [14047, 40, n]]), [900001, 900, 1, "Foe"], [900001, 900, 2, "Test Er", "Vendor"]];
   const left = [...days.map(n => [900001, n]), ...[1, 2, 3, 4].flatMap(n => [[8170, n], [14047, n]])];
   await tsmLoad(d, tsmLua({ sold, left })); await d.page.waitForFunction(() => window.__desk("!!tsmShares()&&asked>=3"));

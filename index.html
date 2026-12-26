@@ -206,6 +206,17 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;color:var(--mute);margin-right:4px}button.have[aria-pressed=true]{color:var(--good);border-color:#1f6b43;background:#0f2a1c}
 .ib.havei{padding:10px 6px}.ib.havei:hover{color:var(--good)}
 .tsmparts{display:grid;gap:8px}.tsmparts label{display:flex;gap:8px;align-items:baseline}.path{color:var(--ink);overflow-wrap:anywhere}#tsmErr:empty{display:none}
+.sthead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:0 0 10px}.sthead h2{margin:0;font-size:18px;color:var(--gold)}.sthead label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}#statHow{margin:0 0 26px}#statHow b{color:var(--ink)}#statHow b.g{color:var(--good)}#statHow b.w{color:var(--warn)}
+.card.stc{grid-template-columns:1fr;align-content:start}#statPrev:disabled,#statNext:disabled{opacity:.4;cursor:default}
+.stchart{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;margin-bottom:14px}.stkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;font-size:13px}.stkey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.stchart i.in{background:#3987e5}.stchart i.out{background:#c98500}
+.stgrid{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;white-space:nowrap}
+.stbars{display:flex;height:180px;border-bottom:1px solid var(--edge)}.stbars button{position:relative;flex:1;display:flex;gap:2px;align-items:flex-end;justify-content:center;background:none;border:0;border-radius:0;padding:0 1px;min-height:0;font-weight:400}.stbars button:not([data-day]){cursor:default}
+.stbars button:hover,.stbars button:focus-visible{background:#1a2443}.stbars i{flex:1;max-width:22px;border-radius:4px 4px 0 0}
+.sttip{display:none;position:absolute;top:0;left:100%;z-index:4;background:#060a16;border:1px solid var(--edge);border-radius:6px;padding:4px 10px;font-size:12px;text-align:left;pointer-events:none}.sttip.r{left:auto;right:100%}.stbars button:hover .sttip,.stbars button:focus-visible .sttip{display:block}
+#statSrc h3{margin:0 0 8px;font-size:15px}#statSrc{margin-bottom:16px;max-width:760px}.stsrc{display:grid;grid-template-columns:minmax(110px,190px) 1fr 70px;gap:10px;align-items:center;padding:3px 0;font-size:13px}.stsrc b{text-align:right}.sttrack{height:12px}.sttrack i{display:block;height:100%;min-width:2px;background:#3987e5;border-radius:0 4px 4px 0}.sttrack i.neg{background:var(--warn)}
+#t-stats .nm .lk{color:var(--ink)}#t-stats .nm .lk:hover{color:var(--gold)}
+@media (max-width:600px){#t-stats .cards{grid-template-columns:repeat(2,1fr);gap:8px}#t-stats .card{padding:10px}#t-stats .card .v{font-size:19px}}
 </style>
 </head>
 <body>
@@ -255,6 +266,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 <nav class="tabs" role="tablist" aria-label="Tabs">
   <div class="tg" role="presentation">
     <button role="tab" data-t="home"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_spyglass_03.jpg" alt="" onerror="this.remove()">Dashboard</button>
+    <button role="tab" data-t="stats" id="statTab" hidden><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_coin_02.jpg" alt="" onerror="this.remove()">My sales</button>
   </div>
   <div class="tg" role="presentation"><span class="tgl">Craft</span><span id="profTabs" style="display:contents"></span></div>
   <div class="tg" role="presentation"><span class="tgl">Trade</span>
@@ -278,6 +290,23 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 </nav>
 
 <section class="tab" id="t-home"><div class="home" id="homeP"></div></section>
+
+<section class="tab" id="t-stats">
+  <div id="statNone"><p id="statWhy"></p><p><button class="primary" id="statLink"></button></p></div>
+  <div id="statAll" hidden>
+    <div class="sthead"><h2>If you keep this up</h2><label>Based on your <select id="statBase"></select></label></div>
+    <div class="cards" id="statProj"></div>
+    <p class="note" id="statHow"></p>
+    <div class="sthead"><h2>What happened</h2><span class="m" id="statWhen" role="status"></span></div>
+    <div class="rchips" id="statSpan" role="group" aria-label="Days to show"><button class="rchip r-all" data-s="d0"></button><button class="rchip r-all" data-s="d1"></button><button class="rchip r-all" data-s="7">7 days</button><button class="rchip r-all" data-s="30">30 days</button><button class="rchip r-all" data-s="all">All</button><button class="rchip" id="statPrev">‹ Day before</button><button class="rchip" id="statNext">Day after ›</button></div>
+    <div class="cards" id="statCards"></div>
+    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button></div>
+    <div id="stat-days"><div id="statChart"></div><div class="tw"><table id="statDayT"><thead></thead><tbody></tbody></table></div></div>
+    <div id="stat-sold"><div id="statSrc"></div><div class="tw"><table id="statSoldT"><thead></thead><tbody></tbody></table></div>
+      <p class="note">Profit is an estimate, because TSM records sales and purchases but not which materials went into what. An item you've also bought is costed at the average you paid. One you can craft is costed at the average you paid for its materials, or today's price for any you never bought. Anything else counts as farmed or found, at no cost.</p></div>
+    <div id="stat-spent"><div class="tw"><table id="statSpentT"><thead></thead><tbody></tbody></table></div></div>
+  </div>
+</section>
 
 <div id="profSecs"></div>
 
@@ -478,6 +507,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <p><b>Mining.</b> Skill needed, and each vein's main zone, come from Wowhead Forever, collected on 26 Dec 2026. It only gives one zone a vein, so the other zones use Wowhead Classic's spawn points; where both have a zone, about 80–95% of them match. Mount Hyjal, Riverglades and Zephras Isle are new, so they only show veins that have one of them as their main zone. Two veins recorded in the same place count as one spot, with either as likely to be up. Silver, Gold and Truesilver mostly turn up on a commoner vein's spot, and nobody records how often, so routes show them but leave them out of the worth. Stones, gems and scarce ores are left out too, so a route is worth a bit more than it says. Which veins give Pyrite, Bauxite and Pitchblende comes from player guides, and Pitchblende's aren't confirmed. The loops are worked out the same way as Herbalism's. Gold an hour is your Veins / hour (30 to start with, a guess) times 3 ore a vein; guides say 2 to 4, and no exact count is recorded. Quest ores, dungeons and obsidian (skill 305) aren't covered.</p>
   <p><b>Levelling.</b> Works out the cheapest route to 300 for any of the eight crafting professions. Yellow and grey points come from Umbral Market's recipe feed. Trainers' learning skills come from Classic 1.12 (the open CMaNGOS database), or the point where Forever turns the recipe yellow if that's lower: Forever moved many Leatherworking, Tailoring and Blacksmithing recipes down, and almost none up. Enchants that go straight onto gear are included here. More notes are on the tab.</p>
   <p><b>TradeSkillMaster (optional).</b> Under Settings you can connect the TSM addon's saved file. The desk reads it in your browser and uploads none of it. It uses the characters on the realm and faction picked in Settings, and each part can be switched off. <b>Recipes:</b> once TSM has seen a profession's window, only recipes it saw count as yours, plus any you've marked or starred. <b>What you own:</b> bags, bank and mail fill in "Have" on the Shopping list for crafts, and Today's plan leaves out materials you needn't buy and items you've already made or listed. Materials you own still count as a cost, because you could sell them. <b>Your real share:</b> what you sold, against what your auction house sold on the same days, over the last 30. Only days you had some left over (cancelled or expired) count, because selling all of a small batch doesn't show how many you could have sold. An item with 3 such days uses its own share, instead of the setting and the crowded market sum. Once you have 10 in all, other items never count on more than your usual share. The copy it keeps isn't part of a backup.</p>
+  <p><b>My sales.</b> Appears once TSM is connected, and covers every character TSM has seen on your realm and faction, back to when you started using TSM. Sales are after the auction house cut. Gold sent between characters is left out of money in and out. Projections carry on the average daily change in your actual gold over the days you pick, leaving out today because it isn't finished. The range covers about 8 in 10 outcomes if your days keep varying as much as they have, so one big purchase widens it.</p>
   <p><b>Backup.</b> Everything you set is kept only in this browser. Settings → Backup saves it to a file you can restore here or on another computer.</p>
   <p><b>Outliers.</b> A recipe is flagged ⚠ Outlier, greyed out and left out of every recommendation (it still sorts in its normal place by whichever column you've picked) when its margin is over 300% and fewer than 20 are listed or sold a day, its sell price is 60%+ away from its 7-day average, or fewer than 3 are listed. Those are almost always thin or mispriced markets, like a fish with one cheap listing. They're hidden by default; untick "Hide outliers" to see them.</p>
   <p><b>Learn from.</b> Trainer, or the pattern's lowest AH price if one is listed, so you can spot a cheap pattern worth buying.</p>
@@ -503,6 +533,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   </div>
   <p><button id="tsmPick"></button> <button id="tsmOnce">Load it once</button><input type="file" id="tsmInput" accept=".lua" hidden></p>
   <p class="err2 w" id="tsmErr" role="alert"></p>
+  <p class="m">The <b>My sales</b> tab shows what you sold, spent and made each day, and where your gold is heading.</p>
   <h4>Where it is</h4>
   <p class="m">In your World of Warcraft folder: <span class="path">_forever_ › WTF › Account › <i>your account</i> › SavedVariables › TradeSkillMaster.lua</span></p>
   <p class="m">Chrome and Edge look for a new save every 10 minutes, and when you open or come back to the desk, unless WoW is in Program Files, which they won't open. Then, and in other browsers, use <b>Load it once</b> and pick the file again when you want it updated.</p>
@@ -858,7 +889,7 @@ function renderMats(){
  $('hintM').innerHTML=idx>=0?`Sorted by <b>${esc(sortedBy)}</b> (${d<0?'highest':'lowest'} first)`:'';
 }
 function renderAll(){_mk={};$('discOut').textContent=discPct()+' off';barText();renderTab();if(S.tab!=='mats')renderMats();if(S.tab!=='shop')renderShop()}
-function renderTab(){const t=S.tab;if(PROFS[t])renderProf(t);else({home:renderHome,flips:renderFlips,vend:renderVend,farm:renderFarm,fish:renderFish,herb:renderHerb,mine:renderMine,skin:renderSkin,level:renderLevel,mats:renderMats,shop:renderShop}[t]||(()=>{}))()}
+function renderTab(){const t=S.tab;if(PROFS[t])renderProf(t);else({home:renderHome,flips:renderFlips,vend:renderVend,farm:renderFarm,fish:renderFish,herb:renderHerb,mine:renderMine,skin:renderSkin,level:renderLevel,stats:renderStats,mats:renderMats,shop:renderShop}[t]||(()=>{}))()}
 
 // ---------- flips: buy on Blackwater, sell on your own faction's AH ----------
 async function loadFlips(){if(!meta.bwHouse||S.faction==='neutral'){$('flipT').querySelector('tbody').innerHTML='<tr><td colspan="12" class="more">Flips need your faction\'s auction house: pick Alliance or Horde in the bar.</td></tr>';return}
@@ -949,7 +980,8 @@ async function loadSales(){if(salesBusy){salesAgain=true;return}const key=salesK
 // ---------- TradeSkillMaster (optional) ----------
 // Someone who uses TSM can point the desk at its saved file, for the recipes they know, what they own and the share of sales they really
 // win. The file is read in this browser and never sent anywhere. With none connected, every function here steps aside.
-// TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left}}}
+// TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left,
+// money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js}}}
 let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
 const TSM_DAYS=30,TSM_ITEMS=60;
 const tsmOn=k=>(S.tsm||{})[k]!==false;
@@ -965,12 +997,15 @@ function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(te
   const w=/[^\s,;\]{}]+/y;w.lastIndex=i;const t=w.exec(text);if(!t)bad();i+=t[0].length;return t[0]==='true'?true:t[0]==='false'?false:t[0]==='nil'?null:isNaN(t[0])?t[0]:+t[0]};
  return val()}
 const tsmId=s=>+(/^i:(\d+)/.exec(s)||[])[1]||0;
-// only what the desk uses is kept: no gold, no names of who bought what
+// midnight of the reader's own day, written as if it were UTC, so days can be counted in even steps
+const localDay=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
+// only what the desk uses is kept, and no names of who bought what
 function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if(!db)throw new Error('that isn\'t TSM\'s file. Pick TradeSkillMaster.lua, in SavedVariables');
- const houses={},who={},house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{}};
+ const houses={},who={},logs=[],led=new Map(),house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{},money:0,gold:{},led:[]};
  const keys=Object.keys(db).map(k=>/^([sfr])@(.+)@internalData@(\w+)$/.exec(k)).filter(Boolean);
  for(const [k,scope,at_,what] of keys){const v=db[k];
   if(scope==='s'){const c=/^(.+) - (Alliance|Horde) - (.+)$/.exec(at_);if(!c)continue;const h=house(c[3],c[2]);who[c[1]+'|'+c[3]]=h;if(!h.chars.includes(c[1]))h.chars.push(c[1]);
+   if(what==='money'&&v>0)h.money+=v;if(what==='goldLog'&&typeof v==='string')logs.push([h,v]);
    const to=/^(bag|bank|mail)Quantity$/.test(what)?h.stock:what==='auctionQuantity'?h.listed:null;if(to&&v)for(const s in v){const id=tsmId(s);if(id&&v[s]>0)to[id]=(to[id]||0)+v[s]}}
   else if(scope==='f'&&what==='crafts'){const c=/^(Alliance|Horde) - (.+)$/.exec(at_);if(!c||!v)continue;const h=house(c[2],c[1]);
    for(const s in v){const id=+(/^c:(\d+)/.exec(s)||[])[1];if(id&&Object.keys(v[s].players||{}).length)h.recipes[id]=1}}}
@@ -979,6 +1014,15 @@ function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if
   const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),W=g('player'),T_=g('time'),A=g('source');
   for(const row of rows){const r=row.split(','),t=r[T_]*1000,id=tsmId(r[I]||''),h=who[r[W]+'|'+realm];if(!h||!id||!(t>from)||(what==='csvSales'&&r[A]!=='Auction'))continue;
    const to=h[what==='csvSales'?'sold':'left'],d=utcDay(t);(to[id]=to[id]||{})[d]=(to[id][d]||0)+(+r[Q]||0)}}
+ // the whole ledger, a line a day for each item. Gold moved between characters isn't earned or spent
+ for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
+  const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),C=g(I<0?'amount':'price'),W=g('player'),T_=g('time'),A=g('source'),Y=g('type');
+  for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
+   const kind=I<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
+ // each character's log only has a line when their gold changed, so the last one stands until the next
+ for(const [h,log] of logs){const by={};for(const l of log.split('\n').slice(1)){const [m,c]=l.split(',').map(Number);if(m>0&&c>=0)by[localDay(m*60000)]=c}
+  const ds=Object.keys(by).map(Number).sort((a,b)=>a-b);let c=0;for(let d=ds[0];d<=localDay(at);d+=864e5){c=by[d]??c;h.gold[d]=(h.gold[d]||0)+c}}
+ for(const h of Object.values(houses))if(Object.keys(h.gold).length)h.gold[localDay(at)]=h.money;
  if(!Object.keys(houses).length)throw new Error('TSM hasn\'t saved any characters in that file yet');
  return{at,region,houses}}
 // what TSM knows for the auction house picked above, if that part is switched on
@@ -1025,7 +1069,7 @@ async function tsmTake(file){const got=readTsm(await file.text(),file.lastModifi
 // looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
 async function tsmCheck(ask){if(!tsmFile)return;
  try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';
-  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at)await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
+  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at||!Object.values(TSM.houses).every(h=>h.led))await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
  catch(e){if(ask)toast('Couldn\'t read TSM\'s file: '+e.message)}
  tsmText()}
 async function tsmStart(){try{TSM=await idbDo('readonly',s=>s.get('tsm'))||null;tsmFile=await idbDo('readonly',s=>s.get('tsmfile'))||null}catch(e){}tsmText();await tsmCheck()}
@@ -1033,7 +1077,7 @@ async function tsmPicked(file,handle){try{const was=TSM;TSM=null;try{await tsmTa
   tsmFile=handle||null;tsmLocked=false;await tsmPut('tsmfile',tsmFile);$('tsmErr').textContent=''}catch(e){$('tsmErr').textContent='Couldn\'t use it: '+e.message+'.'}tsmText()}
 async function tsmOff(){TSM=tsmFile=null;tsmLocked=false;tsmVol={key:null,items:{}};await tsmPut('tsm');await tsmPut('tsmfile');tsmText();renderAll();toast('TSM disconnected. The desk is back to its own estimates')}
 function tsmWhen(){const d=new Date(TSM.at),o={hour:'2-digit',minute:'2-digit'};return Date.now()-TSM.at<864e5?d.toLocaleTimeString('en-GB',o):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
-function tsmText(){const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(o).length.toLocaleString('en-GB'),p=x=>+(x*100).toFixed(1)+'%';
+function tsmText(){showStats();const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(o).length.toLocaleString('en-GB'),p=x=>+(x*100).toFixed(1)+'%';
  $('tsmBtn').textContent=TSM?'Connected, saved '+tsmWhen():'Connect…';$('tsmAgain').hidden=!(TSM&&tsmFile&&tsmLocked);
  $('tsmOnce').hidden=!window.showOpenFilePicker;$('tsmOn').hidden=!TSM;$('tsmPick').textContent=TSM?'Choose a different file…':'Choose TradeSkillMaster.lua…';$('tsmPick').classList.toggle('primary',!TSM);if(!TSM)return;
  $('tsmRead').hidden=!tsmFile;for(const k of ['recipes','stock','share'])$('tsm-'+k).checked=tsmOn(k);
@@ -1054,6 +1098,97 @@ for(const k of ['recipes','stock','share'])$('tsm-'+k).addEventListener('change'
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tsmCheck()});
 // and every 10 minutes, for a desk left open on a second screen
 setInterval(()=>tsmCheck(),10*60000);
+// ---------- My sales: what TSM's ledger says you sold, spent and kept ----------
+// Only there with TSM connected. Days are the reader's own, not UTC, and end at TSM's last save: later days aren't known, not empty.
+// A ledger row is [day, kind, item id or type of cost, units, copper, times]. Kinds: s sold, b bought (a auction house, v vendor, t trade),
+// x other costs, i other income. TSM's sale prices already have the auction house's cut taken off.
+const DAY=864e5,STAT_SPANS=[7,14,30],STAT_SRC={flip:'Buying and reselling',found:'Farmed, looted or found'};
+let statSpan='7',statView='days',statSort={sold:{k:'profit',d:-1},spent:{k:'c',d:-1}};
+const statEnd=()=>localDay(TSM.at);
+const statDay=(t,o={weekday:'short',day:'numeric',month:'short'})=>new Date(t).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
+const gold0=c=>c==null?'–':`${c<0?'−':''}${Math.abs(c)<995000?+(Math.abs(c)/1e4).toFixed(1):Math.round(Math.abs(c)/1e4).toLocaleString('en-GB')}g`;
+const statSum=rows=>{let inn=0,out=0,n=0;for(const [,k,,,c,t] of rows){if(k[0]==='s'||k==='i')inn+=c;else out+=c;if(k==='sa')n+=t}return{inn,out,n,net:inn-out}};
+function statRange(h){const end=statEnd(),first=h.led.reduce((m,r)=>Math.min(m,r[0]),end);if(statSpan==='all')return[first,end];
+ if(statSpan[0]==='d'){const d=statSpan==='d0'?end:statSpan==='d1'?end-DAY:+statSpan.slice(1);return[d,d]}return[Math.max(first,end-(statSpan-1)*DAY),end]}
+
+// ---------- projections ----------
+// Your gold itself is what's carried forward, not sales less purchases: TSM doesn't record lost deposits, training or quest gold, and
+// they add up. Only full days count. The range is where 8 in 10 outcomes would land if days keep varying as much as they have.
+function statProject(h,span){const last=statEnd()-DAY,days=Object.keys(h.gold).map(Number),n=days.length?Math.min(span,Math.round((last-Math.min(...days))/DAY)):0;if(n<3)return null;
+ const ch=Array.from({length:n},(_,i)=>h.gold[last-i*DAY]-h.gold[last-(i+1)*DAY]),rate=ch.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(ch.reduce((a,b)=>a+(b-rate)**2,0)/(n-1));
+ const s=statSum(h.led.filter(r=>r[0]<=last&&r[0]>last-n*DAY)),inn=s.inn/n,out=s.out/n;
+ return{n,rate,inn,out,other:rate-(inn-out),at:d=>{const mid=h.money+rate*d,off=1.28*sd*Math.sqrt(d+d*d/n);return{mid:Math.max(0,mid),lo:Math.max(0,mid-off),hi:Math.max(0,mid+off)}}}}
+
+// ---------- what a sale really made ----------
+// Units you bought are taken to be the ones you sold first, at the average you paid. The rest were made, if you know a recipe for them,
+// from materials at the average you paid (or today's price for ones you never bought). Anything else was farmed or found, and cost nothing.
+function statCosts(h){const paid={},sold={},makes={};for(const [,k,id,q,c] of h.led){const to=k[0]==='b'?paid:k[0]==='s'?sold:null;if(to){const x=to[id]=to[id]||{q:0,c:0};x.q+=q;x.c+=c}}
+ for(const p in REC)for(const x of REC[p])if(x.product&&h.recipes[x.spell])(makes[x.product]=makes[x.product]||[]).push([p,x]);
+ const memo={},craft=(id,seen)=>{let best=null;for(const [p,x] of makes[id]||[]){let c=0;for(const [r,q] of x.reagents){const u=unit(r,seen);if(u==null){c=null;break}c+=u*q}
+   if(c==null)continue;c/=(x.qty||1)*(PROFS[p].mc&&!NO_MC.has(x.recipe)?1+Math.max(0,+S.mc||0)/100:1);if(!best||c<best.c)best={c,p}}return best};
+ const unit=(id,seen)=>{if(memo[id]!==undefined)return memo[id];if(paid[id])return memo[id]=paid[id].c/paid[id].q;const b=seen.includes(id)?null:craft(id,[...seen,id]);return b?b.c:priceOf(id)};
+ return id=>{const s=sold[id],part=paid[id]?Math.min(1,paid[id].q/s.q):0,parts=[];if(part)parts.push({src:'flip',part,c:paid[id].c/paid[id].q});
+  if(part<1){const b=craft(id,[id]);parts.push(b?{src:b.p,part:1-part,c:b.c}:makes[id]?{src:makes[id][0][0],part:1-part,c:null}:{src:'found',part:1-part,c:0})}return parts}}
+function statSold(h,rows){const cost=statCosts(h),by={};for(const [,k,id,q,c,t] of rows){if(k[0]!=='s')continue;const x=by[id]=by[id]||{id:+id,q:0,c:0,n:0,vend:0};x.q+=q;x.c+=c;x.n+=t;if(k==='sv')x.vend+=q}
+ return Object.values(by).map(x=>{const parts=cost(x.id),known=parts.every(p=>p.c!=null);return{...x,each:x.c/x.q,parts,profit:known?x.c-parts.reduce((t,p)=>t+p.part*p.c*x.q,0):null,name:statName(x.id)}})}
+const statSrc=s=>STAT_SRC[s]||PROFS[s].label;
+function statSources(sold){const by={};for(const x of sold)for(const p of x.parts)if(p.c!=null)by[p.src]=(by[p.src]||0)+p.part*(x.c-p.c*x.q);return Object.entries(by).map(([s,v])=>({s,v})).sort((a,b)=>b.v-a.v)}
+// an item nobody lists right now has no name in the price feeds
+const statName=id=>{const n=nameOf(id);if(n!=='#'+id)return n;return(nameIndex().find(x=>x.id===+id)||{}).n||TSMN[id]||'Item '+id};
+function statSpent(rows){const by={};for(const [,k,id,q,c,t] of rows){if(k[0]!=='b'&&k!=='x')continue;const x=by[id]=by[id]||{id,item:k[0]==='b',q:0,c:0,n:0,v:0,t:0};x.q+=q;x.c+=c;x.n+=t;if(k==='bv')x.v+=q;if(k==='bt')x.t+=q}
+ return Object.values(by).map(x=>({...x,each:x.item?x.c/x.q:null,name:x.item?statName(x.id):x.id}))}
+// names of those, from Wowhead, kept in this browser
+let TSMN={},statNaming=false;try{TSMN=JSON.parse(localStorage.getItem('jikkynames')||'{}')}catch(e){}
+async function statNames(ids){ids=[...new Set(ids)].filter(id=>statName(id)==='Item '+id&&TSMN[id]===undefined).slice(0,60);if(statNaming||!ids.length||!meta.ts)return;statNaming=true;let next=0;
+ await Promise.all(Array.from({length:4},async()=>{while(next<ids.length){const id=ids[next++];try{const w=await getJSON(`https://nether.wowhead.com/forever/tooltip/item/${id}`);TSMN[id]=w.name||'';if(w.icon&&!ICO[id])ICO[id]=w.icon}catch(e){TSMN[id]=''}}}));
+ // one that couldn't be fetched is only skipped until the next visit
+ try{localStorage.setItem('jikkynames',JSON.stringify(Object.fromEntries(Object.entries(TSMN).filter(x=>x[1]))))}catch(e){}statNaming=false;if(S.tab==='stats')renderStats()}
+
+// ---------- drawing it ----------
+function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
+ for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});
+ const top=Math.max(1,...cols.flatMap(c=>[c.inn,c.out])),pc=v=>(v/top*100).toFixed(2),when=c=>step>1&&c.e>c.t?`${dayText(c.t)} – ${dayText(c.e)}`:statDay(c.t);
+ return `<div class="stchart"><p class="stkey"><span><i class="in"></i>Money in</span><span><i class="out"></i>Money out</span><span class="m">${step>1?'by week':'click a day to see just that day'}</span></p>
+ <div class="stgrid"><div class="pcy" aria-hidden="true"><span>${gold0(top)}</span><span>0</span></div><div class="stbars">${cols.map((c,i)=>`<button ${step>1?'':`data-day="${c.t}"`} aria-label="${when(c)}: ${gold0(c.inn)} in, ${gold0(c.out)} out"><i class="in" style="height:${pc(c.inn)}%"></i><i class="out" style="height:${pc(c.out)}%"></i><span class="sttip${i<cols.length/2?'':' r'}"><b>${when(c)}</b><br>In ${gold0(c.inn)}<br>Out ${gold0(c.out)}<br>${c.net<0?'Down':'Up'} ${gold0(Math.abs(c.net))}</span></button>`).join('')}</div>
+ <div class="pcdays" aria-hidden="true"><span>${dayText(from)}</span><span>${dayText(to)}</span></div></div></div>`}
+function statTable(id,cols,rows,sort,none){const T_=$(id),val=(r,k)=>r[k]??-Infinity;if(sort)rows.sort((a,b)=>sort.k==='name'?sort.d*a.name.localeCompare(b.name):sort.d*(val(a,sort.k)<val(b,sort.k)?-1:val(a,sort.k)>val(b,sort.k)?1:0));
+ T_.querySelector('thead').innerHTML='<tr>'+cols.map(([k,l,,tip])=>`<th${k?` data-k="${k}"`:''}${tip?` title="${tip}"`:''}>${l}</th>`).join('')+'</tr>';
+ T_.querySelector('tbody').innerHTML=rows.map(r=>'<tr>'+cols.map(c=>`<td>${c[2](r)}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${cols.length}" class="m">${none}</td></tr>`;if(sort&&rows.length)sortMark(T_,sort.k,sort.d)}
+function renderStats(){const h=tsmHere(),has=!!(h&&h.led);$('statNone').hidden=has;$('statAll').hidden=!has;
+ if(!has){$('statWhy').textContent=!TSM?'This tab shows what you sold, spent and made each day, read from the TradeSkillMaster addon. It\'s optional, and nothing in the file is uploaded.':h?'The desk needs to read TSM\'s file once more to fill this in.':'Nothing in your TSM file is for the auction house picked in Settings.';
+  $('statLink').textContent=TSM?'TradeSkillMaster settings':'Connect TradeSkillMaster';return}
+ const end=statEnd(),isNow=end===localDay(Date.now()),num=n=>n.toLocaleString('en-GB'),card=(l,v,s)=>`<div class="card stc"><div class="lbl">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+ // projections
+ const span=STAT_SPANS.includes(+S.statBase)?+S.statBase:14,p=statProject(h,span);$('statBase').value=span;
+ $('statProj').innerHTML=card(`Now${isNow?'':', '+statDay(end)}`,gold0(h.money),h.chars.length>1?`across ${h.chars.length} characters`:'on your character')
+  +(p?[[7,'In a week'],[14,'In 2 weeks'],[30,'In 30 days']].map(([d,l])=>{const x=p.at(d);return card(`${l} · ${statDay(end+d*DAY)}`,gold0(x.mid),`likely ${gold0(x.lo)} to ${gold0(x.hi)}<br>selling about ${gold0(p.inn*d)}`)}).join(''):'');
+ $('statHow').innerHTML=!p?'Projections need at least 3 full days of TSM\'s gold log.':`On an average day over ${p.n<span?'the':'the last'} ${p.n} full days${p.n<span?' TSM has':''}, you took in <b>${gold0(p.inn)}</b> and spent <b>${gold0(p.out)}</b>${Math.abs(p.other)>=1000?`. Another <b>${gold0(Math.abs(p.other))}</b> a day ${p.other<0?'went on':'came from'} things TSM doesn't record, such as ${p.other<0?'lost auction deposits, training and gold sent to others':'quests, looted gold and gold sent to you'}`:''}. So your gold went <b class="${p.rate<0?'w':'g'}">${p.rate<0?'down':'up'} ${gold0(Math.abs(p.rate))} a day</b>.`;
+ // the days picked
+ const [from,to]=statRange(h),one=from===to,rows=h.led.filter(r=>r[0]>=from&&r[0]<=to),s=statSum(rows),days=Math.round((to-from)/DAY)+1,sold=statSold(h,rows),spent=statSpent(rows),src=statSources(sold);
+ const label=t=>t===end&&isNow?'Today':t===end-DAY&&isNow?'Yesterday':statDay(t),on=one&&statSpan[0]==='d'?(to===end?'d0':to===end-DAY?'d1':''):statSpan;
+ $('statSpan').querySelectorAll('[data-s]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.s===on));if(b.dataset.s==='d0')b.textContent=label(end);if(b.dataset.s==='d1')b.textContent=label(end-DAY)});
+ const first=h.led.reduce((m,r)=>Math.min(m,r[0]),end),single=statSpan[0]==='d';$('statPrev').hidden=$('statNext').hidden=!single;$('statPrev').disabled=from<=first;$('statNext').disabled=to>=end;
+ $('statWhen').textContent=single?statDay(from,{weekday:'long',day:'numeric',month:'long'}):`${dayText(from)} to ${dayText(to)}`;
+ const known=sold.filter(x=>x.profit!=null),made=known.reduce((t,x)=>t+x.profit,0),best=[...known].sort((a,b)=>b.profit-a.profit)[0],a=v=>one?'':` · ${gold0(v/days)} a day`;
+ $('statCards').innerHTML=card('Money in',gold0(s.inn),`${num(s.n)} auction${s.n===1?'':'s'} sold${a(s.inn)}`)+card('Money out',gold0(s.out),`${spent.length?'most on '+esc([...spent].sort((x,y)=>y.c-x.c)[0].name):'nothing spent'}${a(s.out)}`)
+  +card('In minus out',`<span class="${s.net<0?'w':'g'}">${s.net>0?'+':''}${gold0(s.net)}</span>`,'counts materials the day you buy them')+card('Profit on what you sold, estimated',`<span class="${made<0?'w':'g'}">${gold0(made)}</span>`,best&&best.profit>0?`most from ${esc(best.name)}, ${gold0(best.profit)}`:'nothing sold');
+ document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent'])$('stat-'+v).hidden=v!==statView;
+ if(statView==='days'){$('statChart').innerHTML=one?'':statBars(h,from,to);const list=[];for(let t=to;t>=from;t-=DAY)list.push({t,...statSum(rows.filter(r=>r[0]===t)),gold:h.gold[t]});
+  statTable('statDayT',[['','Day',r=>`<button class="lk" data-day="${r.t}">${label(r.t)}</button>`],['','Auctions sold',r=>num(r.n)],['','Money in',r=>gold0(r.inn)],['','Money out',r=>gold0(r.out)],['','In minus out',r=>`<span class="${r.net<0?'w':r.net>0?'g':'m'}">${r.net>0?'+':''}${gold0(r.net)}</span>`],['','Gold at the end',r=>gold0(r.gold)]],list,null,'Nothing here.')}
+ const item=r=>`<div class="nm">${icon(r.id,1)}<button class="lk" data-item="${+r.id}">${esc(r.name)}</button></div>`;
+ if(statView==='sold'){const top=Math.max(1,...src.map(x=>Math.abs(x.v)));$('statSrc').innerHTML=src.length?`<h3>Where the profit came from</h3>${src.map(x=>`<div class="stsrc"><span>${esc(statSrc(x.s))}</span><span class="sttrack"><i class="${x.v<0?'neg':''}" style="width:${(Math.abs(x.v)/top*100).toFixed(1)}%"></i></span><b class="${x.v<0?'w':''}">${gold0(x.v)}</b></div>`).join('')}`:'';
+  statTable('statSoldT',[['name','Item',item],['q','Units sold',r=>num(r.q)+(r.vend?`<small class="m" style="display:block">${r.vend===r.q?'all':num(r.vend)} to a vendor</small>`:'')],['n','Sales',r=>num(r.n)],['c','Money in',r=>coin(r.c),'After the auction house cut'],['each','Each',r=>coin(r.each)],['profit','Profit, estimated',r=>r.profit==null?'<span class="m" title="A material has no price">–</span>':coin(r.profit),'Money in, less what the units cost you to buy or make'],['','How you got it',r=>`<span class="m">${r.parts.map(p=>esc(statSrc(p.src))).join(', ')}</span>`]],sold,statSort.sold,'Nothing sold.')}
+ if(statView==='spent')statTable('statSpentT',[['name','What on',r=>r.item?item(r):`<div class="nm"><span class="ico sm"></span><b>${esc(r.name)}</b></div>`],['q','Units bought',r=>r.item?num(r.q):'<span class="m">–</span>'],['c','Spent',r=>coin(r.c)],['each','Each',r=>coin(r.each)],['','From',r=>!r.item?'':`<span class="m">${[r.q>r.v+r.t?'auction house':'',r.v?'vendor':'',r.t?'trade':''].filter(Boolean).join(', ')}</span>`]],spent,statSort.spent,'Nothing spent.');
+ statNames([...sold.map(x=>x.id),...spent.filter(x=>x.item).map(x=>x.id)])}
+$('statBase').innerHTML=STAT_SPANS.map(n=>`<option value="${n}">last ${n} days</option>`).join('');
+$('statBase').addEventListener('change',e=>{S.statBase=+e.target.value;save();renderStats()});
+$('statLink').addEventListener('click',()=>$('tsmBtn').click());
+$('statSpan').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){statSpan=b.dataset.s;renderStats()}});
+for(const [id,d] of [['statPrev',-1],['statNext',1]])$(id).addEventListener('click',()=>{statSpan='d'+(statRange(tsmHere())[0]+d*DAY);renderStats()});
+$('statView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){statView=b.dataset.v;renderStats()}});
+$('statAll').addEventListener('click',e=>{const d=e.target.closest('[data-day]'),i=e.target.closest('[data-item]'),th=e.target.closest('th[data-k]');
+ if(d){statSpan='d'+d.dataset.day;if(e.target.closest('table'))statView='sold';renderStats();$('statSpan').scrollIntoView({block:'nearest'})}else if(i)itemPanel(+i.dataset.item);
+ else if(th){const v=statView,k=th.dataset.k,o=statSort[v];statSort[v]={k,d:o.k===k?-o.d:k==='name'?1:-1};renderStats()}});
 // ---------- price charts: market value by day, from the same history the 7-day averages use ----------
 let HDAYS=[];// midnight (UTC) of each kept day; an item's days line up with the end of it
 const utcDay=t=>Math.floor(t/864e5)*864e5;
@@ -2437,7 +2572,9 @@ function moreTabs(id,tabs,rest,open){for(const t in tabs)document.querySelector(
 function showProfs(){const have=S.have||[];
  moreTabs('moreProf',Object.fromEntries(Object.entries(PROFS).map(([k,v])=>[k,v.label])),Object.keys(PROFS).filter(p=>have.length&&!have.includes(p)),moreProfs);
  moreTabs('moreGather',GATHER,Object.keys(GATHER).filter(noGather),moreGather)}
-function showTab(){showProfs();document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+S.tab));const b=document.querySelector('nav.tabs [aria-selected=true]'),n=b&&b.closest('nav');if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.offsetLeft-40}
+// My sales is only for someone with TSM connected (its link still works, and says how)
+function showStats(){$('statTab').hidden=!TSM&&S.tab!=='stats'}
+function showTab(){showProfs();showStats();document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+S.tab));const b=document.querySelector('nav.tabs [aria-selected=true]'),n=b&&b.closest('nav');if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.offsetLeft-40}
 {const fs=[['fret','input','value'],['fdays','input','value'],['fq','input','value'],['fcat','change','value'],['fsell','change','value'],['fmin','input','value'],['fspd','input','value'],['fout','change','checked']];
  if(S.fsell==null)S.fsell='under';if(S.fdays==null)S.fdays=2;if(S.fret==null)S.fret=5;if(S.frisk2==null)S.frisk2='0';if(!S.f3){S.sortF2={k:'unit',d:-1};S.f3=1}if(S.fspd==null)S.fspd=5;if(!S.c4){if(S.stars&&S.stars.cooking&&!S.stars.cooking.includes(8623))S.stars.cooking.push(8623);S.c4=1}if(S.fout==null)S.fout=true;
  for(const [k,ev,pr] of fs){const el=$(k);el[pr]=S[k]??(pr==='checked'?false:'');el.addEventListener(ev,()=>{S[k]=el[pr];save();renderFlips()})}

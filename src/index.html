@@ -58,6 +58,7 @@
 <nav class="tabs" role="tablist" aria-label="Tabs">
   <div class="tg" role="presentation">
     <button role="tab" data-t="home"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_spyglass_03.jpg" alt="" onerror="this.remove()">Dashboard</button>
+    <button role="tab" data-t="stats" id="statTab" hidden><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_coin_02.jpg" alt="" onerror="this.remove()">My sales</button>
   </div>
   <div class="tg" role="presentation"><span class="tgl">Craft</span><span id="profTabs" style="display:contents"></span></div>
   <div class="tg" role="presentation"><span class="tgl">Trade</span>
@@ -81,6 +82,23 @@
 </nav>
 
 <section class="tab" id="t-home"><div class="home" id="homeP"></div></section>
+
+<section class="tab" id="t-stats">
+  <div id="statNone"><p id="statWhy"></p><p><button class="primary" id="statLink"></button></p></div>
+  <div id="statAll" hidden>
+    <div class="sthead"><h2>If you keep this up</h2><label>Based on your <select id="statBase"></select></label></div>
+    <div class="cards" id="statProj"></div>
+    <p class="note" id="statHow"></p>
+    <div class="sthead"><h2>What happened</h2><span class="m" id="statWhen" role="status"></span></div>
+    <div class="rchips" id="statSpan" role="group" aria-label="Days to show"><button class="rchip r-all" data-s="d0"></button><button class="rchip r-all" data-s="d1"></button><button class="rchip r-all" data-s="7">7 days</button><button class="rchip r-all" data-s="30">30 days</button><button class="rchip r-all" data-s="all">All</button><button class="rchip" id="statPrev">‹ Day before</button><button class="rchip" id="statNext">Day after ›</button></div>
+    <div class="cards" id="statCards"></div>
+    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button></div>
+    <div id="stat-days"><div id="statChart"></div><div class="tw"><table id="statDayT"><thead></thead><tbody></tbody></table></div></div>
+    <div id="stat-sold"><div id="statSrc"></div><div class="tw"><table id="statSoldT"><thead></thead><tbody></tbody></table></div>
+      <p class="note">Profit is an estimate, because TSM records sales and purchases but not which materials went into what. An item you've also bought is costed at the average you paid. One you can craft is costed at the average you paid for its materials, or today's price for any you never bought. Anything else counts as farmed or found, at no cost.</p></div>
+    <div id="stat-spent"><div class="tw"><table id="statSpentT"><thead></thead><tbody></tbody></table></div></div>
+  </div>
+</section>
 
 <div id="profSecs"></div>
 
@@ -281,6 +299,7 @@
   <p><b>Mining.</b> Skill needed, and each vein's main zone, come from Wowhead Forever, collected on 26 Dec 2026. It only gives one zone a vein, so the other zones use Wowhead Classic's spawn points; where both have a zone, about 80–95% of them match. Mount Hyjal, Riverglades and Zephras Isle are new, so they only show veins that have one of them as their main zone. Two veins recorded in the same place count as one spot, with either as likely to be up. Silver, Gold and Truesilver mostly turn up on a commoner vein's spot, and nobody records how often, so routes show them but leave them out of the worth. Stones, gems and scarce ores are left out too, so a route is worth a bit more than it says. Which veins give Pyrite, Bauxite and Pitchblende comes from player guides, and Pitchblende's aren't confirmed. The loops are worked out the same way as Herbalism's. Gold an hour is your Veins / hour (30 to start with, a guess) times 3 ore a vein; guides say 2 to 4, and no exact count is recorded. Quest ores, dungeons and obsidian (skill 305) aren't covered.</p>
   <p><b>Levelling.</b> Works out the cheapest route to 300 for any of the eight crafting professions. Yellow and grey points come from Umbral Market's recipe feed. Trainers' learning skills come from Classic 1.12 (the open CMaNGOS database), or the point where Forever turns the recipe yellow if that's lower: Forever moved many Leatherworking, Tailoring and Blacksmithing recipes down, and almost none up. Enchants that go straight onto gear are included here. More notes are on the tab.</p>
   <p><b>TradeSkillMaster (optional).</b> Under Settings you can connect the TSM addon's saved file. The desk reads it in your browser and uploads none of it. It uses the characters on the realm and faction picked in Settings, and each part can be switched off. <b>Recipes:</b> once TSM has seen a profession's window, only recipes it saw count as yours, plus any you've marked or starred. <b>What you own:</b> bags, bank and mail fill in "Have" on the Shopping list for crafts, and Today's plan leaves out materials you needn't buy and items you've already made or listed. Materials you own still count as a cost, because you could sell them. <b>Your real share:</b> what you sold, against what your auction house sold on the same days, over the last 30. Only days you had some left over (cancelled or expired) count, because selling all of a small batch doesn't show how many you could have sold. An item with 3 such days uses its own share, instead of the setting and the crowded market sum. Once you have 10 in all, other items never count on more than your usual share. The copy it keeps isn't part of a backup.</p>
+  <p><b>My sales.</b> Appears once TSM is connected, and covers every character TSM has seen on your realm and faction, back to when you started using TSM. Sales are after the auction house cut. Gold sent between characters is left out of money in and out. Projections carry on the average daily change in your actual gold over the days you pick, leaving out today because it isn't finished. The range covers about 8 in 10 outcomes if your days keep varying as much as they have, so one big purchase widens it.</p>
   <p><b>Backup.</b> Everything you set is kept only in this browser. Settings → Backup saves it to a file you can restore here or on another computer.</p>
   <p><b>Outliers.</b> A recipe is flagged ⚠ Outlier, greyed out and left out of every recommendation (it still sorts in its normal place by whichever column you've picked) when its margin is over 300% and fewer than 20 are listed or sold a day, its sell price is 60%+ away from its 7-day average, or fewer than 3 are listed. Those are almost always thin or mispriced markets, like a fish with one cheap listing. They're hidden by default; untick "Hide outliers" to see them.</p>
   <p><b>Learn from.</b> Trainer, or the pattern's lowest AH price if one is listed, so you can spot a cheap pattern worth buying.</p>
@@ -306,6 +325,7 @@
   </div>
   <p><button id="tsmPick"></button> <button id="tsmOnce">Load it once</button><input type="file" id="tsmInput" accept=".lua" hidden></p>
   <p class="err2 w" id="tsmErr" role="alert"></p>
+  <p class="m">The <b>My sales</b> tab shows what you sold, spent and made each day, and where your gold is heading.</p>
   <h4>Where it is</h4>
   <p class="m">In your World of Warcraft folder: <span class="path">_forever_ › WTF › Account › <i>your account</i> › SavedVariables › TradeSkillMaster.lua</span></p>
   <p class="m">Chrome and Edge look for a new save every 10 minutes, and when you open or come back to the desk, unless WoW is in Program Files, which they won't open. Then, and in other browsers, use <b>Load it once</b> and pick the file again when you want it updated.</p>
@@ -338,6 +358,7 @@
 /*@include js/cache.js*/
 /*@include js/sales.js*/
 /*@include js/tsm.js*/
+/*@include js/stats.js*/
 /*@include js/chart.js*/
 /*@include js/changes.js*/
 /*@include js/load.js*/

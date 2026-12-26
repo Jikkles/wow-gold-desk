@@ -240,6 +240,7 @@ check("sell price: 1c under the lowest, ignoring strays", async open => {
   assert.equal(await at({ minp: 500, mkt: 700, near: null, next: null }), 499, "cautious when it isn't known");
   assert.equal(await at({ minp: 1, mkt: 1 }), 1, "never free");
   await d.desk("S.basis='med',P[900001].med=5000,renderAll()"); assert.equal(await d.desk("calc('cooking').find(r=>r.rid===9001).sell"), 899, "the buying price setting doesn't change it");
+  await d.page.waitForFunction(() => window.__desk("flipTs>0"));   // Blackwater loads after the rest
   const r = await d.desk("[flipRows()[0].id,vendorBuys()[0].id].map(id=>[sellAt(id),FA[id].minp-1])"); for (const [a, b] of r) assert.equal(a, b);
 });
 check("sell price: a spike counts as the usual price, but materials cost what they cost", async open => {
@@ -637,7 +638,7 @@ check("skinning: an open leather fits a phone", async open => {
 
 /* a small TSM file, as the game writes it. NOW is 25 Dec 2026, 23:20 UTC; sales are on the three days before */
 const TSM_AT = 1798240800000, tsmDay = n => Math.floor(TSM_AT / 864e5) * 86400 - n * 86400 + 3600;
-function tsmLua({ sold = [], left = [], recipes = [1009001, 1009202], stock = { 12223: 500, 8172: 2 }, listed = {} } = {}) {
+function tsmLua({ sold = [], left = [], recipes = [1009001, 1009202], stock = { 12223: 500, 8172: 2 }, listed = {}, more = [] } = {}) {
   const q = o => "{\n" + Object.entries(o).map(([i, n]) => '["i:' + i + '"] = ' + n + ",\n").join("") + "}";
   const csv = (head, rows) => '"' + [head, ...rows].join("\\n") + '"';
   return "\r\nTradeSkillMasterDB = {\r\n" + [
@@ -646,7 +647,7 @@ function tsmLua({ sold = [], left = [], recipes = [1009001, 1009202], stock = { 
     '["s@Alt - Alliance - PvP@internalData@bankQuantity"] = ' + q({ 12223: 100, "8169::::1": 1 }), '["s@Foe - Horde - PvP@internalData@bagQuantity"] = ' + q({ 12223: 9999 }),
     '["f@Alliance - PvP@internalData@crafts"] = {\n' + recipes.map(r => '["c:' + r + '"] = {\n["players"] = {\n["Test Er"] = {\n},\n},\n},').join("\n") + "\n}",
     '["r@PvP@internalData@csvSales"] = ' + csv("itemString,stackSize,quantity,price,otherPlayer,player,time,source", [...sold.map(([i, n, d, who = "Test Er", src = "Auction"]) => ["i:" + i, 1, n, 5, "Secret Buyer", who, tsmDay(d), src].join())]),
-    '["r@PvP@internalData@csvCancelled"] = ' + csv("itemString,stackSize,quantity,player,time", left.map(([i, d]) => ["i:" + i, 1, 1, "Test Er", tsmDay(d)].join())),
+    '["r@PvP@internalData@csvCancelled"] = ' + csv("itemString,stackSize,quantity,player,time", left.map(([i, d]) => ["i:" + i, 1, 1, "Test Er", tsmDay(d)].join())), ...more,
   ].join(",\r\n") + ",\r\n}\r\n";
 }
 const tsmLoad = async (d, lua) => { await d.page.setInputFiles("#tsmInput", { name: "TradeSkillMaster.lua", mimeType: "text/plain", buffer: Buffer.from(lua) }); await d.page.waitForFunction(() => window.__desk("!!TSM||$('tsmErr').textContent!==''")); };
@@ -719,6 +720,59 @@ check("TSM: looks for a newer save every 10 minutes", async open => {
   await d.page.evaluate(([a]) => { window.looks = 0; window.fakeFile = { queryPermission: async () => { looks++; return "granted"; }, getFile: async () => new File([a], "TradeSkillMaster.lua", { lastModified: 1798240805000 }) }; }, [tsmLua({ stock: { 12223: 7 } })]);
   await d.desk("tsmFile=fakeFile;0"); await d.page.clock.runFor(9 * 60000); assert.equal(await d.page.evaluate(() => looks), 0);
   await d.page.clock.runFor(61000); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); assert.equal(await d.page.evaluate(() => looks), 1); assert.deepEqual(d.errors, []);
+});
+/* a ledger with prices: 12223 is bought at 100 and is the only thing in Bat Hachee (900001: 2 of it, and a 2692 nobody bought, 40 from a vendor) */
+function ledgerLua() {
+  const csv = (head, rows) => '"' + [head, ...rows].join("\\n") + '"', H = "itemString,stackSize,quantity,price,otherPlayer,player,time,source", sale = (i, q, p, d, src = "Auction", who = "Test Er") => ["i:" + i, q, q, p, "Secret Buyer", who, tsmDay(d), src].join();
+  const gold = days => csv("minute,copper", days.map(([d, c]) => tsmDay(d) / 60 + "," + c));
+  return tsmLua({ more: [
+    '["r@PvP@internalData@csvSales"] = ' + csv(H, [sale(900001, 10, 1000, 1), sale(900001, 10, 1200, 1), sale(8172, 5, 300, 2), sale(2592, 4, 33, 2, "Vendor"), sale(12223, 9, 999, 1, "Auction", "Foe")]),
+    '["r@PvP@internalData@csvBuys"] = ' + csv(H, [sale(12223, 100, 100, 2), sale(8172, 2, 200, 3)]),
+    '["r@PvP@internalData@csvExpense"] = ' + csv("type,amount,otherPlayer,player,time", ["Repair Bill,500,Merchant,Test Er," + tsmDay(1), "Money Transfer,99999,Alt,Test Er," + tsmDay(1)]),
+    '["r@PvP@internalData@csvIncome"] = ' + csv("type,amount,otherPlayer,player,time", ["Money Transfer,99999,Test Er,Alt," + tsmDay(1)]),
+    // up 1000, nothing, then up 5000 over the three days before yesterday's end; the alt's 7000 never moves
+    '["s@Test Er - Alliance - PvP@internalData@goldLog"] = ' + gold([[4, 20000], [3, 21000], [1, 26000]]), '["s@Alt - Alliance - PvP@internalData@goldLog"] = ' + gold([[5, 7000]]),
+    '["s@Test Er - Alliance - PvP@internalData@money"] = 30000', '["s@Alt - Alliance - PvP@internalData@money"] = 7000', '["s@Foe - Horde - PvP@internalData@money"] = 5',
+  ] });
+}
+// saved at the page's own now, unlike an uploaded file, which gets the real date
+const ledgerLoad = d => d.page.evaluate(([a, t]) => { window.ledger = new File([a], "TradeSkillMaster.lua", { lastModified: t }); return window.__desk("tsmPicked(ledger)"); }, [ledgerLua(), TSM_AT]);
+check("My sales: money in and out by day, leaving out gold sent between characters and other factions", async open => {
+  const d = await open({ saved: { ...PLAIN, mc: 0 } }); assert.equal(await d.page.locator("#statTab").isVisible(), false, "no tab without TSM");
+  await ledgerLoad(d); await d.page.click("#statTab");
+  const day = n => d.desk(`(()=>{const s=statSum(tsmHere().led.filter(r=>r[0]===statEnd()-${n}*864e5));return [s.inn,s.out,s.n]})()`);
+  assert.deepEqual(await day(1), [22000, 500, 2]); assert.deepEqual(await day(2), [1632, 10000, 1]); assert.deepEqual(await day(3), [0, 400, 0]);
+  assert.match(await d.page.innerText("#statCards"), /2\.4g[\s\S]*1\.1g[\s\S]*\+1\.3g/);
+  await d.page.click("#statSpan [data-s=d1]"); assert.match(await d.page.innerText("#statCards"), /2 auctions sold/); assert.match(await d.page.innerText("#statWhen"), /Thursday,? 24 December/);
+  await d.page.click("#statPrev"); assert.match(await d.page.innerText("#statCards"), /1 auction sold/); await d.page.click("#statNext"); await d.page.click("#statNext"); assert.equal(await d.page.locator("#statNext").isDisabled(), true);
+  assert.ok(!(await d.desk("idbDo('readonly',s=>s.get('tsm')).then(JSON.stringify)")).includes("Secret Buyer")); assert.deepEqual(d.errors, []);
+});
+check("My sales: profit takes off what you paid, or what the materials cost, and sorts", async open => {
+  const d = await open({ saved: { ...PLAIN, mc: 0 } }); await ledgerLoad(d); await d.page.click("#statTab"); await d.page.click("#statView [data-v=sold]");
+  const p = id => d.desk(`statSold(tsmHere(),tsmHere().led).find(x=>x.id===${id}).profit`);
+  near(await p(900001), 22000 - 20 * 240, "20 made from 2 at 100 and 1 at 40"); near(await p(8172), 1500 - 400, "2 of the 5 were bought at 200, the rest found"); near(await p(2592), 132, "found");
+  await d.desk("S.mc=50;0"); near(await p(900001), 22000 - 20 * 160, "Master Chef makes half as many again");
+  const top = () => d.page.innerText("#statSoldT tbody tr:first-child"); assert.match(await top(), /Bat Hachee[\s\S]*Cooking/); await d.page.click("#statSoldT th[data-k=profit]"); assert.match(await top(), /Wool Cloth/);
+  await d.page.click("#statView [data-v=spent]"); assert.match(await d.page.innerText("#statSpentT"), /Repair Bill/); assert.ok(!/Transfer/.test(await d.page.innerText("#statSpentT"))); assert.deepEqual(d.errors, []);
+});
+check("My sales: projections carry on your real gold, and say what TSM didn't record", async open => {
+  const d = await open({ saved: PLAIN }); await ledgerLoad(d); await d.page.click("#statTab");
+  const p = await d.desk("(()=>{const p=statProject(tsmHere(),3);return{...p,a:p.at(7)}})()");
+  assert.equal(p.n, 3); near(p.rate, 2000, "6000 over 3 days"); near(p.a.mid, 37000 + 14000, "in a week"); assert.ok(p.a.lo < p.a.mid && p.a.hi > p.a.mid);
+  near(p.inn - p.out + p.other, 2000, "adds up"); near(p.out, 10900 / 3, "spent a day"); assert.match(await d.page.innerText("#statProj"), /Now[\s\S]*3\.7g[\s\S]*Fri,? 1 Jan/);
+  assert.equal(await d.desk("statProject({...tsmHere(),gold:{}},14)"), null); assert.deepEqual(d.errors, []);
+});
+check("My sales: without a ledger it says what to do, and an older copy is read again", async open => {
+  const d = await open({ saved: PLAIN, hash: "#stats" }); assert.match(await d.page.innerText("#statNone"), /optional/); await d.page.click("#statLink"); assert.equal(await d.page.locator("#tsmDlg").isVisible(), true); await d.page.click("#tsmDlg [data-close]");
+  await ledgerLoad(d); assert.equal(await d.page.locator("#statAll").isVisible(), true);
+  await d.desk("for(const h of Object.values(TSM.houses))delete h.led;renderAll()"); assert.match(await d.page.innerText("#statNone"), /once more/);
+  await d.page.evaluate(([a]) => { window.fakeFile = { queryPermission: async () => "granted", getFile: async () => new File([a], "TradeSkillMaster.lua", { lastModified: window.__desk("TSM.at") }) }; }, [ledgerLua()]);
+  await d.desk("tsmFile=fakeFile;tsmCheck()"); assert.equal(await d.page.locator("#statAll").isVisible(), true); assert.deepEqual(d.errors, []);
+});
+check("My sales: fits a phone in every view", async open => {
+  const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");
+  for (const v of ["days", "sold", "spent"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
+  assert.deepEqual(d.errors, []);
 });
 check("TSM: its window fits a phone", async open => {
   const d = await open({ saved: { ...PLAIN, barOpen: true }, size: [390, 844] }); await tsmLoad(d, tsmLua()); await d.page.click("#tsmBtn");

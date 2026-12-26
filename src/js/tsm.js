@@ -1,7 +1,8 @@
 // ---------- TradeSkillMaster (optional) ----------
 // Someone who uses TSM can point the desk at its saved file, for the recipes they know, what they own and the share of sales they really
 // win. The file is read in this browser and never sent anywhere. With none connected, every function here steps aside.
-// TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left}}}
+// TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left,
+// money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js}}}
 let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
 const TSM_DAYS=30,TSM_ITEMS=60;
 const tsmOn=k=>(S.tsm||{})[k]!==false;
@@ -17,12 +18,15 @@ function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(te
   const w=/[^\s,;\]{}]+/y;w.lastIndex=i;const t=w.exec(text);if(!t)bad();i+=t[0].length;return t[0]==='true'?true:t[0]==='false'?false:t[0]==='nil'?null:isNaN(t[0])?t[0]:+t[0]};
  return val()}
 const tsmId=s=>+(/^i:(\d+)/.exec(s)||[])[1]||0;
-// only what the desk uses is kept: no gold, no names of who bought what
+// midnight of the reader's own day, written as if it were UTC, so days can be counted in even steps
+const localDay=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
+// only what the desk uses is kept, and no names of who bought what
 function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if(!db)throw new Error('that isn\'t TSM\'s file. Pick TradeSkillMaster.lua, in SavedVariables');
- const houses={},who={},house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{}};
+ const houses={},who={},logs=[],led=new Map(),house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{},money:0,gold:{},led:[]};
  const keys=Object.keys(db).map(k=>/^([sfr])@(.+)@internalData@(\w+)$/.exec(k)).filter(Boolean);
  for(const [k,scope,at_,what] of keys){const v=db[k];
   if(scope==='s'){const c=/^(.+) - (Alliance|Horde) - (.+)$/.exec(at_);if(!c)continue;const h=house(c[3],c[2]);who[c[1]+'|'+c[3]]=h;if(!h.chars.includes(c[1]))h.chars.push(c[1]);
+   if(what==='money'&&v>0)h.money+=v;if(what==='goldLog'&&typeof v==='string')logs.push([h,v]);
    const to=/^(bag|bank|mail)Quantity$/.test(what)?h.stock:what==='auctionQuantity'?h.listed:null;if(to&&v)for(const s in v){const id=tsmId(s);if(id&&v[s]>0)to[id]=(to[id]||0)+v[s]}}
   else if(scope==='f'&&what==='crafts'){const c=/^(Alliance|Horde) - (.+)$/.exec(at_);if(!c||!v)continue;const h=house(c[2],c[1]);
    for(const s in v){const id=+(/^c:(\d+)/.exec(s)||[])[1];if(id&&Object.keys(v[s].players||{}).length)h.recipes[id]=1}}}
@@ -31,6 +35,15 @@ function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if
   const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),W=g('player'),T_=g('time'),A=g('source');
   for(const row of rows){const r=row.split(','),t=r[T_]*1000,id=tsmId(r[I]||''),h=who[r[W]+'|'+realm];if(!h||!id||!(t>from)||(what==='csvSales'&&r[A]!=='Auction'))continue;
    const to=h[what==='csvSales'?'sold':'left'],d=utcDay(t);(to[id]=to[id]||{})[d]=(to[id][d]||0)+(+r[Q]||0)}}
+ // the whole ledger, a line a day for each item. Gold moved between characters isn't earned or spent
+ for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
+  const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),C=g(I<0?'amount':'price'),W=g('player'),T_=g('time'),A=g('source'),Y=g('type');
+  for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
+   const kind=I<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
+ // each character's log only has a line when their gold changed, so the last one stands until the next
+ for(const [h,log] of logs){const by={};for(const l of log.split('\n').slice(1)){const [m,c]=l.split(',').map(Number);if(m>0&&c>=0)by[localDay(m*60000)]=c}
+  const ds=Object.keys(by).map(Number).sort((a,b)=>a-b);let c=0;for(let d=ds[0];d<=localDay(at);d+=864e5){c=by[d]??c;h.gold[d]=(h.gold[d]||0)+c}}
+ for(const h of Object.values(houses))if(Object.keys(h.gold).length)h.gold[localDay(at)]=h.money;
  if(!Object.keys(houses).length)throw new Error('TSM hasn\'t saved any characters in that file yet');
  return{at,region,houses}}
 // what TSM knows for the auction house picked above, if that part is switched on
@@ -77,7 +90,7 @@ async function tsmTake(file){const got=readTsm(await file.text(),file.lastModifi
 // looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
 async function tsmCheck(ask){if(!tsmFile)return;
  try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';
-  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at)await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
+  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at||!Object.values(TSM.houses).every(h=>h.led))await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
  catch(e){if(ask)toast('Couldn\'t read TSM\'s file: '+e.message)}
  tsmText()}
 async function tsmStart(){try{TSM=await idbDo('readonly',s=>s.get('tsm'))||null;tsmFile=await idbDo('readonly',s=>s.get('tsmfile'))||null}catch(e){}tsmText();await tsmCheck()}
@@ -85,7 +98,7 @@ async function tsmPicked(file,handle){try{const was=TSM;TSM=null;try{await tsmTa
   tsmFile=handle||null;tsmLocked=false;await tsmPut('tsmfile',tsmFile);$('tsmErr').textContent=''}catch(e){$('tsmErr').textContent='Couldn\'t use it: '+e.message+'.'}tsmText()}
 async function tsmOff(){TSM=tsmFile=null;tsmLocked=false;tsmVol={key:null,items:{}};await tsmPut('tsm');await tsmPut('tsmfile');tsmText();renderAll();toast('TSM disconnected. The desk is back to its own estimates')}
 function tsmWhen(){const d=new Date(TSM.at),o={hour:'2-digit',minute:'2-digit'};return Date.now()-TSM.at<864e5?d.toLocaleTimeString('en-GB',o):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
-function tsmText(){const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(o).length.toLocaleString('en-GB'),p=x=>+(x*100).toFixed(1)+'%';
+function tsmText(){showStats();const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(o).length.toLocaleString('en-GB'),p=x=>+(x*100).toFixed(1)+'%';
  $('tsmBtn').textContent=TSM?'Connected, saved '+tsmWhen():'Connect…';$('tsmAgain').hidden=!(TSM&&tsmFile&&tsmLocked);
  $('tsmOnce').hidden=!window.showOpenFilePicker;$('tsmOn').hidden=!TSM;$('tsmPick').textContent=TSM?'Choose a different file…':'Choose TradeSkillMaster.lua…';$('tsmPick').classList.toggle('primary',!TSM);if(!TSM)return;
  $('tsmRead').hidden=!tsmFile;for(const k of ['recipes','stock','share'])$('tsm-'+k).checked=tsmOn(k);

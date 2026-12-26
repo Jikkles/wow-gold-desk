@@ -7,7 +7,9 @@ function moreTabs(id,tabs,rest,open){for(const t in tabs)document.querySelector(
 function showProfs(){const have=S.have||[];
  moreTabs('moreProf',Object.fromEntries(Object.entries(PROFS).map(([k,v])=>[k,v.label])),Object.keys(PROFS).filter(p=>have.length&&!have.includes(p)),moreProfs);
  moreTabs('moreGather',GATHER,Object.keys(GATHER).filter(noGather),moreGather)}
-function showTab(){showProfs();document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+S.tab));const b=document.querySelector('nav.tabs [aria-selected=true]'),n=b&&b.closest('nav');if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.offsetLeft-40}
+// My sales is only for someone with TSM connected (its link still works, and says how)
+function showStats(){$('statTab').hidden=!TSM&&S.tab!=='stats'}
+function showTab(){showProfs();showStats();document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+S.tab));const b=document.querySelector('nav.tabs [aria-selected=true]'),n=b&&b.closest('nav');if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.offsetLeft-40}
 {const fs=[['fret','input','value'],['fdays','input','value'],['fq','input','value'],['fcat','change','value'],['fsell','change','value'],['fmin','input','value'],['fspd','input','value'],['fout','change','checked']];
  if(S.fsell==null)S.fsell='under';if(S.fdays==null)S.fdays=2;if(S.fret==null)S.fret=5;if(S.frisk2==null)S.frisk2='0';if(!S.f3){S.sortF2={k:'unit',d:-1};S.f3=1}if(S.fspd==null)S.fspd=5;if(!S.c4){if(S.stars&&S.stars.cooking&&!S.stars.cooking.includes(8623))S.stars.cooking.push(8623);S.c4=1}if(S.fout==null)S.fout=true;
  for(const [k,ev,pr] of fs){const el=$(k);el[pr]=S[k]??(pr==='checked'?false:'');el.addEventListener(ev,()=>{S[k]=el[pr];save();renderFlips()})}

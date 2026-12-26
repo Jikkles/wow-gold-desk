@@ -21,16 +21,26 @@ const houseName=()=>S.faction==='horde'?'Horde':'Alliance';
 function priceOf(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED){const d=ahOf(DEEPROCK);if(d!=null)return d}const v=vend(id),a=ahOf(id);if(v!=null)return a!=null&&a<v?a:v;return a}
 function avg7(id){const h=H[id];if(!h)return null;const k=S.basis==='minp'?0:S.basis==='med'?2:1;const prev=h.slice(-8,-1).filter(Boolean).map(x=>x[k]).filter(x=>x>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
 function sig(id){const p=ahOf(id),a=avg7(id);return p&&a?(p-a)/a:null}
-function salesOf(id){const t=T[id]||{},p=P[id]||{};if(S.sales==='tsm')return{v:p.spd??t.vol??null,est:false};if(S.sales==='house')return{v:t.vol??p.spd??null,est:false};if(t.sure>0)return{v:t.sure,est:false};if(t.vol!=null)return{v:t.vol,est:true};return{v:p.spd??null,est:true}}
+function salesOf(id){const t=T[id]||{},p=P[id]||{};if(S.sales==='tsm')return{v:p.spd??t.vol??null,est:false};if(S.sales==='house')return{v:t.vol??p.spd??null,est:false};const day=t.sure>0?t.sure:t.vol??null,est=!(t.sure>0);
+ if(S.sales==='day')return{v:day??p.spd??null,est};
+ // cautious: one busy day doesn't count for more than the longer-run average, and the other way round
+ return{v:day!=null&&p.spd!=null?Math.min(day,p.spd):day??p.spd??null,est}}
 // Selling what you farm: your AH only buys so many a day, so each hour gets your share of a day's sales spread over the hours you farm. Any more goes to a vendor.
 const hoursDay=()=>+S.gatherH>0?+S.gatherH:2;
 const shareOf=()=>Math.max(1,+S.share||20)/100;
-const soldDay=id=>(FA[id]||P[id]||{}).spd??(TA[id]||{}).vol??0;
+const soldDay=id=>avgSold(id);
 const vendorPays=id=>VS[id]??((TA[id]||{}).sell||0);
 // deposits you'd expect to lose for each one sold: 5/20/60% of the vendor price each time a listing expires
 const DEP={2:.05,8:.2,24:.6};
 function depLoss(id){const rate=DEP[S.listH],t=TA[id];if(!rate||!t||!t.exp)return 0;const v=Math.min(vendorPays(id),askOf(id)||Infinity);return rate*v*(t.vol>0?Math.min(3,t.exp/t.vol):3)}
 function sellHour(id,ph,net,floor){const c=Math.min(ph,soldDay(id)*shareOf()/hoursDay());return c*net+(ph-c)*Math.min(net,floor??vendorPays(id))}
+// how many you could buy at about the price shown: units within 5% of the lowest, or the share of listings that price is an average of
+function buyable(id,bw){const near=((bw?TB:TA)[id]||{}).near??null,q=((bw?PB:P)[id]||(bw?{}:FA[id])||{}).qty??null;if(near==null&&q==null)return null;
+ return Math.max(near||0,q==null||S.basis==='minp'?0:Math.floor(q*(S.basis==='med'?.5:.15)))}
+// marks the sorted column (for the eye and for screen readers), makes headings reachable by keyboard, and returns the column's place
+function sortMark(T_,k,d,rows='tbody tr'){const ths=[...T_.querySelectorAll('thead th')];let idx=-1;ths.forEach((th,i)=>{const on=!!k&&th.dataset.k===k;th.classList.toggle('sorted',on);th.classList.toggle('asc',on&&d>0);if(th.dataset.k){th.tabIndex=0;th.setAttribute('aria-sort',on?(d>0?'ascending':'descending'):'none')}if(on)idx=i});
+ if(idx>=0)T_.querySelectorAll(rows).forEach(tr=>{const c=tr.children[idx];if(c)c.classList.add('sc')});return{idx,name:idx>=0?ths[idx].textContent.trim():''}}
+document.addEventListener('keydown',e=>{const th=e.target.closest&&e.target.closest('th[data-k]');if(!th||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();const T_=th.closest('table'),k=th.dataset.k;th.click();const now=T_.querySelector(`th[data-k="${k}"]`);if(now)now.focus()});
 const starred=(prof,rid)=>(S.stars[prof]||[]).includes(rid);
 const crossed=(prof,rid)=>(S.cross[prof]||[]).includes(rid);
 function toggle(key,prof,rid){const a=S[key][prof]||[];S[key][prof]=a.includes(rid)?a.filter(x=>x!==rid):[...a,rid];save()}

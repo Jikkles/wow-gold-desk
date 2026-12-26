@@ -64,7 +64,7 @@ check("vendors: AH listings under the vendor price are confirmed on Wowhead firs
   const d = await open({ saved: { ...PLAIN, tab: "vend", vview: "sell" } });
   await d.page.waitForFunction(() => /Wool Cloth/.test(document.getElementById("vendT").innerText));
   assert.equal(await d.desk("VS[2592]"), 33);
-  await d.desk("(async()=>{TA[273127].ask=FA[273127].minp=5340;await checkVendorSells(60);while(vsBusy)await new Promise(r=>setTimeout(r,50));if(VS[273127]===undefined)await checkVendorSells(60)})()");
+  await d.desk("(async()=>{TA[273127].ask=FA[273127].minp=5340;await checkVendorSells(60);while(vsMax)await new Promise(r=>setTimeout(r,50));if(VS[273127]===undefined)await checkVendorSells(60)})()");
   assert.equal(await d.desk("VS[273127]"), 5000, "Golem Heart sells for 50s, not the feed's 2g 50s");
   assert.ok(!/Golem Heart/.test(await d.page.innerText("#vendT")));
   assert.equal(await d.desk("FA[2592].minp=TA[2592].ask=32,vendorSells().some(r=>r.id===2592)"), false, "a 3% margin is left out");
@@ -192,6 +192,90 @@ check("tour: Show me starts at that step, End tour leaves you there", async open
   await d.page.click("#tourX"); assert.equal(await d.page.isVisible("#tour"), false); assert.equal(await d.desk("S.tab"), "cooking"); assert.equal(await d.page.locator(".tourhl").count(), 0);
   await d.page.click('nav.tabs [data-t="how"]'); await d.page.click('#howView [data-v="sums"]');
   assert.ok(await d.page.isVisible("#howSums")); assert.equal(await d.page.isVisible("#howStart"), false);
+});
+
+check("profit a day: cautious sales, a range, and material supply", async open => {
+  const d = await open({ saved: PLAIN });
+  // Bat Hachee: 900 x .95 - (2 x 100 + 40) = 615 each; 1000 a day on average, 4000 yesterday; lowest listing 500
+  const r = await d.desk("T[900001].sure=4000,P[900001].spd=1000,P[900001].minp=500,TA[12223].near=40,(r=>({inc:r.inc,lo:r.incLow,hi:r.incHi,s:r.supply}))(calc('cooking').find(r=>r.rid===9001))");
+  near(r.inc, 200 * 615, "a day"); near(r.lo, 200 * (500 * .95 - 240), "low"); near(r.hi, 500 * 615, "high, capped at 500 crafts");
+  assert.deepEqual(r.s, { crafts: 67, id: 12223, have: 135, need: 400 }, "15% of 900 listed at this price");
+  assert.equal(await d.desk("T[900001].sure=300,salesOf(900001).v"), 300); assert.equal(await d.desk("S.sales='day',T[900001].sure=4000,salesOf(900001).v"), 4000);
+  await d.desk("S.sales='sure';renderProf('cooking')"); assert.equal(await d.page.getAttribute("#tbl-cooking thead th:nth-child(2)", "data-k"), "inc");
+  assert.match(await d.page.innerText('#tbl-cooking'), /mats for ~67/);
+});
+check("a big margin is only an outlier in a quiet market, and thin evidence isn't recommended", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home" } });
+  const out = "calc('cooking').find(r=>r.rid===9001).out";
+  assert.equal(await d.desk("P[900001].mkt=P[900001].minp=5000,P[900001].med=5000,H[900001]=null," + out), false, "90 listed, 1000 sold");
+  assert.equal(await d.desk("P[900001].qty=5," + out), true, "5 listed");
+  const learn = () => d.page.locator(".hp").nth(1).innerText();
+  await d.desk("renderHome()"); assert.match(await learn(), /Thick Test Armor/);
+  await d.desk("P[900010].spd=1,renderHome()"); assert.ok(!/Thick Test Armor/.test(await learn()), "1 sold a day");
+});
+check("a feed being down never shows the last auction house's prices or sales", async open => {
+  let d = await open({ saved: PLAIN }); await d.page.route(/umbralmarket/, r => r.abort()); d.calls.length = 0;
+  await d.desk("(async()=>{S.faction='horde';await load()})()");
+  assert.ok(d.calls.some(c => c.endsWith("eu-2-113")) && !d.calls.some(c => c.endsWith("eu-2-110")), d.calls.join());
+  assert.equal(await d.desk("meta.house"), 113); assert.ok(await d.desk("FA[2592].n==='Wool Cloth'&&ahOf(900001)===900"), "the other feed fills in");
+  d = await open({ saved: PLAIN }); await d.page.route(/tk\.gg/, r => r.abort());
+  assert.equal(await d.desk("(async()=>{T[900001].sure=777;S.faction='horde';await load();return Object.keys(T).length+Object.keys(TA).length})()"), 0);
+  await d.page.route(/umbralmarket/, r => r.abort()); await d.desk("(async()=>{S.faction='alliance';await load()})()");
+  assert.match(await d.page.innerText("#err"), /Refresh prices/); assert.ok(!/Gil Desk/.test(await d.page.content()));
+});
+check("vendor check: carries on past false alarms, and never says it's checking when it isn't", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "vend", vview: "sell" } });
+  await d.desk("(async()=>{while(vsMax)await new Promise(r=>setTimeout(r,20));VS={};window.setTimeout=(f=>(g,t)=>f(g,t===250?0:t))(setTimeout);let k=0;for(const id in TA){if(k++>=90)break;TA[id].ask=100;TA[id].near=1;TA[id].sell=1000;FA[id].minp=100}await checkVendorSells(60)})()");
+  assert.equal(await d.desk("vsMax+vendorSells().slice(0,60).filter(r=>!r.ok).length"), 0); assert.ok(!/Checking|couldn't/.test(await d.page.innerText("#hintV")));
+  await d.page.route(/wowhead/, r => r.abort()); await d.desk("(async()=>{VS={};await checkVendorSells(60)})()");
+  assert.match(await d.page.innerText("#hintV"), /couldn't be checked/); assert.ok(!/Checking/.test(await d.page.innerText("#t-vend")));
+});
+check("shopping list: typing survives Tab and a refresh; have and got it come off", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "shop", stars: { cooking: [9001, 9002] } } }), box = r => d.page.locator(`[data-plan="cooking:${r}"]`), on = () => d.page.evaluate(() => document.activeElement.dataset.plan);
+  await d.page.click("#shopPick summary"); await box(9001).fill("5"); await d.page.keyboard.press("Tab"); assert.equal(await on(), "cooking:9002");
+  await d.page.keyboard.type("1"); await d.desk("load()"); await d.page.keyboard.type("2"); assert.equal(await on(), "cooking:9002"); assert.equal(await d.desk("S.plan['cooking:9002']"), 12);
+  await d.page.click("h1"); await d.page.waitForFunction(() => document.querySelectorAll("#shopPlanned [data-plan]").length === 2);
+  const left = () => d.desk("shopPlan(planRows()).list.find(x=>x.id===12223).left"); assert.equal(await left(), 22);
+  await d.page.locator('[data-own="12223"]').fill("7"); assert.equal(await left(), 15); await d.page.click("h1");
+  await d.page.waitForFunction(() => /15/.test(document.querySelector('[data-own="12223"]').closest("tr").children[3].innerText));
+  await d.page.check('[data-got="12223:ah"]'); assert.equal(await left(), 0); assert.ok(!/12223/.test(await d.desk("window.__shopText")));
+  await d.desk("S.plan['cooking:9001']=6;renderShop()"); assert.equal(await left(), 17, "needing more brings it back");
+});
+check("dashboard: the cart adds a day's worth and stays put", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home" } });
+  await d.page.waitForFunction(() => !/Loading Blackwater/.test(document.getElementById("homeP").innerText));
+  await d.page.locator('.hr1', { hasText: "Bat Hachee" }).locator(".cart").click();
+  assert.equal(await d.desk("S.tab"), "home"); assert.equal(await d.desk("S.plan['cooking:9001']"), await d.desk("Math.min(200,calc('cooking').find(r=>r.rid===9001).supply?.crafts??200)"));
+  for (const i of [0, 2, 3]) assert.ok(await d.page.locator(".hp").nth(i).locator(".cart").count(), "panel " + i);
+});
+check("headings sort from the keyboard and say so", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "vend", vview: "buy" } });
+  assert.equal(await d.page.$$eval("th[data-k]", t => t.filter(x => x.tabIndex < 0).length), 0);
+  await d.page.focus('#vendT th[data-k="name"]'); await d.page.keyboard.press("Enter");
+  assert.equal(await d.page.getAttribute('#vendT th[data-k="name"]', "aria-sort"), "ascending"); assert.equal(await d.page.evaluate(() => document.activeElement.dataset.k), "name");
+  await d.page.keyboard.press(" "); assert.equal(await d.page.getAttribute('#vendT th[data-k="name"]', "aria-sort"), "descending");
+});
+check("backup: comes back the same, and rejects anything else", async open => {
+  const d = await open({ saved: { ...PLAIN, stars: { cooking: [9001] }, plan: { "cooking:9001": 3 }, share: 35 } }), text = await d.desk("backupText()"), was = await d.desk("[S.stars,S.plan,S.share]");
+  await d.desk("S.stars={};S.plan={};S.share=5;save()"); d.page.on("dialog", x => x.accept());
+  await Promise.all([d.page.waitForEvent("load"), d.page.setInputFiles("#bkFile", { name: "b.json", mimeType: "application/json", buffer: Buffer.from(text) })]);
+  await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  assert.deepEqual(await d.desk("[S.stars,S.plan,S.share]"), was);
+  for (const bad of ["nope", "[]", '{"app":"x","settings":{}}']) assert.equal(await d.desk(`(()=>{try{readBackup(${JSON.stringify(bad)});return 0}catch(e){return 1}})()`), 1, bad);
+  assert.deepEqual(await d.desk(`(s=>[s.have,s.stars,s.plan,s.view])(readBackup('{"app":"jikkygolddesk","settings":{"have":["x","cooking"],"stars":{"y":[1],"cooking":["9","<b>"]},"plan":{"x:1":2,"cooking:<i>":3},"view":"hm"}}'))`), [["cooking"], { cooking: [9] }, {}, null].map((x, i) => i === 3 ? undefined : x));
+});
+check("herbs: worth a day, maps, and the cheapest way to level Alchemy", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "herb", lvTo: 21 } });
+  near(await d.desk("herbRows({}).find(r=>r.id===765).day"), 900 * .2 * 95, "Silverleaf a day");
+  await d.page.click('[data-h="765"]'); assert.ok(await d.page.locator("#herbT .mapbox i").count() > 100);
+  const plan = () => d.desk("(L=>({cost:L.cost,rec:L.recipes,mats:L.mats,steps:L.steps.map(s=>[s.c.r.name,s.from,s.to,s.n])}))(levelPlan())");
+  // Force: 100 a craft, certain to 10. Brew: 10 a craft from 5, once its 300 recipe is bought
+  let p = await plan(); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 5, 4], ["Bargain Brew", 5, 21, 16]]); near(p.cost, 560, "materials"); near(p.rec, 300, "recipe"); assert.deepEqual(p.mats, { 765: 4, 2449: 16 });
+  await d.desk("toggle('cross','alchemy',9312);renderAll()");
+  // without it: 9 + 5/.75 of Force, then Tonic from 15, where it's yellow: 5/.75 + 1/.25
+  p = await plan(); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 15, 16], ["Test Tonic", 15, 21, 11]]); near(p.cost, 2150, "materials without it");
+  await d.page.click('#herbView [data-v="level"]'); await d.page.click("#lvAdd"); assert.deepEqual(await d.desk("S.plan"), { "alchemy:9310": 16, "alchemy:9311": 11 });
+  assert.deepEqual(d.errors, []);
 });
 
 module.exports = checks;

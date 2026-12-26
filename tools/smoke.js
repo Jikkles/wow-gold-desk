@@ -29,7 +29,9 @@ const RECIPES = {
   cooking: [R(8623, "Prehistoric Pulled Raptor", 250067, [[12184, 1], [2692, 1]]), R(9001, "Bat Hachee", 900001, [[12223, 2], [2692, 1]]), R(9002, "Slow Seller Stew", 900002, [[12223, 1]])],
   first_aid: [R(9101, "Runecloth Bandage", 14529, [[14047, 1]]), R(9102, "Heavy Runecloth Bandage", 14530, [[14047, 2]])],
   leatherworking: [R(9201, "Cured Thick Hide", 8172, [[8169, 1], [4289, 1]]), R(9202, "Thick Test Armor", 900010, [[8172, 2], [4304, 4]], 1, [900011]), R(9203, "Rugged Armor Kit", 15564, [[8170, 5]])],
-  alchemy: [R(9301, "Superior Healing Potion", 3928, [[8838, 1], [3372, 1]]), R(9840, "Transmute: Arcanite", 12360, [[12359, 1], [12363, 1]])],
+  alchemy: [R(9301, "Superior Healing Potion", 3928, [[8838, 1], [3372, 1]]), R(9840, "Transmute: Arcanite", 12360, [[12359, 1], [12363, 1]]),
+    // for the levelling plan: two from a trainer (no learning skill, like the real feed), one from a recipe item
+    { ...R(9310, "Elixir of Minor Force", 900020, [[765, 1]]), skill: null, yellow: 10, grey: 30 }, { ...R(9311, "Test Tonic", 900021, [[2447, 1]]), skill: null, yellow: 15, grey: 25 }, { ...R(9312, "Bargain Brew", 900022, [[2449, 1]], 1, [900012]), skill: 5, yellow: 300, grey: 320 }],
   tailoring: [R(9401, "Bolt of Runecloth", 14048, [[14047, 5]]), R(9402, "Runecloth Bag", 14046, [[14048, 5], [14341, 1]])],
   blacksmithing: [R(9501, "Dense Sharpening Stone", 12404, [[12365, 1]])],
   engineering: [R(9601, "Dense Blasting Powder", 15992, [[12365, 2]])],
@@ -37,18 +39,20 @@ const RECIPES = {
 };
 /* prices the checks rely on: [lowest = market = median, sold a day, listed] */
 const FIXED = { 8172: [5000, 100, 50], 8169: [1000, 900, 500], 4304: [100, 900, 500], 900010: [40000, 30, 20], 900001: [900, 1000, 90], 12223: [100, 5000, 900],
-  900002: [350, 1, 40], 12184: [300, 900, 90], 250067: [700, 200, 90], 14047: [500, 9000, 900], 14048: [2000, 500, 90], 2321: [150, 5000, 900], 2592: [12, 4000, 900] };
+  900002: [350, 1, 40], 12184: [300, 900, 90], 250067: [700, 200, 90], 14047: [500, 9000, 900], 14048: [2000, 500, 90], 2321: [150, 5000, 900], 2592: [12, 4000, 900],
+  765: [100, 900, 900], 2447: [50, 900, 900], 2449: [10, 900, 900], 900012: [300, 5, 9] };
 const VENDOR = { 2692: 40, 4289: 50, 3372: 200, 14341: 5000, 2321: 100 };
 const SELL = { 2592: 33, 273127: 25000 };   // what a vendor pays; Golem Heart's is wrong on purpose (the feed quotes 5)
 const WOWHEAD_SELL = { 2592: "<span class=\"moneycopper\">33</span>", 273127: "<span class=\"moneysilver\">50</span>" };
 
 function madeUp() {
   const src = f => { const p = path.join(ROOT, "src/data", f); return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : ""; };
-  const data = vm.runInNewContext(`${src("farming.js")};${src("fishing.js")};({FARM,FISHI,FISHC})`);
+  const data = vm.runInNewContext(`${src("farming.js")};${src("fishing.js")};${src("herbs.js")};({FARM,FISHI,FISHC,HERBS})`);
   const names = new Map();
   for (const a of data.FARM) for (const d of a.drops || a[6] || []) Array.isArray(d) ? names.set(d[0], d[1]) : names.set(d.id, d.name);
   for (const f of data.FISHI) names.set(f[0], f[1]);
   for (const k in data.FISHC) for (const r of data.FISHC[k][1]) names.set(r[0], r[1]);
+  for (const h of data.HERBS) names.set(h[0], h[1]);
   for (const p in RECIPES) for (const r of RECIPES[p]) { names.set(r.product, r.name); for (const [i] of r.reagents) if (!names.has(i)) names.set(i, "Material " + i); for (const t of r.taught_by) names.set(t, "Pattern: " + r.name); }
   names.set(2592, "Wool Cloth"); names.set(273127, "Golem Heart"); names.set(2321, "Fine Thread"); names.set(8172, "Cured Thick Hide");
   const price = id => FIXED[id] || [(id % 977) * 40 + 200, id % 300, 10 + id % 90];

@@ -15,14 +15,17 @@ function vendorSells(){const out=[];for(const id in TA){const t=TA[id],ask=askOf
   if(!ask||!pays||pays<ask*1.05)continue;
   const near=t.near||1,unit=pays-ask,total=unit*near;if(total<50)continue;out.push({id:+id,name:nameOf(+id),buy:ask,sell:pays,unit,roi:unit/ask,near,total,ok:known!=null})}
  return out.sort((a,b)=>b.total-a.total)}
-let vsBusy=false;
-async function checkVendorSells(max){if(vsBusy)return;vsBusy=true;
- try{for(const r of vendorSells().slice(0,max)){if(r.ok)continue;
-  try{const w=await getJSON(`https://nether.wowhead.com/forever/tooltip/item/${r.id}`);if(!w.tooltip)continue;VS[r.id]=sellPriceIn(w.tooltip);TT[r.id]=TT[r.id]||{wh:cleanWH(w.tooltip)}}catch(e){continue}
-  try{localStorage.setItem('jikkyvendorsell',JSON.stringify(VS))}catch(e){}
-  if(S.tab==='vend')renderVend();if(S.tab==='home')renderHome();
-  await new Promise(z=>setTimeout(z,250))}}finally{vsBusy=false}
- if(S.tab==='vend')renderVend();if(S.tab==='home')renderHome()}
+// Works down the list until the top max are all confirmed. Ones that drop out let others in, so it looks again
+// after each; asking for a longer list while it runs extends it. vsMax is 0 when nothing is running.
+let vsMax=0;
+async function checkVendorSells(max){if(vsMax){vsMax=Math.max(vsMax,max);return}vsMax=max;const tried=new Set();
+ const show=()=>{if(S.tab==='vend')renderVend();if(S.tab==='home')renderHome()};
+ try{while(tried.size<200){const r=vendorSells().slice(0,vsMax).find(r=>!r.ok&&!tried.has(r.id));if(!r)break;tried.add(r.id);
+  try{const w=await getJSON(`https://nether.wowhead.com/forever/tooltip/item/${r.id}`);if(!w.tooltip)continue;VS[r.id]=sellPriceIn(w.tooltip);TT[r.id]=TT[r.id]||{wh:cleanWH(w.tooltip)};
+   try{localStorage.setItem('jikkyvendorsell',JSON.stringify(VS))}catch(e){}
+   show()}catch(e){}
+  await new Promise(z=>setTimeout(z,250))}}finally{vsMax=0}
+ show()}
 function renderVend(){
  const view=S.vview||'buy',q=(S.vq||'').toLowerCase().trim(),T_=$('vendT'),buy=view==='buy';
  document.querySelectorAll('#vview button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
@@ -30,10 +33,11 @@ function renderVend(){
   :[['name','Item'],['buy','Lowest on the AH'],['sell','Vendor pays','Checked on Wowhead'],['unit','Profit / unit'],['roi','Return'],['near','Near that price','Units listed within 5% of the lowest price'],['total','Profit if you buy them all']];
  const sk=S.sortV&&S.sortV[view]||{k:buy?'day':'total',d:-1},all=buy?vendorBuys().filter(r=>r.unit>0||q):vendorSells(),waiting=buy?0:all.slice(0,60).filter(r=>!r.ok).length;
  const rows=all.filter(r=>(buy||r.ok)&&(!q||r.name.toLowerCase().includes(q))).sort((a,b)=>sk.k==='name'?sk.d*a.name.localeCompare(b.name):sk.d*((a[sk.k]??-1e15)-(b[sk.k]??-1e15)));
- T_.querySelector('thead').innerHTML=`<tr>${cols.map(([k,l,t])=>`<th data-k="${k}"${t?` title="${esc(t)}"`:''} class="${k===sk.k?'sorted'+(sk.d>0?' asc':''):''}">${l}</th>`).join('')}</tr>`;
+ T_.querySelector('thead').innerHTML=`<tr>${cols.map(([k,l,t])=>`<th data-k="${k}"${t?` title="${esc(t)}"`:''}>${l}</th>`).join('')}</tr>`;
  const n=v=>v==null?'–':v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString('en-GB'),cell=(k,r)=>k==='name'?`<div class="nm">${icon(r.id)}<div>${link(r.id,r.name)} ${cartBtn(`item:${r.id}:${Math.max(1,Math.round(buy?r.mine:r.near))}:${buy?'vendor':'ah'}`,`Add ${Math.max(1,Math.round(buy?r.mine:r.near))} to your shopping list`)}</div></div>`:k==='roi'?`<span class="${r.roi>=.2?'g':r.roi>0?'w':'b'}">${Math.round(r.roi*100)}%</span>`:['avg','near','qty'].includes(k)?n(r[k]):k==='day'||k==='total'||k==='unit'?`<b>${coin(r[k])}</b>`:coin(r[k]);
- T_.querySelector('tbody').innerHTML=rows.map(r=>`<tr>${cols.map(([k])=>`<td${k===sk.k?' class="sc"':''}>${cell(k,r)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="more">${waiting?'Checking vendor prices on Wowhead…':'Nothing makes a profit right now.'}</td></tr>`;
- $('hintV').textContent=waiting?`Checking ${waiting} more vendor prices on Wowhead…`:`${rows.length} item${rows.length===1?'':'s'}`;
+ T_.querySelector('tbody').innerHTML=rows.map(r=>`<tr>${cols.map(([k])=>`<td>${cell(k,r)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="more">${waiting&&vsMax?'Checking vendor prices on Wowhead…':'Nothing makes a profit right now.'}</td></tr>`;
+ sortMark(T_,sk.k,sk.d);
+ $('hintV').textContent=waiting?(vsMax?`Checking ${waiting} more vendor price${waiting===1?'':'s'} on Wowhead…`:`${rows.length} item${rows.length===1?'':'s'} · ${waiting} more couldn't be checked on Wowhead; tried again at the next refresh`):`${rows.length} item${rows.length===1?'':'s'}`;
  $('vnote').textContent=buy?'Buy from a vendor, list on your AH. Vendor prices never move, so these are repeatable; a few vendors only carry a handful at a time. Profits are after your vendor discount and the AH cut.':'Listed on your AH for less than a vendor pays you, so there\'s no selling risk: buy it and take it to any vendor. Every vendor price shown has been confirmed on Wowhead. Listings go quickly, so check the price in game before you buy.';
 }
 {$('vview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vview=b.dataset.v;save();renderVend();if(S.vview==='sell')checkVendorSells(60)});

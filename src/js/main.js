@@ -6,15 +6,15 @@ function showTab(){document.querySelectorAll('nav.tabs button').forEach(b=>b.set
  $('rchips').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;S.frisk2=b.dataset.r;save();renderFlips()});
  $('flipT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const s=S.sortF2||{k:'run',d:-1};S.sortF2={k,d:s.k===k?-s.d:(k==='name'||k==='cat'||k==='buy'||k==='risk'?1:-1)};save();renderFlips()});}
 $('matT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;S.sortM={k,d:S.sortM.k===k?-S.sortM.d:1};save();renderMats()});
-$('shopPick').addEventListener('change',e=>{const k=e.target.dataset.plan;if(!k)return;S.plan[k]=Math.max(0,+e.target.value||0);save();renderShop()});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(window.__shopText||'');$('copied').textContent='Copied.'}catch(e){$('copied').textContent='Copy blocked by the browser.'}});
 $('profTabs').outerHTML=Object.entries(PROFS).map(([k,v])=>`<button role="tab" data-t="${k}"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/${v.ico}.jpg" alt="" onerror="this.remove()">${v.label}</button>`).join('');
 $('profSecs').outerHTML=Object.keys(PROFS).map(k=>`<section class="tab" id="t-${k}"></section>`).join('');
 for(const p in PROFS)buildTab(p);
+document.querySelectorAll('th[data-k]').forEach(th=>{th.tabIndex=0});
 // Every tab has its own link (#flips), so it can be bookmarked and the back button works
 const isTab=t=>!!t&&!!document.getElementById('t-'+t);
 function goTab(t,q){if(!isTab(t))return;S.tab=t;
- if(q!=null){const el=$(PROFS[t]?'q-'+t:{flips:'fq',vend:'vq',farm:'farmQ',fish:'fishQ'}[t]);if(el){el.value=q;el.dispatchEvent(new Event('input'))}}
+ if(q!=null){const el=$(PROFS[t]?'q-'+t:{flips:'fq',vend:'vq',farm:'farmQ',fish:'fishQ',herb:'herbQ'}[t]);if(el){el.value=q;el.dispatchEvent(new Event('input'))}}
  save();showTab();if(location.hash.slice(1)!==t)history.pushState(null,'','#'+t);renderTab();if(q!=null)scrollTo(0,0);
  if((t==='flips'||t==='home')&&!flipTs&&meta.bwHouse)loadFlips();if(t==='vend'&&S.vview==='sell'&&meta.ts)checkVendorSells(60);if(t==='home'&&meta.ts)checkVendorSells(12)}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.t)));

@@ -26,6 +26,8 @@ const TOUR=[
   p:'Areas ranked by <b>Steady gold / hour</b>, which leaves out rare lucky drops. Tick <b>I skin</b> if you do, and type your own <b>Kills / hour</b> once you\'ve timed yourself, because the starting number is a guess. Click an area for its map and drops.'},
  {h:'Herbalism: what to pick',tab:'herb',at:()=>$('herbView'),
   p:'<b>Herbs</b> shows which ones sell and the best zone for each. <b>Farming routes</b> has a loop to run in each zone, drawn on its map. Put your Herbalism skill in the box to hide the ones you can\'t pick yet.'},
+ {h:'Mining: what to dig up',tab:'mine',at:()=>$('mineView'),
+  p:'Works like Herbalism. <b>Ores</b> shows what sells and where it is, and <b>Farming routes</b> has a loop for each zone. Put your Mining skill in the box to leave out veins you can\'t mine yet.'},
  {h:'Fishing: where to cast',tab:'fish',at:()=>$('fishView'),
   p:'<b>Fishing areas</b> ranks each zone\'s coast and inland water by gold an hour. <b>Mithril Bound Trunks</b> has routes along the coasts where they come up. <b>By catch</b> works the other way round: pick a fish and see where to get it.'},
  {h:'Levelling: the cheapest way to 300',tab:'level',at:()=>$('lvPick'),

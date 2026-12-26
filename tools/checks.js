@@ -293,6 +293,36 @@ check("herb routes: the map fits a phone", async open => {
   await d.page.click('[data-hr="616"]'); const b = await d.page.locator("#hrT .mapbox").boundingBox();
   assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b));
 });
+check("mining: ores, maps and where stones come from", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "mine" } });
+  assert.equal(await d.page.locator("#mineT tr[data-m]").count(), 18);
+  near(await d.desk("oreRows().find(r=>r.id===2770).day"), await d.desk("farmPrice(2770)*.95*soldDay(2770)*.2"), "Copper Ore a day");
+  assert.ok(await d.desk("OREX.every(x=>x[4].every(i=>ORES[i]))&&VEINS.every(v=>ORES[v[0]]&&v[2]>0&&Object.keys(v[4]).every(z=>MINEZ[z]))&&VEINS.every(v=>Object.values(v[4]).flat().every(p=>p.length===2&&p.every(n=>n>=0&&n<=100)))"));
+  await d.page.click('[data-m="10620"]'); assert.equal(await d.page.locator("#mineT svg.route").count(), 1); assert.match(await d.page.innerText("#mineT tr.det"), /Mount Hyjal[\s\S]*Also in/);
+  await d.page.click('[data-m="249391"]'); assert.match(await d.page.innerText("#mineT"), /no veins of its own[\s\S]*Copper Ore/);
+  await d.page.fill("#mineSkill", "245"); assert.equal(await d.desk("oreBest(10620,245).hs.length"), 1, "no Rich Thorium at 245"); assert.equal(await d.page.locator('[data-m="248815"]').count(), 0);
+  await d.desk("itemPanel(248815)"); assert.match(await d.page.innerText("#itemDlg"), /Mine it\s+Mount Hyjal Mining 300/);
+  await d.page.click('#itemDlg [data-go="mine"]'); assert.equal(await d.page.locator("#mineT tr[data-m]").count(), 2, "the ore, and Pitchblende, which comes with it"); assert.equal(await d.page.inputValue("#mineSkill"), "");
+  assert.deepEqual(d.errors, []);
+});
+check("mining routes: shared spots count once, rare veins don't add worth, and skill is followed", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "mine", mineTab: "routes" } });
+  // two veins on the same spot, one more of the first, and a rare one that must not count
+  const r = await d.desk("mineRoute([{id:2770,name:'a',zone:0,pts:[[10,10],[50,50]]},{id:2771,name:'b',zone:0,pts:[[10,10.1]]},{id:2775,name:'c',zone:0,rare:1,pts:[[10,10],[90,90]]}])");
+  assert.equal(r.total, 2); assert.deepEqual(r.mix.map(m => m.share), [.75, .25, 0]);
+  const rs = await d.desk("mineRoutes(300).map(r=>({k:r.key,n:r.n,t:r.total,s:r.mix.reduce((t,m)=>t+m.share,0),rare:r.mix.some(m=>m.v.rare&&m.share),w:r.worth,max:Math.max(...r.hs.map(v=>herbNet(v.id)))}))");
+  assert.equal(rs.length, 40); for (const r of rs) { near(r.s, 1, "shares"); assert.ok(!r.rare && r.n >= r.t * .5 && r.n <= r.t && r.w > 0 && r.w <= r.max + .01, JSON.stringify(r)); }
+  await d.page.click('[data-mr="616"]'); assert.match(await d.page.innerText("#mrT tr.det"), /Rich Thorium Vein[\s\S]*Heavy Thorium Vein/); assert.equal(await d.page.locator("#mrT svg.route polyline").count(), 2);
+  assert.equal(await d.desk("mineRoutes(300)[0].gph"), null, "no gold an hour until you've timed yourself");
+  await d.page.fill("#mineHr", "50"); assert.ok(await d.desk("mineRoutes(300).every(r=>r.gph>0&&r.gph<=r.worth*50+1)"));
+  await d.page.fill("#mineSkill", "20"); assert.ok(await d.desk("mineRoutes(20).every(r=>r.hs.length===1&&r.hs[0].id===2770)")); assert.equal(await d.page.locator('[data-mr="616"]').count(), 0);
+  assert.deepEqual(d.errors, []);
+});
+check("mining routes: the map fits a phone", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "mine", mineTab: "routes" }, size: [390, 844] });
+  await d.page.click('[data-mr="331"]'); const b = await d.page.locator("#mrT .mapbox").boundingBox();
+  assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b));
+});
 check("levelling: the cheapest recipes, buying one when it pays", async open => {
   // an Alchemy range typed in before there was a Levelling tab carries over
   const d = await open({ saved: { ...PLAIN, tab: "level", lvProf: "alchemy", lvFrom: "1", lvTo: "21" } });

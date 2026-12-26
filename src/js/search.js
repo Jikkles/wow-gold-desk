@@ -19,6 +19,7 @@ function itemPanel(id){
  ${sec('Used in',used.slice(0,8).map(([p,x])=>`${go(p,x.name,esc(x.name))} <span class="m">${PROFS[p].label}</span>`).concat(used.length>8?[`<span class="m">and ${used.length-8} more</span>`]:[]))}
  ${sec('Farm it',farms.map(({a,d})=>`${go('farm',a.title+' '+a.zone,esc(a.title))} <span class="m">${esc(a.zone)} · about ${d.ph<1?d.ph.toFixed(2):Math.round(d.ph)} an hour</span>`))}
  ${sec('Pick it',[herbWhere(id)].filter(Boolean).map(h=>`${go('herb',h.name,esc(h.text))} <span class="m">Herbalism ${h.skill}</span>`))}
+ ${sec('Mine it',[oreWhere(id)].filter(Boolean).map(h=>`${go('mine',h.name,esc(h.text))} <span class="m">Mining ${h.skill}</span>`))}
  ${sec('Fish it',fish&&fish.areas?fish.areas.slice(0,3).map(x=>`${go('fish',x.a.name,esc(x.a.name))} <span class="m">about ${x.ph<1?x.ph.toFixed(2):Math.round(x.ph)} an hour</span>`):[])}`;
  if(!$('itemDlg').open)$('itemDlg').showModal()}
 {const f=$('find'),box=$('findList');let sel=0,hits=[];
@@ -29,4 +30,4 @@ function itemPanel(id){
  f.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},150));
  box.addEventListener('mousedown',e=>{const li=e.target.closest('[data-id]');if(li){e.preventDefault();pick(+li.dataset.id)}});
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();f.focus()}});
- $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbTab='herbs';S.herbSkill='';$('herbSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}
+ $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbTab='herbs';S.herbSkill='';$('herbSkill').value=''}if(b.dataset.go==='mine'){S.mineTab='ores';S.mineSkill='';$('mineSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}

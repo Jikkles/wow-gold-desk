@@ -9,5 +9,5 @@ function renderMats(){
  $('hintM').innerHTML=idx>=0?`Sorted by <b>${esc(sortedBy)}</b> (${d<0?'highest':'lowest'} first)`:'';
 }
 function renderAll(){_mk={};$('discOut').textContent=discPct()+' off';barText();renderTab();if(S.tab!=='mats')renderMats();if(S.tab!=='shop')renderShop()}
-function renderTab(){const t=S.tab;if(PROFS[t])renderProf(t);else({home:renderHome,vend:renderVend,farm:renderFarm,fish:renderFish,herb:renderHerb,mine:renderMine,skin:renderSkin,level:renderLevel,mats:renderMats,shop:renderShop}[t]||(()=>{}))()}
+function renderTab(){const t=S.tab;if(PROFS[t])renderProf(t);else({home:renderHome,flips:renderFlips,vend:renderVend,farm:renderFarm,fish:renderFish,herb:renderHerb,mine:renderMine,skin:renderSkin,level:renderLevel,mats:renderMats,shop:renderShop}[t]||(()=>{}))()}
 

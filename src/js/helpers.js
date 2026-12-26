@@ -29,17 +29,23 @@ const houseName=()=>S.faction==='horde'?'Horde':'Alliance';
 function priceOf(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED){const d=ahOf(DEEPROCK);if(d!=null)return d}const v=vend(id),a=ahOf(id);if(v!=null)return a!=null&&a<v?a:v;return a}
 function avg7(id){const h=H[id];if(!h)return null;const k=S.basis==='minp'?0:S.basis==='med'?2:1;const prev=h.slice(-8,-1).filter(Boolean).map(x=>x[k]).filter(x=>x>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
 function sig(id){const p=ahOf(id),a=avg7(id);return p&&a?(p-a)/a:null}
-function salesOf(id){const t=T[id]||{},p=P[id]||{};if(S.sales==='tsm')return{v:p.spd??t.vol??null,est:false};if(S.sales==='house')return{v:t.vol??p.spd??null,est:false};const day=t.sure>0?t.sure:t.vol??null,est=!(t.sure>0);
- if(S.sales==='day')return{v:day??p.spd??null,est};
- // cautious: one busy day doesn't count for more than the longer-run average, and the other way round
- return{v:day!=null&&p.spd!=null?Math.min(day,p.spd):day??p.spd??null,est}}
+// Units sold a day at your own auction house: its average over the last 7 full days once loaded (see sales.js), else the last 24 hours.
+// all: everything tk.gg counts as sold. sure: only what it could confirm, which misses many real sales. TSM's figure averages every
+// house in the region and runs far lower, so it's only used if picked, or when tk.gg has nothing
+const lastDay=id=>{const t=T[id]||TA[id]||{};return{all:t.vol??null,sure:t.sure??null}};
+const soldIn=x=>S.sales==='sure'&&x.sure>0?x.sure:x.all;
+function salesOf(id){const tsm=(P[id]||FA[id]||{}).spd??null,day=lastDay(id),w=S.sales==='day'?null:WK[id];
+ if(S.sales==='tsm'&&tsm!=null)return{v:tsm,est:false,from:'region',sure:null};
+ const x=w||day,v=soldIn(x);if(v==null)return{v:tsm,est:tsm!=null,from:'region',sure:null};
+ return{v,est:v>0&&!(x.sure>0),from:w?'week':'day',sure:x.sure>0?x.sure:null}}
+const avgSold=id=>salesOf(id).v??0;
 // Selling what you farm: your AH only buys so many a day, so each hour gets your share of a day's sales spread over the hours you farm. Any more goes to a vendor.
 const hoursDay=()=>+S.gatherH>0?+S.gatherH:2;
-// Your share of an item's sales. The fuller the market, the fewer auctions sell: on real data the part that sells before expiring
-// falls about with the square root of the days of stock listed, starting from around 3 days
-const FULL_DAYS=3;
+// Your share of an item's sales. The fuller the market, the fewer auctions sell: on real data (1,598 items, 26 Dec 2026) the part that
+// sells before expiring was about 26% with a day of stock listed, 13% with 2.4 days, 9% with 3.7 and 4% with 7.7
+const FULL_DAYS=1,CROWD=.85;
 const stockDays=id=>{const q=(P[id]||FA[id]||{}).qty??(TA[id]||{}).listed,v=avgSold(id);return q>0&&v>0?q/v:null};
-const crowding=id=>{const d=stockDays(id);return d>FULL_DAYS?Math.sqrt(FULL_DAYS/d):1};
+const crowding=id=>{const d=stockDays(id);return d>FULL_DAYS?(FULL_DAYS/d)**CROWD:1};
 const shareOf=id=>Math.min(100,Math.max(1,+S.share||20))/100*(id==null?1:crowding(id));
 const soldDay=id=>avgSold(id);
 const vendorPays=id=>VS[id]??((TA[id]||{}).sell||0);

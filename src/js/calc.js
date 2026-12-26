@@ -22,15 +22,15 @@ function calc(prof,list=REC[prof]){
   // crafts a day your share of sales would take, then how many of those are worth buying the materials for
   const wants=sold=>Math.min(sold*shareOf(x.product),capDay*yld)/yld;
   const perDay=(price,sold)=>{if(price==null||miss||!(sold>0))return null;const p=(price*(1-cut)-dep)*yld-cost,n=bestCount(p,wants(sold),raw);return{n,inc:p*n-(p>0?dearer(n):0)}};
-  const low=(P[x.product]||{}).minp-1,t=T[x.product]||{},hot=S.sales==='sure'?(t.sure>0?t.sure:t.vol):null;
-  const day=perDay(sell,spd),inc=day?day.inc:null,makes=day?day.n:null,incLow=low>0&&low<sell?perDay(low,spd)?.inc??null:inc,incHi=hot>spd&&inc>0?perDay(sell,hot).inc:inc;
+  const low=(P[x.product]||{}).minp-1,hot=sl.from==='week'?soldIn(lastDay(x.product)):null,certain=sl.sure!=null?Math.min(sl.sure,spd):spd;
+  const day=perDay(sell,spd),inc=day?day.inc:null,makes=day?day.n:null,incLow=(low>0&&low<sell)||certain<spd?perDay(low>0?Math.min(low,sell):sell,certain)?.inc??null:inc,incHi=hot>spd&&inc>0?perDay(sell,hot).inc:inc;
   // the material whose listings near today's price run out first, if that's before your share of sales does
   const want=day?wants(spd):null;let supply=null;
   if(want)for(const m of raw){const b=buyable(m.id);if(b==null)continue;const n=Math.floor(b/m.q);if(n<Math.floor(want)&&(!supply||n<supply.crafts))supply={crafts:n,id:m.id,have:b,need:Math.ceil(m.q*want)}}
   const batch=stk?stk/yld:100,ex=dearer(batch);
   const bwOk=!(bwMiss||miss||!S.useBW||S.faction==='neutral');
   return{yld,nomc,dep,bwCost:bwOk?bwCost:null,bwSave:bwOk?cost-bwCost:null,rid:x.recipe,name:x.name,product:x.product,qty,skill:x.skill,parts,miss,cost:miss?null:cost,subSave:miss||noBuy?0:buyCost-cost,nMade:parts.filter(p=>p.made).length,matSig:noBuy||!costAvg?null:(buyCost-costAvg)/costAvg,
-   sell,sellSig:a&&mkt?(mkt-a)/a:null,spd,est:sl.est,p0,p1,margin,stk,stkUnk:STK_UNK.has(x.product),c100:miss||cd?null:cost*batch+ex,p100:p1==null||cd?null:p1*batch-ex,days:cd?null:(mine?made/mine:null),inc,incLow,incHi,supply,raw,want,makes,solid:spd>=2&&lst>=3,mine:lim&&mine?Math.min(mine,capDay*yld):mine,cd,cdh,salt,xm:prof==='alchemy'&&/^Transmute:/.test(x.name),out:!!outWhy,outWhy,
+   sell,sellSig:a&&mkt?(mkt-a)/a:null,spd,est:sl.est,sl,p0,p1,margin,stk,stkUnk:STK_UNK.has(x.product),c100:miss||cd?null:cost*batch+ex,p100:p1==null||cd?null:p1*batch-ex,days:cd?null:(mine?made/mine:null),inc,incLow,incHi,supply,raw,want,makes,solid:spd>=2&&lst>=3,mine:lim&&mine?Math.min(mine,capDay*yld):mine,cd,cdh,salt,xm:prof==='alchemy'&&/^Transmute:/.test(x.name),out:!!outWhy,outWhy,
    verdict:outWhy?'out':p1==null?'none':p1<0?'skip':margin<.2?'thin':'cook',trainer:fromTrainer(prof,x),pattern:!!(x.taught_by||[]).length,patAH,
    star:starred(prof,x.recipe),cross:crossed(prof,x.recipe),learnt:learnt(prof,x.recipe),known:!crossed(prof,x.recipe)&&(fromTrainer(prof,x)||learnt(prof,x.recipe)),oven:OVEN.has(x.recipe)}
  })}

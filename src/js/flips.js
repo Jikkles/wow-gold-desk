@@ -4,7 +4,7 @@ async function loadFlips(){if(!meta.bwHouse||S.faction==='neutral'){$('flipT').q
  try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.bwHouse}`);const fi=m.f,g=n=>fi.indexOf(n);TB={};for(const x of m.items)TB[x.id]={name:x.name,q:x.q,icon:x.icon,cls:x.cls,sub:x.sub,nc:x.nc,ask:x.o[g('ask')],near:x.o[g('depth5')],listed:x.o[g('listed')],median:x.o[g('median')]};flipTs=Date.now()}
  catch(e){$('hintF').textContent='Couldn\'t load Blackwater listings: '+e.message;return}
  const cats=[...new Set(Object.values(TB).map(x=>x.cls).filter(Boolean))].sort();const fc=$('fcat');const cur=S.fcat||'';fc.innerHTML='<option value="">All</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');fc.value=cur;
- renderFlips();if(S.tab==='home')renderHome();if(visitOk)markFlips()}
+ renderFlips();if(S.tab==='home')renderHome();if(S.tab==='flips')loadSales();if(visitOk)markFlips()}
 let _reag=null,_reagN=-1;function reagSet(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_reag&&_reagN===n)return _reag;_reag=new Set();for(const p in REC)for(const x of REC[p])for(const [r] of x.reagents)_reag.add(r);_reagN=n;return _reag}
 let _teach=null,_teachN=-1;function teachMap(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_teach&&_teachN===n)return _teach;_teach={};for(const p in REC)for(const x of REC[p])for(const t of (x.taught_by||[]))_teach[t]={prof:p,name:x.name,rid:x.recipe};_teachN=n;return _teach}
 function isRecipe(r){return r.cat==='Recipe'||!!teachMap()[r.id]||/^(Pattern|Plans|Schematic|Formula|Recipe|Manual|Blueprint):/.test(r.name)}
@@ -17,11 +17,10 @@ function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fday
   const raw=S.fsell==='mkt'?a.mkt:(a.minp?sellAt(id,a):null);if(!raw||raw<=0)continue;
   const capped=a7&&raw>a7*1.25;const sell=capped?Math.round(a7*1.25):raw;
   const unit=sell*(1-cut)-depLoss(+id)-b.ask,roi=unit/b.ask;
-  const tk=ta.sure>0?ta.sure:(b.nc?ta.vol:ta.sure)??null,tsm=a.spd??null;
-  const avg=tsm!=null&&tk!=null?Math.min(tsm,tk):(tsm??tk??0);
+  const avg=avgSold(+id),week=WK[id]&&WK[id].all,day=lastDay(id).all;
   const near=b.near||b.listed||1;const mineDay=avg*shareOf(id);const sugg=Math.max(0,Math.floor(Math.min(near,mineDay*days)));
   const outl=roi>3?'Return over 300%: check both prices':(a.qty!=null&&a.qty<3)?`Fewer than 3 on ${houseName()}: price unreliable`:(a7&&raw>a7*1.5)?`Price spike: ${houseName()} is ${Math.round((raw-a7)/a7*100)}% above its 7-day average and likely to drop`:null;
-  const why=[];if(roi<.15)why.push('thin margin (under 15%)');if(a7&&Math.abs(raw-a7)/a7>.25)why.push(`${houseName()} price is ${Math.round((raw-a7)/a7*100)}% vs its 7-day average${capped?' (profit worked out at 7-day avg +25%)':''}`);if(avg<10)why.push('under 10 sold a day on '+houseName());if(near<5)why.push('only '+near+' near the Blackwater price');if(b.nc)why.push('gear: sales are estimates');if(tsm&&tk&&(tk/tsm>3||tsm/tk>3))why.push('sales this week look unusual');if(mineDay<1)why.push('you\'d sell under 1 a day');
+  const why=[];if(roi<.15)why.push('thin margin (under 15%)');if(a7&&Math.abs(raw-a7)/a7>.25)why.push(`${houseName()} price is ${Math.round((raw-a7)/a7*100)}% vs its 7-day average${capped?' (profit worked out at 7-day avg +25%)':''}`);if(avg<10)why.push('under 10 sold a day on '+houseName());if(near<5)why.push('only '+near+' near the Blackwater price');if(b.nc)why.push('gear: sales are estimates');if(week>0&&day!=null&&(day/week>3||day/week<1/3))why.push('sales in the last 24 hours are far from the 7-day average');if(mineDay<1)why.push('you\'d sell under 1 a day');
   const risk=why.length===0?0:why.length===1?1:2;
   out.push({raw,capped,id:+id,name:(a.n&&!/^Item \d+$/.test(a.n)?a.n:null)||(b.name&&!/^Item \d+$/.test(b.name)?b.name:null)||nameOf(+id),cat:b.cls||'',buy:b.ask,near,sell,a7,unit,roi,avg,mineDay,sugg,p20:unit*20,psug:unit*sugg,risk,why,flag:outl})}
  return out}

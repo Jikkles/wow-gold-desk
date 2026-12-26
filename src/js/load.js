@@ -21,7 +21,7 @@ function load(){if(loading){loadAgain=true;return loading}
 let houseWas=null;
 async function loadOnce(){visitOk=false;
  const hk=[S.region,S.ruleset,S.faction].join();// another auction house: nothing from the last one may be left to fill gaps if a feed is down
- if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};HDAYS=[];SINCE=null;T={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
+ if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};HDAYS=[];SINCE=null;T={};WK={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
  const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';const warn=[],src=[];
  try{await loadStatic()}catch(e){warn.push('Recipes: '+e.message)}
  const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of [...REC[p],...(RECX[p]||[])]){if(x.product)want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
@@ -39,8 +39,10 @@ async function loadOnce(){visitOk=false;
    const h=await kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const got=await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`),all=got.items||{},items={};for(const id in all)items[id]=all[id].slice(-30);return{items,days:(got.days||[]).slice(-30)}},new Date(Date.now()).toISOString().slice(0,10)+' 30 days');HALL=h.items||{};HDAYS=(h.days||[]).map(t=>t*1000);H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
  }catch(e){warn.push('Umbral Market: '+e.message);P={}}
  try{const house=meta.house||({eu:{pvp:{alliance:110,horde:113,neutral:116}}}[S.region]?.[S.ruleset]?.[S.faction]);
-  if(house){const m=await getJSON(`${TK}/api/m/${S.region}-2-${house}`);const fi=m.f,g=n=>fi.indexOf(n);TA={};for(const x of m.items)TA[x.id]={name:x.name,q:x.q,listed:x.o[g('listed')],exp:x.o[g('expired24')]||0,sell:x.sell||0,near:x.o[g('depth5')],ask:x.o[g('ask')],next:g('ask2')>=0?x.o[g('ask2')]:null,median:x.o[g('median')],vol:x.o[g('vol24')],sure:g('sure24')>=0?x.o[g('sure24')]:null};
-   T={};for(const x of m.items)if(want.has(x.id))T[x.id]={ask:x.o[g('ask')],median:x.o[g('median')],vol:x.o[g('vol24')],sure:g('sure24')>=0?x.o[g('sure24')]:null};
+  if(house){const m=await getJSON(`${TK}/api/m/${S.region}-2-${house}`);const fi=m.f,g=n=>fi.indexOf(n);
+   // a house tk.gg has watched for under 24 hours: scaled up to a day
+   const aDay=(o,k)=>{const v=g(k)>=0?o[g(k)]:null,h=o[g('flowHours')];return v!=null&&h>0&&h<24?v*24/h:v};TA={};for(const x of m.items)TA[x.id]={name:x.name,q:x.q,listed:x.o[g('listed')],exp:x.o[g('expired24')]||0,sell:x.sell||0,near:x.o[g('depth5')],ask:x.o[g('ask')],next:g('ask2')>=0?x.o[g('ask2')]:null,median:x.o[g('median')],vol:aDay(x.o,'vol24'),sure:aDay(x.o,'sure24')};
+   T={};for(const x of m.items)if(want.has(x.id))T[x.id]={ask:x.o[g('ask')],median:x.o[g('median')],vol:aDay(x.o,'vol24'),sure:aDay(x.o,'sure24')};
    meta.tkTs=m.t;meta.umTs=meta.ts;
    if(!Object.keys(P).length){for(const id in T)P[id]={minp:T[id].ask,mkt:T[id].ask,med:T[id].median,qty:TA[id].listed??null,spd:null};
     FA={};for(const id in TA){const x=TA[id];FA[id]={n:x.name,q:QS[String(x.q).toUpperCase()]??1,minp:x.ask,mkt:x.ask,med:x.median,qty:x.listed??null,spd:null}}meta.ts=m.t;meta.fresh='tk.gg'}
@@ -69,7 +71,7 @@ async function loadOnce(){visitOk=false;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- renderAll();
+ await keptSales();renderAll();loadSales();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);

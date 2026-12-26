@@ -10,7 +10,7 @@ function retryLive(){liveText('off');wsTry++;setTimeout(connectLive,Math.min(600
 setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},50000);
 
 // ---------- controls ----------
-['region','ruleset','faction','basis','sales'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.value;save();(k==='basis'||k==='sales')?renderAll():load()})});
+['region','ruleset','faction','basis','sales'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.value;save();if(k==='basis'||k==='sales'){renderAll();if(k==='sales')loadSales()}else load()})});
 ['mc','cut','share','cap'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderAll()})});
 ['hon','ownSalt','useBW','sub'].forEach(k=>{$(k).checked=!!S[k];$(k).addEventListener('change',e=>{S[k]=e.target.checked;save();k==='useBW'&&S.useBW&&!Object.keys(PB).length?load():renderAll()})});
 ['bart','listH'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=k==='bart'?+e.target.value:e.target.value;save();renderAll()})});

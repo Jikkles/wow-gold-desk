@@ -5,8 +5,6 @@ let VS={};try{VS=JSON.parse(localStorage.getItem('jikkyvendorsell')||'{}')}catch
 function sellPriceIn(tip){const i=tip.indexOf('Sell Price');if(i<0)return 0;const s=tip.slice(i).split('</div>')[0];
  return [['gold',10000],['silver',100],['copper',1]].reduce((t,[k,m])=>{const x=new RegExp('money'+k+'"?[^>]*>([\\d,]+)').exec(s);return t+(x?+x[1].replace(/,/g,'')*m:0)},0)}
 const askOf=id=>(FA[id]&&FA[id].minp)||(TA[id]||{}).ask||null;
-// steady daily sales: the lower of TSM's average and tk.gg's last 24 hours
-function avgSold(id){const t=TA[id]||{},a=(FA[id]||{}).spd??null,b=(t.sure>0?t.sure:t.vol)??null;return a!=null&&b!=null?Math.min(a,b):a??b??0}
 function vendorBuys(){const cut=Math.max(0,+S.cut||0)/100;
  return [...new Set([...Object.keys(TKV),...Object.keys(VOVR)].map(Number))].map(id=>{const buy=vend(id),ask=askOf(id);if(buy==null||!ask)return null;
   const a7=avg7All(id),sell=Math.min(sellAt(id,FA[id]),a7?a7*1.25:Infinity),unit=sell*(1-cut)-depLoss(id)-buy,avg=avgSold(id),mine=avg*shareOf(id);

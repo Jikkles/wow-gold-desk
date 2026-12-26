@@ -9,7 +9,7 @@ const TOUR=[
  {h:'Say how much you can sell',bar:1,at:()=>labelOf('share'),
   p:'<b>Your share</b> is how much of an item\'s daily sales you expect to win. At 20%, if 100 sell a day, the desk plans on you selling 20. It drives every "a day" figure, so lower it if your auctions often expire. Set <b>List for</b> to the auction length you use, so lost deposits come off your profit.'},
  {h:'Leave the rest alone for now',bar:1,at:()=>labelOf('basis'),
-  p:'<b>Buying price</b> and <b>Sales data</b> start on the cautious choices. <b>Craft materials when cheaper</b> costs a material at what it takes to make when that beats buying it. <b>Show Blackwater prices</b> adds the neutral auction house for comparison. Your settings are saved in this browser.'},
+  p:'<b>Sales data</b> is how many units your auction house sells a day, averaged over 7 days. <b>Craft materials when cheaper</b> costs a material at what it takes to make when that beats buying it. <b>Show Blackwater prices</b> adds the neutral auction house for comparison. Your settings are saved in this browser.'},
  {h:'Check how fresh the prices are',at:()=>$('status'),
   p:'The line at the top shows when your auction house was last scanned. Prices update by themselves when a new scan arrives, or press <b>Refresh prices</b>. No site is truly live, so check the price in game before you spend a lot.'},
  {part:'Use the tabs',h:'Dashboard: start here',tab:'home',at:()=>$('homeP'),

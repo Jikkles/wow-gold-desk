@@ -3,7 +3,7 @@
 const assert = require("assert/strict");
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.01 * Math.max(1, Math.abs(b)), `${what}: expected ${b}, got ${a}`);
 /* set up already, no discounts or listing fees, so sums stay simple */
-const PLAIN = { setup: 1, have: ["cooking", "leatherworking"], hon: false, bart: 0, mc: 0, cut: 5, share: 20, listH: 0, sub: false, sales: "sure" };
+const PLAIN = { setup: 1, have: ["cooking", "leatherworking"], hon: false, bart: 0, mc: 0, cut: 5, share: 20, listH: 0, sub: false, sales: "avg", v8: 1 };
 const checks = [];
 const check = (name, run) => checks.push({ name, run });
 
@@ -194,18 +194,43 @@ check("tour: Show me starts at that step, End tour leaves you there", async open
   assert.ok(await d.page.isVisible("#howSums")); assert.equal(await d.page.isVisible("#howStart"), false);
 });
 
-check("profit a day: cautious sales, a range, and material supply", async open => {
+check("profit a day: a week's sales, a range, and material supply", async open => {
   const d = await open({ saved: PLAIN });
-  // Bat Hachee: 900 x .95 - (2 x 100 + 40) = 615 each; 1000 a day on average, 4000 yesterday; lowest listing 500
-  const r = await d.desk("T[900001].sure=4000,P[900001].spd=1000,P[900001].minp=500,TA[12223].near=40,(r=>({inc:r.inc,lo:r.incLow,hi:r.incHi,s:r.supply}))(calc('cooking').find(r=>r.rid===9001))");
+  // Bat Hachee: 900 x .95 - (2 x 100 + 40) = 615 each; 1000 a day over the week, 4000 yesterday; lowest listing 500
+  const r = await d.desk("WK[900001]={all:1000,sure:1000},T[900001].vol=T[900001].sure=4000,P[900001].minp=500,TA[12223].near=40,(r=>({inc:r.inc,lo:r.incLow,hi:r.incHi,s:r.supply}))(calc('cooking').find(r=>r.rid===9001))");
   // sold at 899: the 40 at 500 would go within hours, and the next is 900. 135 meat are near 100 each; past them it climbs 10 over the
   // next 315, so 400 cost 265 x 265 / 2 x 10 / 315 more. Yesterday's sales would take 500 crafts, but only 450 crafts' meat is listed
   const more = n => (n - 135) ** 2 / 2 * 10 / 315, tight = (a, b, w) => assert.ok(Math.abs(a - b) < 1, `${w}: expected ${b}, got ${a}`);
   tight(r.inc, 200 * (899 * .95 - 240) - more(400), "a day"); tight(r.lo, 200 * (499 * .95 - 240) - more(400), "low"); tight(r.hi, 450 * (899 * .95 - 240) - more(900), "high");
   assert.deepEqual(r.s, { crafts: 67, id: 12223, have: 135, need: 400 }, "15% of 900 listed at this price");
-  assert.equal(await d.desk("T[900001].sure=300,salesOf(900001).v"), 300); assert.equal(await d.desk("S.sales='day',T[900001].sure=4000,salesOf(900001).v"), 4000);
-  await d.desk("S.sales='sure';renderProf('cooking')"); assert.equal(await d.page.getAttribute("#tbl-cooking thead th:nth-child(3)", "data-k"), "inc");
+  // with only 600 of the 1000 confirmed, the low end sells 600: 60 crafts
+  tight(await d.desk("WK[900001].sure=600,calc('cooking').find(r=>r.rid===9001).incLow"), 120 * (499 * .95 - 240) - more(240), "low, confirmed only");
+  await d.desk("renderProf('cooking')"); assert.equal(await d.page.getAttribute("#tbl-cooking thead th:nth-child(3)", "data-k"), "inc");
   assert.match(await d.page.innerText('#tbl-cooking'), /mats for ~67/);
+});
+check("sales: your own house's 7-day average, in units", async open => {
+  const d = await open({ saved: PLAIN });
+  // today and anything over 7 days ago don't count; a day with no row sold nothing; 12 watched hours count as half a day
+  const week = rows => d.desk(`(t=>weekSales({f:["d","vol","hours","sure"],rows:${JSON.stringify(rows)}.map(([n,...r])=>[t-n*864e5,...r])}))(utcDay(Date.now()))`);
+  let w = await week([[9, 99999, 24, 0], [7, 700, 24, 350], [6, 700, 24, 0], [5, 700, 24, 0], [4, 700, 24, 0], [3, 700, 24, 0], [1, 700, 24, 350], [0, 99999, 12, 0]]);
+  near(w.all, 600, "sold"); near(w.sure, 100, "confirmed");
+  w = await week([[2, 100, 12, 0], [1, 200, 24, 0]]); near(w.all, 200, "part of a day");
+  assert.equal(await week([[0, 500, 12, 0]]), null, "only today");
+  // TSM's regional figure, 10 here, never drags the house's own down
+  const v = s => d.desk(`S.sales='${s}',P[900001].spd=FA[900001].spd=10,T[900001].vol=3000,T[900001].sure=1000,salesOf(900001).v`);
+  assert.equal(await v("avg"), 3000, "last 24 hours until the average loads");
+  await d.desk("WK[900001]={all:2000,sure:800}");
+  assert.equal(await v("avg"), 2000); assert.equal(await v("sure"), 800); assert.equal(await v("day"), 3000); assert.equal(await v("tsm"), 10);
+  await v("avg"); assert.equal(await d.desk("avgSold(900001)"), 2000, "every tab uses the same figure");
+  await d.desk("goTab('cooking')"); assert.match(await d.page.innerText('#tbl-cooking tr[data-rid="9001"]'), /2,000\s+800 confirmed/);
+  // loading: one request an item, kept for the day
+  await d.desk("(async()=>{WK={};window.asked=[];getJSON=async u=>{asked.push(u);const t=utcDay(Date.now());return{daily:{f:['d','vol','hours','sure'],rows:[[t-864e5,480,24,240]]}}};while(salesBusy)await new Promise(r=>setTimeout(r,20));await loadSales()})()");
+  assert.equal(await d.desk("salesOf(900001).v+'|'+salesOf(900001).from"), "480|week");
+  assert.equal(await d.desk("(async()=>{const n=asked.length;await loadSales();WK={};await keptSales();await loadSales();return n>0&&n===new Set(asked).size&&asked.length===n&&WK[900001].all===480})()"), true, "asked once");
+});
+check("sales: a desk from before keeps its own choice, moved to the new names", async open => {
+  const was = async s => { const d = await open({ saved: { ...PLAIN, sales: s, v8: undefined } }); return d.desk("S.sales+'|'+$('sales').value"); };
+  assert.equal(await was("sure"), "avg|avg"); assert.equal(await was("house"), "day|day"); assert.equal(await was("tsm"), "tsm|tsm");
 });
 check("sell price: 1c under the lowest, ignoring strays", async open => {
   const d = await open({ saved: PLAIN }), at = x => d.desk(`sellAt(900001,${JSON.stringify(x)})`);   // 1000 sold a day, so up to 100 is a stray
@@ -217,10 +242,10 @@ check("sell price: 1c under the lowest, ignoring strays", async open => {
   await d.desk("S.basis='med',P[900001].med=5000,renderAll()"); assert.equal(await d.desk("calc('cooking').find(r=>r.rid===9001).sell"), 899, "the buying price setting doesn't change it");
   const r = await d.desk("[flipRows()[0].id,vendorBuys()[0].id].map(id=>[sellAt(id),FA[id].minp-1])"); for (const [a, b] of r) assert.equal(a, b);
 });
-check("crowded markets: your share shrinks past 3 days of stock", async open => {
+check("crowded markets: your share shrinks past a day of stock", async open => {
   const d = await open({ saved: PLAIN }), share = q => d.desk(`P[900001].qty=${q},shareOf(900001)`);   // 1000 sold a day
-  near(await share(3000), .2, "3 days"); near(await share(12000), .1, "12 days"); near(await share(300000), .02, "300 days"); near(await d.desk("shareOf()"), .2, "no item");
-  await share(12000); near(await d.desk("calc('cooking').find(r=>r.rid===9001).mine"), 100, "what you'd sell a day");
+  near(await share(1000), .2, "1 day"); near(await share(2000), .2 * 2 ** -.85, "2 days"); near(await share(12000), .2 * 12 ** -.85, "12 days"); near(await d.desk("shareOf()"), .2, "no item");
+  await share(12000); near(await d.desk("calc('cooking').find(r=>r.rid===9001).mine"), 1000 * .2 * 12 ** -.85, "what you'd sell a day");
   await d.desk("goTab('cooking')"); assert.match(await d.page.innerText('#tbl-cooking tr[data-rid="9001"]'), /12 days listed/);
   await d.desk("P[900001].spd=0,T[900001].sure=0,T[900001].vol=0,TA[900001].vol=0,TA[900001].sure=0,FA[900001].spd=0"); assert.equal(await d.desk("shareOf(900001)"), .2, "nothing sold is not a crowd");
 });
@@ -318,7 +343,7 @@ check("a big margin is only an outlier in a quiet market, and thin evidence isn'
   assert.equal(await d.desk("P[900001].qty=5," + out), true, "5 listed");
   const learn = () => d.page.locator(".hp").nth(2).innerText();
   await d.desk("renderHome()"); assert.match(await learn(), /Thick Test Armor/);
-  await d.desk("P[900010].spd=1,renderHome()"); assert.ok(!/Thick Test Armor/.test(await learn()), "1 sold a day");
+  await d.desk("T[900010].vol=T[900010].sure=1,renderHome()"); assert.ok(!/Thick Test Armor/.test(await learn()), "1 sold a day");
 });
 check("a feed being down never shows the last auction house's prices or sales", async open => {
   let d = await open({ saved: PLAIN }); await d.page.route(/umbralmarket/, r => r.abort()); d.calls.length = 0;
@@ -409,7 +434,7 @@ check("herb routes: the map fits a phone", async open => {
 check("mining: ores, maps and where stones come from", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "mine" } });
   assert.equal(await d.page.locator("#mineT tr[data-m]").count(), 18);
-  near(await d.desk("oreRows().find(r=>r.id===2770).day"), await d.desk("farmPrice(2770)*.95*soldDay(2770)*.2"), "Copper Ore a day");
+  near(await d.desk("oreRows().find(r=>r.id===2770).day"), await d.desk("farmPrice(2770)*.95*soldDay(2770)*shareOf(2770)"), "Copper Ore a day");
   assert.ok(await d.desk("OREX.every(x=>x[4].every(i=>ORES[i]))&&VEINS.every(v=>ORES[v[0]]&&v[2]>0&&Object.keys(v[4]).every(z=>MINEZ[z]))&&VEINS.every(v=>Object.values(v[4]).flat().every(p=>p.length===2&&p.every(n=>n>=0&&n<=100)))"));
   await d.page.click('[data-m="10620"]'); assert.equal(await d.page.locator("#mineT svg.route").count(), 1); assert.match(await d.page.innerText("#mineT tr.det"), /Mount Hyjal[\s\S]*Also in/);
   await d.page.click('[data-m="249391"]'); assert.match(await d.page.innerText("#mineT"), /no veins of its own[\s\S]*Copper Ore/);

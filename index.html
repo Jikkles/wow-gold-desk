@@ -505,7 +505,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <p class="err2 w" id="tsmErr" role="alert"></p>
   <h4>Where it is</h4>
   <p class="m">In your World of Warcraft folder: <span class="path">_forever_ › WTF › Account › <i>your account</i> › SavedVariables › TradeSkillMaster.lua</span></p>
-  <p class="m">Chrome and Edge can pick up new saves by themselves, unless WoW is in Program Files, which they won't open. Then, and in other browsers, use <b>Load it once</b> and pick the file again when you want it updated.</p>
+  <p class="m">Chrome and Edge look for a new save every 10 minutes, and when you open or come back to the desk, unless WoW is in Program Files, which they won't open. Then, and in other browsers, use <b>Load it once</b> and pick the file again when you want it updated.</p>
   <p class="m">TSM saves when you log out or type <b>/reload</b>. It only knows a profession's recipes once you've opened that profession's window with TSM on.</p>
 </dialog>
 <dialog id="setupDlg" aria-labelledby="su-h"><form method="dialog" id="su-form">
@@ -1052,6 +1052,8 @@ $('tsmRead').addEventListener('click',()=>tsmCheck(true));$('tsmAgain').addEvent
 for(const k of ['recipes','stock','share'])$('tsm-'+k).addEventListener('change',e=>{S.tsm={...S.tsm,[k]:e.target.checked};save();renderAll();tsmText();if(k==='share')loadTsmShare()});
 // back from the game after a /reload: pick up what it saved
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tsmCheck()});
+// and every 10 minutes, for a desk left open on a second screen
+setInterval(()=>tsmCheck(),10*60000);
 // ---------- price charts: market value by day, from the same history the 7-day averages use ----------
 let HDAYS=[];// midnight (UTC) of each kept day; an item's days line up with the end of it
 const utcDay=t=>Math.floor(t/864e5)*864e5;

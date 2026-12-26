@@ -714,6 +714,12 @@ check("TSM: a connected file is read again when TSM saves, or offers a button if
   await d.desk("tsmFile=fakeFile;tsmCheck()"); assert.equal(await d.page.locator("#tsmAgain").isVisible(), true); assert.equal(await d.desk("tsmMade(12223)"), 600);
   await d.page.click("#tsmAgain"); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); assert.equal(await d.page.locator("#tsmAgain").isVisible(), false); assert.deepEqual(d.errors, []);
 });
+check("TSM: looks for a newer save every 10 minutes", async open => {
+  const d = await open({ saved: PLAIN }); await d.page.clock.install(); await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  await d.page.evaluate(([a]) => { window.looks = 0; window.fakeFile = { queryPermission: async () => { looks++; return "granted"; }, getFile: async () => new File([a], "TradeSkillMaster.lua", { lastModified: 1798240805000 }) }; }, [tsmLua({ stock: { 12223: 7 } })]);
+  await d.desk("tsmFile=fakeFile;0"); await d.page.clock.runFor(9 * 60000); assert.equal(await d.page.evaluate(() => looks), 0);
+  await d.page.clock.runFor(61000); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); assert.equal(await d.page.evaluate(() => looks), 1); assert.deepEqual(d.errors, []);
+});
 check("TSM: its window fits a phone", async open => {
   const d = await open({ saved: { ...PLAIN, barOpen: true }, size: [390, 844] }); await tsmLoad(d, tsmLua()); await d.page.click("#tsmBtn");
   const b = await d.page.locator("#tsmDlg").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b)); assert.ok(await d.page.evaluate(() => { const x = document.getElementById("tsmDlg"); return x.scrollWidth <= x.clientWidth; }));

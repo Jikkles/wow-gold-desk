@@ -104,3 +104,5 @@ $('tsmRead').addEventListener('click',()=>tsmCheck(true));$('tsmAgain').addEvent
 for(const k of ['recipes','stock','share'])$('tsm-'+k).addEventListener('change',e=>{S.tsm={...S.tsm,[k]:e.target.checked};save();renderAll();tsmText();if(k==='share')loadTsmShare()});
 // back from the game after a /reload: pick up what it saved
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tsmCheck()});
+// and every 10 minutes, for a desk left open on a second screen
+setInterval(()=>tsmCheck(),10*60000);

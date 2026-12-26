@@ -98,6 +98,20 @@ function renderWorth(h,card){const show=!!tsmHere('stock')&&!!meta.ts;$('statWor
  $('worthCards').innerHTML=card('Altogether',gold0(all),ch?`${step(ch.all)} since ${statDay(was)}`:'from tomorrow, this says how it\'s changed')+card('Gold',gold0(h.money),ch?step(ch.gold):'&nbsp;')+card('In bags, bank and mail',gold0(w.stock),ch?`goods ${step(ch.goods)}, with what's on auction`:'after the auction house cut')+card('On auction',gold0(w.listed),'after the auction house cut');
  $('worthTop').innerHTML=w.top.length?'Most of the goods: '+w.top.slice(0,5).map(x=>`<button class="lk" data-item="${x.id}">${esc(statName(x.id))}</button> ${gold0(x.v)}`).join(', ')+'.':''}
 
+// ---------- your own history of an item, for its panel ----------
+const LATELY=14;
+function itemSales(id){const h=tsmHere();if(!h||TSM.v!==TSM_V)return null;const all=h.led.filter(r=>+r[2]===id&&r[1]==='sa');if(!all.length)return null;
+ const sum=rs=>rs.reduce((t,r)=>({q:t.q+r[3],c:t.c+r[4]}),{q:0,c:0}),by={};for(const r of all){const x=by[r[0]]=by[r[0]]||{t:r[0],q:0,c:0};x.q+=r[3];x.c+=r[4]}
+ const cut=1-Math.max(0,+S.cut||0)/100,sell=askOf(id)?sellAt(id,FA[id])*cut:null,parts=statCosts(h)(id),paid=parts.every(p=>p.c!=null)?parts.reduce((t,p)=>t+p.part*p.c,0):null;
+ // what one costs to make today, by the cheapest recipe you know
+ let make=null;for(const p in REC){const own=REC[p].filter(x=>x.product===id&&h.recipes[x.spell]);for(const r of own.length?calc(p,own):[])if(r.cost!=null&&(make==null||r.cost/r.yld<make))make=r.cost/r.yld}
+ const t=sum(all),l=sum(all.filter(r=>r[0]>statEnd()-LATELY*DAY)),each=t.c/t.q;
+ return{q:t.q,each,late:l.q?{q:l.q,each:l.c/l.q}:null,sell,was:paid==null?null:each-paid,now:make==null||sell==null?null:sell-make,days:Object.values(by).sort((a,b)=>a.t-b.t).map(x=>({t:x.t,v:x.c/x.q,q:x.q}))}}
+function itemSalesHtml(id){const s=itemSales(id);if(!s)return'';const num=n=>n.toLocaleString('en-GB'),line=(l,v)=>`<tr><th>${l}</th><td>${v}</td></tr>`,lo=Math.min(...s.days.map(d=>d.v));
+ const drop=s.now!=null&&s.was>0&&s.now<s.was*.75,note=s.now==null||s.was==null?'':s.now<=0?'<p class="w">At today\'s prices, making it to sell loses money.</p>':drop?`<p class="w">You'd make ${Math.round((1-s.now/s.was)*100)}% less on each today than you have on average.</p>`:s.was>0&&s.now>s.was*1.25?`<p class="g">You'd make ${Math.round((s.now/s.was-1)*100)}% more on each today than you have on average.</p>`:'';
+ return `<h4>Your sales of it</h4><table class="facts">${line('Sold so far',`${num(s.q)} at ${coin(s.each)} each`)}${s.late&&s.late.q<s.q?line(`Last ${LATELY} days`,`${num(s.late.q)} at ${coin(s.late.each)} each`):''}${s.sell==null?'':line('You\'d get today',coin(s.sell)+' each')}${s.was==null?'':line('Profit each, on average',coin(s.was))}${s.now==null?'':line('Profit each, today',coin(s.now))}</table>${note}`
+  +(s.days.length<3?'':lineChart('item',s.days.map(d=>({t:d.t,v:d.v,tip:`${statDay(d.t)}: <b>${plain(d.v)}</b> each <span class="m">${num(d.q)} sold</span>`})),{from:lo*.9,height:110,money:plain,label:`What you got for each by day, from ${plain(s.days[0].v)} to ${plain(s.days[s.days.length-1].v)}.`}))+'<p class="m" style="font-size:12px;margin:6px 0 0">From TSM, after the auction house cut. Profit is an estimate.</p>'}
+
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
  for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});

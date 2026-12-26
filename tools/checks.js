@@ -799,6 +799,16 @@ check("My sales: what it's all worth, capped at what would sell, and how it's ch
   await d.page.evaluate(() => document.getElementById("tsm-stock").click()); assert.equal(await d.page.locator("#statWorth").isVisible(), false, "switched off");
   await d.desk("tsmOff()"); assert.equal(await d.desk("idbDo('readonly',s=>s.get('tsmworth')).then(x=>x===undefined)"), true); assert.deepEqual(d.errors, []);
 });
+check("My sales: an item's panel shows what you've got for it, and whether it still pays", async open => {
+  const d = await open({ saved: PLAIN }); await d.desk("itemPanel(900001)"); assert.ok(!/Your sales/.test(await d.page.innerText("#itemBody")), "nothing without TSM");
+  await ledgerLoad(d); await d.desk("itemPanel(900001)"); const s = await d.desk("itemSales(900001)");
+  // 20 at 1100 each, costing 240. Today: 899 less 5%, from 2 at 100 and 1 at 40
+  assert.equal(s.q, 20); near(s.each, 1100, "each"); near(s.was, 860, "profit then"); near(s.now, 899 * .95 - 240, "profit now");
+  assert.match(await d.page.innerText("#itemBody"), /Your sales of it[\s\S]*20 at 11s/); assert.match(await d.page.innerText("#itemBody"), /You'd make 29% less/); assert.equal(await d.page.locator("#itemBody .lcbox").count(), 0, "one day is no chart");
+  await d.desk("tsmHere().led.push([statEnd()-5*DAY,'sa',900001,10,9000,1],[statEnd()-30*DAY,'sa',900001,10,15000,1]);itemPanel(900001)");
+  assert.equal(await d.page.locator("#itemBody .lcbox").count(), 1); assert.match(await d.page.innerText("#itemBody"), /Last 14 days\s*30 at 10s/);
+  await d.desk("itemPanel(14047)"); assert.ok(!/Your sales/.test(await d.page.innerText("#itemBody")), "never sold"); assert.deepEqual(d.errors, []);
+});
 check("My sales: fits a phone in every view", async open => {
   const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");
   for (const v of ["days", "sold", "spent", "unsold"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }

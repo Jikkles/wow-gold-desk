@@ -8,8 +8,8 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 
 ## Tabs
 
-- **Dashboard.** What's changed since your last visit, and the best craft, flip, vendor deal, farm and fishing spot right now.
-- **Craft** (eight professions). Every recipe's materials, profit per craft and profit per day at your share of real sales. A material is costed at what it takes to make when that's cheaper than buying it.
+- **Dashboard.** What's changed since your last visit, a plan of crafts to do today within your budget, and the best craft, flip, vendor deal, farm and fishing spot right now.
+- **Craft** (eight professions; ones you don't have are under More). Every recipe's materials, profit per craft and profit per day at your share of real sales. A material is costed at what it takes to make when that's cheaper than buying it.
 - **Flips.** Buy on Blackwater, sell on your own auction house, rated by risk.
 - **Vendors.** Vendor goods that sell for more on the auction house, and auctions listed for less than a vendor pays.
 - **Skinning.** What each leather sells for, where to skin it, and whether to craft with it first.
@@ -41,4 +41,4 @@ node tools/smoke.js           # open every tab in a headless browser and check t
 | `js/*.js` | One file per tab or job, joined in the order `index.html` lists them. They share one scope. |
 | `data/*.js` | Drop rates, spawn points, herbs, veins, trainer skills, fishing catches and stack sizes |
 
-The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push. To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.
+Run several `--part 1/3` style shares side by side to finish it sooner. The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push. To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.

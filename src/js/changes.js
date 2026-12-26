@@ -12,14 +12,14 @@ function markVisit(flips){const key='visit:'+houseWas,ok=visitOk;return visitQ=v
  if(key!=='visit:'+houseWas)return;
  v=v||{prev:null,cur:null};const now=Date.now();
  if(!document.hidden){if(v.cur&&now-v.cur.t>VISIT_GAP)v={prev:v.cur,cur:null};
-  const p={};for(const id in P){const x=P[id];if(x.minp>0||x.mkt>0)p[id]=[x.minp,x.mkt,x.med]}
+  const p={};for(const id in P){const x=P[id];if(x.minp>0||x.mkt>0)p[id]=[x.minp,x.mkt,x.med,x.near,x.next]}
   v.cur={t:now,p,f:flips||(v.cur&&v.cur.f)||null};
   try{await idbDo('readwrite',s=>s.put(v,key))}catch(e){}}
  if(key==='visit:'+houseWas)SINCE=v.prev}).catch(()=>{})}
 const markFlips=()=>{const all=bestFlips();return markVisit({set:flipSet(),ids:all.map(r=>r.id),top:all.slice(0,5).map(r=>r.id)})};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading&&visitOk)markVisit().then(()=>{if(S.tab==='home')renderHome()})});
 // runs fn as if it were the last visit
-function atLastVisit(fn){const keep=[P,_mk],was={};for(const id in P){const o=SINCE.p[id];was[id]={...P[id],minp:o?o[0]:null,mkt:o?o[1]:null,med:o?o[2]:null}}P=was;_mk={};try{return fn()}finally{[P,_mk]=keep}}
+function atLastVisit(fn){const keep=[P,_mk],was={};for(const id in P){const o=SINCE.p[id];was[id]={...P[id],minp:o?o[0]:null,mkt:o?o[1]:null,med:o?o[2]:null,...(o&&o.length>3?{near:o[3],next:o[4]}:{})}}P=was;_mk={};try{return fn()}finally{[P,_mk]=keep}}
 function visitChanges(){
  const known=r=>(r.trainer||r.star)&&!r.cross&&!r.xm&&!(r.prof==='cooking'&&S.hideOven&&r.oven),all=()=>myProfs().flatMap(prof=>calc(prof).map(r=>({...r,prof}))).filter(r=>known(r)&&r.p1!=null&&r.inc!=null);
  const ids=[...new Set(starredRows().flatMap(r=>r.parts.filter(p=>!p.isV&&!p.made).map(p=>p.r)))].filter(id=>SINCE.p[id]);

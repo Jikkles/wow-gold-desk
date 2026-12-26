@@ -12,6 +12,14 @@ function makeCosts(prof){
    for(const o of recs){let c=0;for(const [r,q] of o.x.reagents){const u=get(r);if(u==null){c=null;break}c+=u*q}if(c==null)continue;
     const id=o.x.product,u=c/o.y,buy=priceOf(id,prof),cur=get(id);if((buy==null||u<buy*.95)&&(cur==null||u<cur-.01)){cost[id]=u;how[id]=o;again=true}}}}
  return _mk[prof]={get,how}}
+// What one craft needs bought on the AH: [{id, q, u}], with materials worth making broken down into their own
+function rawMats(prof,reagents){const mk=makeCosts(prof),need=new Map();
+ const walk=(id,q,deep)=>{if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return;const h=deep<10&&mk.how[id];if(h){for(const [r,n] of h.x.reagents)walk(r,n*q/h.y,deep+1);return}if(srcOf(id)!=='vendor')need.set(id,(need.get(id)||0)+q)};
+ for(const [id,q] of reagents)walk(id,q,0);return[...need].map(([id,q])=>({id,q,u:priceOf(id,prof)}))}
+// How many of the want crafts to make: all of them, unless buying the materials pushes their price past what the last ones earn (p each)
+function bestCount(p,want,raw){if(!(p>0))return want;let hi=want;for(const m of raw)hi=Math.min(hi,listedOf(m.id)/m.q);
+ const tight=raw.filter(m=>buyable(m.id)<m.q*hi);if(!tight.length)return hi;const f=n=>p*n-tight.reduce((t,m)=>t+bulkExtra(m.id,m.q*n,m.u),0);
+ if(f(hi)>=f(hi*.999))return hi;let lo=0;for(let i=0;i<40;i++){const a=lo+(hi-lo)/3,b=hi-(hi-lo)/3;f(a)<f(b)?lo=a:hi=b}return(lo+hi)/2}
 // Everything to buy and make for a list of materials {id: how many}: whole crafts only, shared materials added up first
 function expandMats(prof,needs){
  const {how}=makeCosts(prof),need={...needs},order=[],seen=new Set(),buy={},make=[];

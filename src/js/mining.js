@@ -26,7 +26,7 @@ function oreBest(id,max=300){const vs=veinsUpTo(max).filter(v=>v.id===id).map(v=
 function oreWhere(id){const x=OREX.find(x=>x[0]===id);if(ORES[id]){const b=oreBest(id);return{name:ORES[id],text:MINEZ[b.z],skill:b.skill}}return x?{name:x[1],text:'with '+oreNames(x[4]),skill:x[2]}:null}
 function oreRows(max=300){const own=Object.keys(ORES).map(Number).filter(id=>VEINS.some(v=>v[0]===id&&v[2]<=max)).map(id=>{const b=oreBest(id,max);return{id,name:ORES[id],...b,zone:MINEZ[b.z]}});
  return [...own,...OREX.filter(x=>x[2]<=max).map(([id,name,skill,how,from])=>({id,name,skill,how,from,zone:'With '+oreNames(from),spots:null}))].map(r=>{const price=farmPrice(r.id),a7=avg7All(r.id),sold=soldDay(r.id),net=herbNet(r.id);
-  return{...r,price,pct:price&&a7?(price-a7)/a7:null,sold,day:net==null?null:net*sold*shareOf()}})}
+  return{...r,price,pct:price&&a7?(price-a7)/a7:null,sold,day:net==null?null:net*sold*shareOf(r.id)}})}
 const mineOpen=new Set(),mrOpen=new Set(),mineMax=()=>+S.mineSkill>0?+S.mineSkill:300;
 const mineSorted=(rows,{k,d})=>rows.sort((a,b)=>k==='name'||k==='zone'?d*a[k].localeCompare(b[k]):d*((a[k]??-1e15)-(b[k]??-1e15)));
 const mineMap=(hs,z,route)=>`<div class="farmmap">${herbMap(hs,z,route,MINEZ[z],'mining')}<p class="m" style="font-size:12px;margin:4px 0 0">${herbKey(hs)}${hs.some(v=>v.rare)?'. Rings are rare veins that sometimes take a spot.':''}</p></div>`;

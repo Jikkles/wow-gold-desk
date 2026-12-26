@@ -11,15 +11,15 @@ function isRecipe(r){return r.cat==='Recipe'||!!teachMap()[r.id]||/^(Pattern|Pla
 function teaches(id){const t=teachMap()[id];if(!t)return '';const known=!crossed(t.prof,t.rid);return `Teaches ${PROFS[t.prof].label}: ${t.name}${crossed(t.prof,t.rid)?' · you\'ve crossed this out (don\'t have it)':''}`}
 function usedBy(id){const ps=[];for(const p in REC)if(REC[p].some(x=>x.reagents.some(z=>z[0]===id)))ps.push(PROFS[p].label);return ps.length?'Used in '+ps.join(', '):''}
 function avg7All(id){const x=HALL[id];if(!x)return null;const prev=x.slice(-8,-1).filter(Boolean).map(v=>v[1]).filter(v=>v>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
-function flipRows(){const cut=Math.max(0,+S.cut||0)/100,share=Math.max(1,+S.share||20)/100,days=Math.max(.5,+S.fdays||2),out=[];
+function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fdays||2),out=[];
  for(const id in TB){const b=TB[id],a=FA[id];if(!a||!b.ask)continue;
   const ta=TA[id]||{};const a7=avg7All(+id)||ta.median||a.med||null;
-  const raw=S.fsell==='mkt'?a.mkt:(a.minp?a.minp-1:null);if(!raw||raw<=0)continue;
+  const raw=S.fsell==='mkt'?a.mkt:(a.minp?sellAt(id,a):null);if(!raw||raw<=0)continue;
   const capped=a7&&raw>a7*1.25;const sell=capped?Math.round(a7*1.25):raw;
   const unit=sell*(1-cut)-depLoss(+id)-b.ask,roi=unit/b.ask;
   const tk=ta.sure>0?ta.sure:(b.nc?ta.vol:ta.sure)??null,tsm=a.spd??null;
   const avg=tsm!=null&&tk!=null?Math.min(tsm,tk):(tsm??tk??0);
-  const near=b.near||b.listed||1;const mineDay=avg*share;const sugg=Math.max(0,Math.floor(Math.min(near,mineDay*days)));
+  const near=b.near||b.listed||1;const mineDay=avg*shareOf(id);const sugg=Math.max(0,Math.floor(Math.min(near,mineDay*days)));
   const outl=roi>3?'Return over 300%: check both prices':(a.qty!=null&&a.qty<3)?`Fewer than 3 on ${houseName()}: price unreliable`:(a7&&raw>a7*1.5)?`Price spike: ${houseName()} is ${Math.round((raw-a7)/a7*100)}% above its 7-day average and likely to drop`:null;
   const why=[];if(roi<.15)why.push('thin margin (under 15%)');if(a7&&Math.abs(raw-a7)/a7>.25)why.push(`${houseName()} price is ${Math.round((raw-a7)/a7*100)}% vs its 7-day average${capped?' (profit worked out at 7-day avg +25%)':''}`);if(avg<10)why.push('under 10 sold a day on '+houseName());if(near<5)why.push('only '+near+' near the Blackwater price');if(b.nc)why.push('gear: sales are estimates');if(tsm&&tk&&(tk/tsm>3||tsm/tk>3))why.push('sales this week look unusual');if(mineDay<1)why.push('you\'d sell under 1 a day');
   const risk=why.length===0?0:why.length===1?1:2;

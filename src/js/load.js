@@ -39,7 +39,7 @@ async function loadOnce(){visitOk=false;
    const h=await kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const got=await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`),all=got.items||{},items={};for(const id in all)items[id]=all[id].slice(-30);return{items,days:(got.days||[]).slice(-30)}},new Date(Date.now()).toISOString().slice(0,10)+' 30 days');HALL=h.items||{};HDAYS=(h.days||[]).map(t=>t*1000);H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
  }catch(e){warn.push('Umbral Market: '+e.message);P={}}
  try{const house=meta.house||({eu:{pvp:{alliance:110,horde:113,neutral:116}}}[S.region]?.[S.ruleset]?.[S.faction]);
-  if(house){const m=await getJSON(`${TK}/api/m/${S.region}-2-${house}`);const fi=m.f,g=n=>fi.indexOf(n);TA={};for(const x of m.items)TA[x.id]={name:x.name,q:x.q,listed:x.o[g('listed')],exp:x.o[g('expired24')]||0,sell:x.sell||0,near:x.o[g('depth5')],ask:x.o[g('ask')],median:x.o[g('median')],vol:x.o[g('vol24')],sure:g('sure24')>=0?x.o[g('sure24')]:null};
+  if(house){const m=await getJSON(`${TK}/api/m/${S.region}-2-${house}`);const fi=m.f,g=n=>fi.indexOf(n);TA={};for(const x of m.items)TA[x.id]={name:x.name,q:x.q,listed:x.o[g('listed')],exp:x.o[g('expired24')]||0,sell:x.sell||0,near:x.o[g('depth5')],ask:x.o[g('ask')],next:g('ask2')>=0?x.o[g('ask2')]:null,median:x.o[g('median')],vol:x.o[g('vol24')],sure:g('sure24')>=0?x.o[g('sure24')]:null};
    T={};for(const x of m.items)if(want.has(x.id))T[x.id]={ask:x.o[g('ask')],median:x.o[g('median')],vol:x.o[g('vol24')],sure:g('sure24')>=0?x.o[g('sure24')]:null};
    meta.tkTs=m.t;meta.umTs=meta.ts;
    if(!Object.keys(P).length){for(const id in T)P[id]={minp:T[id].ask,mkt:T[id].ask,med:T[id].median,qty:TA[id].listed??null,spd:null};
@@ -60,6 +60,8 @@ async function loadOnce(){visitOk=false;
    for(let i=1;i<L.length;i++){const f=L[i].split(':');if(f.length<4)continue;const id=+f[0],md=+f[1],mn=+f[2],q=+f[3];if(!mn)continue;apply(P,id,mn,md,q);apply(FA,id,mn,md,q)}
    meta.ts=ts;meta.fresh='AHledger'}
  }catch(e){meta.ahlOff=e.message||'no answer'}}
+ // how many sit near the lowest price and what comes next, where tk.gg saw the same lowest price
+ for(const all of [P,FA])for(const id in all){const d=all[id],t=TA[id],same=t&&t.ask>0&&Math.abs(t.ask-d.minp)<=d.minp*.05;d.near=same?t.near??null:null;d.next=same?t.next??null:null}
  if(!Object.keys(P).length){st.innerHTML='<span class="dot err"></span>Couldn\'t load prices';er.textContent='No price source answered. '+warn.join(' · ')+'. Check your connection, then press Refresh prices to try again.';er.style.display='block';renderAll();return}
  const ago=meta.ts?Math.max(0,Math.round((Date.now()-meta.ts)/60000)):null,stale=ago!=null&&ago>90;const hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?';
  const fresh=` · <span title="Umbral scan ${hm(meta.umTs)} · tk.gg scan ${hm(meta.tkTs)} · AHledger scan ${hm(meta.ahlTs)}">freshest: <b>${esc(meta.fresh||'Umbral')}</b> (${hm(meta.ts)})</span>`;

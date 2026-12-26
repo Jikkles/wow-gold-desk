@@ -3,10 +3,10 @@ const herbNames=ids=>{const n=ids.map(i=>HERBS.find(h=>h[0]===i)[1]);return n.le
 // where to pick an item: its best zone, or the herbs it comes with
 function herbWhere(id){const h=HERBS.find(x=>x[0]===id),x=HERBX.find(x=>x[0]===id);return h?{name:h[1],text:HERBZ[h[3]],skill:h[2]}:x?{name:x[1],text:'with '+herbNames(x[4]),skill:x[2]}:null}
 // what one sells for after the cut and lost deposits
-function herbNet(id){const p=farmPrice(id);return p==null?null:Math.max(0,p*(1-Math.max(0,+S.cut||0)/100)-depLoss(id))}
+function herbNet(id){const p=farmSell(id);return p==null?null:Math.max(0,p*(1-Math.max(0,+S.cut||0)/100)-depLoss(id))}
 function herbRows(need){
  return [...HERBS,...HERBX.map(([id,name,skill,how,from])=>[id,name,skill,null,[],how,from])].map(([id,name,skill,z,pts,how,from])=>{const price=farmPrice(id),a7=avg7All(id),sold=soldDay(id),net=herbNet(id);
-  return{id,name,skill,z,how,from,zone:z?HERBZ[z]:'With '+herbNames(from),pts,spots:z?pts.length:null,price,pct:price&&a7?(price-a7)/a7:null,sold,day:net==null?null:net*sold*shareOf(),need:need[id]||0}})}
+  return{id,name,skill,z,how,from,zone:z?HERBZ[z]:'With '+herbNames(from),pts,spots:z?pts.length:null,price,pct:price&&a7?(price-a7)/a7:null,sold,day:net==null?null:net*sold*shareOf(id),need:need[id]||0}})}
 const herbOpen=new Set();
 function renderHerb(){const view=S.herbTab==='routes'?'routes':'herbs';document.querySelectorAll('#herbView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));$('herbList').hidden=view!=='herbs';$('herbRoutes').hidden=$('herbHrL').hidden=view!=='routes';
  const q=(S.herbQ||'').toLowerCase().trim(),max=+S.herbSkill>0?+S.herbSkill:300,{k,d}=S.herbSort||{k:'price',d:-1};

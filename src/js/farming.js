@@ -8,12 +8,13 @@ function farmTitle(a){if(a.mobs.length===1&&/^Child of /.test(a.mobs[0].name))re
  return a.mobs.slice(0,2).map(m=>m.name).join(' & ')+(a.mobs.length>2?' +'+(a.mobs.length-2):'')}
 const farmOpen=new Set();
 function farmPrice(id){const p=FA[id]||P[id];if(!p)return null;const v=p[S.basis]>0?p[S.basis]:p.minp>0?p.minp:null;return v}
+const farmSell=id=>FA[id]||P[id]?sellAt(id,FA[id]||P[id]):null; // what you'd list it at
 function farmLevel(a){let s=0,n=0;for(const m of a.mobs){s+=(m.min+m.max)/2*m.n;n+=m.n}return n?s/n:0}
 function farmKph(a){const o=+S.fkph;if(o>0)return o;const L=farmLevel(a);return L<=42?120:L<=47?105:L<=52?90:L<=56?75:60}
 const farmReag=d=>d.cs===7||d.cs===5||reagSet().has(d.id);
 function skinSec(){const v=S.skinSec;return v===''||v==null||isNaN(+v)||+v<0?3:+v}
 function farmCalc(sk=!!S.farmSkin,only=!!S.farmReag){const cut=Math.max(0,+S.cut||0)/100,ss=skinSec();
- return FARM.map(a=>{const skinOn=sk&&a.sf>0;const kph0=farmKph(a),kph=skinOn?Math.max(1,Math.round(3600/(3600/kph0+ss*a.sf))):kph0;const drops=(skinOn?a.drops.concat(a.skin):a.drops).map(d=>{const pr=farmPrice(d.id);const per=d.pct/100*d.st;const net=pr==null?0:Math.max(0,pr*(1-cut)-depLoss(d.id)),ph=per*kph,g=net?sellHour(d.id,ph,net):0;return{...d,reag:farmReag(d),price:pr,per,ph,gph:g,val:g/kph,over:g<ph*net*.98,spd:FA[d.id]||P[d.id]||TA[d.id]?soldDay(d.id):null}}).filter(d=>!only||d.reag).sort((x,y)=>y.val-x.val||y.pct-x.pct);
+ return FARM.map(a=>{const skinOn=sk&&a.sf>0;const kph0=farmKph(a),kph=skinOn?Math.max(1,Math.round(3600/(3600/kph0+ss*a.sf))):kph0;const drops=(skinOn?a.drops.concat(a.skin):a.drops).map(d=>{const pr=farmSell(d.id);const per=d.pct/100*d.st;const net=pr==null?0:Math.max(0,pr*(1-cut)-depLoss(d.id)),ph=per*kph,g=net?sellHour(d.id,ph,net):0;return{...d,reag:farmReag(d),price:pr,per,ph,gph:g,val:g/kph,over:g<ph*net*.98,spd:FA[d.id]||P[d.id]||TA[d.id]?soldDay(d.id):null}}).filter(d=>!only||d.reag).sort((x,y)=>y.val-x.val||y.pct-x.pct);
   const vk=drops.reduce((s,d)=>s+d.val,0),lv=a.mobs.reduce((o,m)=>[Math.min(o[0],m.min),Math.max(o[1],m.max)],[99,0]);
   return{...a,title:farmTitle(a),zone:FARMZ[a.z],nm:a.mobs.length,drops,vk,kph,kph0,skinOn,gph:vk*kph,steady:drops.reduce((s,d)=>s+(d.ph>=1?d.gph:0),0),lmin:lv[0],lmax:lv[1],lavg:farmLevel(a)}})}
 // icons for items with no AH listing: look them up on Wowhead's tooltip service, one at a time, only for areas you open

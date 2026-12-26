@@ -11,7 +11,7 @@ function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.regio
  let mine=false;$('su-mine').hidden=!!S.setup; // it replaces your stars, so only on a first visit
  $('su-form').onsubmit=()=>{for(const k of ['region','ruleset','faction'])S[k]=$('su-'+k).value;S.have=[...$('su-profs').querySelectorAll('[value]:checked')].map(x=>x.value).filter(p=>PROFS[p]);S.farmSkin=$('su-skin').checked};
  $('su-mine').onclick=()=>{mine=true;Object.assign(S,{jik:1,have:['cooking','first_aid','leatherworking'],farmSkin:true,region:DEF.region,ruleset:DEF.ruleset,faction:DEF.faction,mc:DEF.mc,hon:DEF.hon,pvp3:DEF.pvp3,bart:DEF.bart,stars:{}});d.close()};
- d.onclose=()=>{S.setup=1;save();syncSettings();if(mine)for(const p in PROFS)if(REC[p].length)initStars(p);done(was!==[S.region,S.ruleset,S.faction].join())};
+ d.onclose=()=>{S.setup=1;save();syncSettings();showProfs();if(mine)for(const p in PROFS)if(REC[p].length)initStars(p);done(was!==[S.region,S.ruleset,S.faction].join())};
  d.showModal()})}
 $('setupBtn').addEventListener('click',()=>askSetup().then(moved=>moved?load():renderAll()));
 showBar();

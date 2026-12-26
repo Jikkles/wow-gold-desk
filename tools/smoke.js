@@ -3,6 +3,7 @@
      node tools/smoke.js               the built index.html
      node tools/smoke.js --file x.html another copy (only the "every tab draws" part)
      node tools/smoke.js --api dir     prices recorded from the real feeds, instead of made-up ones
+     node tools/smoke.js --part 1/3    only the first third of the checks (part 1 also draws the tabs), to run parts side by side
      node tools/smoke.js --shots dir   also save a desktop and a phone screenshot of every tab
    Needs Playwright's Chromium, which this repo doesn't install. Point PLAYWRIGHT at a copy:
      PLAYWRIGHT="C:/path/to/node_modules/playwright" node tools/smoke.js
@@ -157,10 +158,12 @@ if (require.main === module) (async () => {
   try {
     const checksFile = path.join(__dirname, "checks.js");
     const checks = !opt("--file") && !opt("--api") && fs.existsSync(checksFile) ? require(checksFile) : [];
+    const [part, parts] = (opt("--part") || "1/1").split("/").map(Number);
+    if (!(part >= 1 && part <= parts)) throw new Error("--part wants something like 2/3");
     const jobs = [
-      drawTabs(browser, file, feed, { saved: { setup: 1 } }, shots), drawTabs(browser, file, feed, { saved: { setup: 1 }, size: [390, 844] }, shots),
+      ...[[1440, 900], [390, 844]].map(size => part === 1 ? drawTabs(browser, file, feed, { saved: { setup: 1 }, size }, shots) : []),
       // each check gets its own page, so they can all run at once
-      ...checks.map(async c => { try { await c.run(o => open(browser, file, feed, o)); return { name: c.name }; } catch (e) { return { name: c.name, why: String(e.message || e).split("\n").slice(0, 6).join("\n         ") }; } }),
+      ...checks.filter((c, i) => i % parts === part - 1).map(async c => { try { await c.run(o => open(browser, file, feed, o)); return { name: c.name }; } catch (e) { return { name: c.name, why: String(e.message || e).split("\n").slice(0, 6).join("\n         ") }; } }),
     ];
     const [desk, phone, ...rest] = await Promise.all(jobs);
     for (const [n, l] of [["desktop", desk], ["phone", phone]]) for (const x of l) say(!x.p.length, `${n} ${x.t} (${x.rows} rows)`, x.p.join("\n         "));

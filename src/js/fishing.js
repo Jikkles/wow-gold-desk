@@ -22,7 +22,7 @@ const FISH_AREAS=(()=>{const out=[];for(const z of FISHZ){const id=z[0],casts=z[
   out.push({key:id+'-'+water,z:id,water,name:water==='coast'?(rt?rt.name:FZN[id].name+' coast'):FZN[id].name+': lakes and rivers',casts:ac,share,rows:rr,route:rt})}}
  return out})();
 const fishKind=(n,cs)=>/Trunk|Crate|Chest|^Bloated /.test(n)?'box':/^\d+ Pound |^Raw |Blackmouth|Snapper|Eel$|Lobster|Clam$|Mightfish|Deviate Fish|Squid|Tastyfish/.test(n)?'fish':'other';
-function fishUnit(id,q,cs,sell,cut){if(q>=2&&(cs===2||cs===4)&&sell!=null)return{v:sell,src:'vendor'};const ah=farmPrice(id);const net=ah!=null?ah*(1-cut)-depLoss(id):null;
+function fishUnit(id,q,cs,sell,cut){if(q>=2&&(cs===2||cs===4)&&sell!=null)return{v:sell,src:'vendor'};const ah=farmSell(id);const net=ah!=null?ah*(1-cut)-depLoss(id):null;
  if(net!=null&&(cs===9||sell==null||net>=sell))return{v:net,src:'ah',raw:ah};if(sell)return{v:sell,src:'vendor'};return{v:0,src:null}}
 function fishCont(id,cut){const c=FISHC[id];if(!c)return null;const rows=c[1].map(x=>{const [iid,name,q,cs,cnt,out,mn,mx,sell]=x;const pct=cnt/out*100,stk=(mn+mx)/2,per=pct/100*stk,u=fishUnit(iid,q,cs,sell,cut);return{id:iid,name,q,cs,pct,mn,mx,per,u,val:per*u.v}});
  return{coin:c[0],rows,total:rows.reduce((a,r)=>a+r.val,0)+c[0]}}

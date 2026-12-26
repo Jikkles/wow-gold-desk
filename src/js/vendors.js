@@ -9,7 +9,7 @@ const askOf=id=>(FA[id]&&FA[id].minp)||(TA[id]||{}).ask||null;
 function avgSold(id){const t=TA[id]||{},a=(FA[id]||{}).spd??null,b=(t.sure>0?t.sure:t.vol)??null;return a!=null&&b!=null?Math.min(a,b):a??b??0}
 function vendorBuys(){const cut=Math.max(0,+S.cut||0)/100;
  return [...new Set([...Object.keys(TKV),...Object.keys(VOVR)].map(Number))].map(id=>{const buy=vend(id),ask=askOf(id);if(buy==null||!ask)return null;
-  const a7=avg7All(id),sell=Math.min(ask-1,a7?a7*1.25:Infinity),unit=sell*(1-cut)-depLoss(id)-buy,avg=avgSold(id),mine=avg*shareOf();
+  const a7=avg7All(id),sell=Math.min(sellAt(id,FA[id]),a7?a7*1.25:Infinity),unit=sell*(1-cut)-depLoss(id)-buy,avg=avgSold(id),mine=avg*shareOf(id);
   return{id,name:nameOf(id),buy,sell,unit,roi:unit/buy,avg,mine,day:unit*mine,qty:(FA[id]||{}).qty??null}}).filter(Boolean)}
 function vendorSells(){const out=[];for(const id in TA){const t=TA[id],ask=askOf(id),known=VS[id],pays=known??t.sell;// "near" counts listings up to 5% over the lowest, so a thinner margin could lose money on some of them
   if(!ask||!pays||pays<ask*1.05)continue;
@@ -29,7 +29,7 @@ async function checkVendorSells(max){if(vsMax){vsMax=Math.max(vsMax,max);return}
 function renderVend(){
  const view=S.vview||'buy',q=(S.vq||'').toLowerCase().trim(),T_=$('vendT'),buy=view==='buy';
  document.querySelectorAll('#vview button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
- const cols=buy?[['name','Item'],['buy','Vendor price','After your vendor discount'],['sell','Sells for','1c under the lowest listing, or 25% over the 7-day average if that\'s lower'],['unit','Profit / unit','After the AH cut'],['roi','Return'],['avg','Avg sold / day'],['day','Profit / day','At your share of daily sales'],['qty','Listed']]
+ const cols=buy?[['name','Item'],['buy','Vendor price','After your vendor discount'],['sell','Sells for','1c under the lowest listing (a stray cheap one is ignored), or 25% over the 7-day average if that\'s lower'],['unit','Profit / unit','After the AH cut'],['roi','Return'],['avg','Avg sold / day'],['day','Profit / day','At your share of daily sales'],['qty','Listed']]
   :[['name','Item'],['buy','Lowest on the AH'],['sell','Vendor pays','Checked on Wowhead'],['unit','Profit / unit'],['roi','Return'],['near','Near that price','Units listed within 5% of the lowest price'],['total','Profit if you buy them all']];
  const sk=S.sortV&&S.sortV[view]||{k:buy?'day':'total',d:-1},all=buy?vendorBuys().filter(r=>r.unit>0||q):vendorSells(),waiting=buy?0:all.slice(0,60).filter(r=>!r.ok).length;
  const rows=all.filter(r=>(buy||r.ok)&&(!q||r.name.toLowerCase().includes(q))).sort((a,b)=>sk.k==='name'?sk.d*a.name.localeCompare(b.name):sk.d*((a[sk.k]??-1e15)-(b[sk.k]??-1e15)));

@@ -12,6 +12,10 @@ function disc(){const parts=[S.hon?10:0,S.pvp3?10:0,+S.bart||0].filter(x=>x>0);r
 function baseVendor(id){return VOVR[id]!=null?VOVR[id]:(TKV[id]!=null?TKV[id]:null)}
 function vend(id){const b=baseVendor(id);return b==null?null:Math.round(b*(1-disc()))}
 function ahOf(id){const p=P[id];if(p&&p[S.basis]>0)return p[S.basis];if(p&&p.minp>0)return p.minp;const t=T[id];return t&&t.ask>0?t.ask:null}
+// What you'd list one at: 1c under the lowest. A few strays that would sell within a couple of hours are ignored, and you'd go
+// 1c under the next price instead (never over the market value). near and next are only known when both feeds saw the same listings.
+function sellAt(id,p=P[id]||FA[id]||{}){const low=p.minp>0?p.minp:(TA[id]||T[id]||{}).ask;if(!(low>0))return ahOf(id);
+ const stray=p.near!=null&&p.next>low&&p.near<=Math.max(2,avgSold(id)*.1);return Math.max(1,stray?Math.max(low,Math.min(p.next-1,p.mkt>0?p.mkt:Infinity)):low-1)}
 function bwOf(id){if(!S.useBW||S.faction==='neutral')return null;const p=PB[id];if(p&&p[S.basis]>0)return p[S.basis];if(p&&p.minp>0)return p.minp;return null}
 function srcOf(id){const v=vend(id);if(v==null)return 'ah';const a=ahOf(id);return a!=null&&a<v?'ahcheap':'vendor'}
 function bwBuy(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return priceOf(id,prof);const v=vend(id),b=bwOf(id),a=ahOf(id);const c=[v,b].filter(x=>x!=null);if(!c.length)return a;return Math.min(...c)}
@@ -27,16 +31,27 @@ function salesOf(id){const t=T[id]||{},p=P[id]||{};if(S.sales==='tsm')return{v:p
  return{v:day!=null&&p.spd!=null?Math.min(day,p.spd):day??p.spd??null,est}}
 // Selling what you farm: your AH only buys so many a day, so each hour gets your share of a day's sales spread over the hours you farm. Any more goes to a vendor.
 const hoursDay=()=>+S.gatherH>0?+S.gatherH:2;
-const shareOf=()=>Math.max(1,+S.share||20)/100;
+// Your share of an item's sales. The fuller the market, the fewer auctions sell: on real data the part that sells before expiring
+// falls about with the square root of the days of stock listed, starting from around 3 days
+const FULL_DAYS=3;
+const stockDays=id=>{const q=(P[id]||FA[id]||{}).qty??(TA[id]||{}).listed,v=avgSold(id);return q>0&&v>0?q/v:null};
+const crowding=id=>{const d=stockDays(id);return d>FULL_DAYS?Math.sqrt(FULL_DAYS/d):1};
+const shareOf=id=>Math.min(100,Math.max(1,+S.share||20))/100*(id==null?1:crowding(id));
 const soldDay=id=>avgSold(id);
 const vendorPays=id=>VS[id]??((TA[id]||{}).sell||0);
 // deposits you'd expect to lose for each one sold: 5/20/60% of the vendor price each time a listing expires
 const DEP={2:.05,8:.2,24:.6};
 function depLoss(id){const rate=DEP[S.listH],t=TA[id];if(!rate||!t||!t.exp)return 0;const v=Math.min(vendorPays(id),askOf(id)||Infinity);return rate*v*(t.vol>0?Math.min(3,t.exp/t.vol):3)}
-function sellHour(id,ph,net,floor){const c=Math.min(ph,soldDay(id)*shareOf()/hoursDay());return c*net+(ph-c)*Math.min(net,floor??vendorPays(id))}
+function sellHour(id,ph,net,floor){const c=Math.min(ph,soldDay(id)*shareOf(id)/hoursDay());return c*net+(ph-c)*Math.min(net,floor??vendorPays(id))}
 // how many you could buy at about the price shown: units within 5% of the lowest, or the share of listings that price is an average of
 function buyable(id,bw){const near=((bw?TB:TA)[id]||{}).near??null,q=((bw?PB:P)[id]||(bw?{}:FA[id])||{}).qty??null;if(near==null&&q==null)return null;
  return Math.max(near||0,q==null||S.basis==='minp'?0:Math.floor(q*(S.basis==='med'?.5:.15)))}
+// What buying n costs on top of n at today's price u: past the cheap listings the price climbs, reaching the median by halfway
+// through what's listed. Something a vendor also sells never costs more than the vendor.
+function bulkExtra(id,n,u,bw){const b=buyable(id,bw);if(b==null||!(u>0)||n<=b)return 0;const s=((bw?PB:P)[id]||(bw?TB:FA)[id]||{}),q=s.qty??s.listed??0,med=s.med??s.median??0;
+ const over=n-b,x=(Math.max(med,u*1.1)-u)/Math.max(q/2-b,b,1)*over*over/2,v=bw?null:vend(id);return v==null?x:Math.min(x,Math.max(0,v-u)*over)}
+// most you could buy at any price today; no limit for what a vendor sells
+const listedOf=id=>vend(id)!=null?Infinity:(P[id]||FA[id]||{}).qty??Infinity;
 // marks the sorted column (for the eye and for screen readers), makes headings reachable by keyboard, and returns the column's place
 function sortMark(T_,k,d,rows='tbody tr'){const ths=[...T_.querySelectorAll('thead th')];let idx=-1;ths.forEach((th,i)=>{const on=!!k&&th.dataset.k===k;th.classList.toggle('sorted',on);th.classList.toggle('asc',on&&d>0);if(th.dataset.k){th.tabIndex=0;th.setAttribute('aria-sort',on?(d>0?'ascending':'descending'):'none')}if(on)idx=i});
  if(idx>=0)T_.querySelectorAll(rows).forEach(tr=>{const c=tr.children[idx];if(c)c.classList.add('sc')});return{idx,name:idx>=0?ths[idx].textContent.trim():''}}

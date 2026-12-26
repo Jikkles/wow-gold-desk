@@ -6,7 +6,7 @@ function skinAreas(max=300){return farmCalc(true,false).filter(a=>a.sf>0).map(a=
  return{...a,name:a.title,skins,skill:skinNeed(lv),corpses:a.kph*a.sf,worth:skins.reduce((t,d)=>t+d.gph,0)/(a.kph*a.sf),skinGph:skins.reduce((t,d)=>t+d.gph,0)}}).filter(a=>a.skill<=max)}
 // Recipes you can make now that are mostly this leather: each = what one brings in that way, after the other materials
 function skinUses(id,crafts){const out=[];for(const r of crafts){const p=r.parts.find(p=>p.r===id);if(!p||p.u==null||!(r.cost>0)||p.u*p.q<r.cost/2)continue;out.push({r,each:(r.p1+p.u*p.q)/p.q,day:r.mine/r.yld*p.q})}return out.sort((a,b)=>b.each-a.each)}
-const skinCrafts=()=>myProfs().flatMap(prof=>calc(prof).filter(r=>(r.trainer||r.star)&&!r.cross&&!r.out&&!r.cd&&r.solid&&r.p1!=null&&r.mine>0).map(r=>({...r,prof})));
+const skinCrafts=()=>myProfs().flatMap(prof=>calc(prof).filter(r=>r.known&&!r.out&&!r.cd&&r.solid&&r.p1!=null&&r.mine>0).map(r=>({...r,prof})));
 function skinRows(max=300,areas=skinAreas(max)){const crafts=skinCrafts();
  return Object.keys(SKIN_ITEMS).map(Number).map(id=>{const at=areas.map(a=>({a,d:a.skins.find(d=>d.id===id)})).filter(x=>x.d).sort((x,y)=>y.d.ph-x.d.ph);if(!at.length)return null;
   const price=farmPrice(id),a7=avg7All(id),sold=soldDay(id),net=herbNet(id),pays=vendorPays(id),uses=skinUses(id,crafts),raw=Math.max(net??0,pays),top=uses[0]&&uses[0].each>raw*1.05?uses[0]:null;

@@ -21,7 +21,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading&
 // runs fn as if it were the last visit
 function atLastVisit(fn){const keep=[P,_mk],was={};for(const id in P){const o=SINCE.p[id];was[id]={...P[id],minp:o?o[0]:null,mkt:o?o[1]:null,med:o?o[2]:null,...(o&&o.length>3?{near:o[3],next:o[4]}:{})}}P=was;_mk={};try{return fn()}finally{[P,_mk]=keep}}
 function visitChanges(){
- const known=r=>(r.trainer||r.star)&&!r.cross&&!r.xm&&!(r.prof==='cooking'&&S.hideOven&&r.oven),all=()=>myProfs().flatMap(prof=>calc(prof).map(r=>({...r,prof}))).filter(r=>known(r)&&r.p1!=null&&r.inc!=null);
+ const known=r=>r.known&&!r.xm&&!(r.prof==='cooking'&&S.hideOven&&r.oven),all=()=>myProfs().flatMap(prof=>calc(prof).map(r=>({...r,prof}))).filter(r=>known(r)&&r.p1!=null&&r.inc!=null);
  const ids=[...new Set(starredRows().flatMap(r=>r.parts.filter(p=>!p.isV&&!p.made).map(p=>p.r)))].filter(id=>SINCE.p[id]);
  const now=all(),[then,matWas]=atLastVisit(()=>[new Map(all().map(r=>[r.prof+r.rid,r])),new Map(ids.map(id=>[id,ahOf(id)]))]);
  // crafts worth making then or now, whose profit moved 15% and enough to notice next to your best one

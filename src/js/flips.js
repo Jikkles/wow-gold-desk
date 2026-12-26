@@ -8,7 +8,7 @@ async function loadFlips(){if(!meta.bwHouse||S.faction==='neutral'){$('flipT').q
 let _reag=null,_reagN=-1;function reagSet(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_reag&&_reagN===n)return _reag;_reag=new Set();for(const p in REC)for(const x of REC[p])for(const [r] of x.reagents)_reag.add(r);_reagN=n;return _reag}
 let _teach=null,_teachN=-1;function teachMap(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_teach&&_teachN===n)return _teach;_teach={};for(const p in REC)for(const x of REC[p])for(const t of (x.taught_by||[]))_teach[t]={prof:p,name:x.name,rid:x.recipe};_teachN=n;return _teach}
 function isRecipe(r){return r.cat==='Recipe'||!!teachMap()[r.id]||/^(Pattern|Plans|Schematic|Formula|Recipe|Manual|Blueprint):/.test(r.name)}
-function teaches(id){const t=teachMap()[id];if(!t)return '';const known=!crossed(t.prof,t.rid);return `Teaches ${PROFS[t.prof].label}: ${t.name}${crossed(t.prof,t.rid)?' · you\'ve crossed this out (don\'t have it)':''}`}
+function teaches(id){const t=teachMap()[id];if(!t)return '';return `Teaches ${PROFS[t.prof].label}: ${t.name}${learnt(t.prof,t.rid)&&!crossed(t.prof,t.rid)?' · you have this':''}${crossed(t.prof,t.rid)?' · you\'ve crossed this out (don\'t have it)':''}`}
 function usedBy(id){const ps=[];for(const p in REC)if(REC[p].some(x=>x.reagents.some(z=>z[0]===id)))ps.push(PROFS[p].label);return ps.length?'Used in '+ps.join(', '):''}
 function avg7All(id){const x=HALL[id];if(!x)return null;const prev=x.slice(-8,-1).filter(Boolean).map(v=>v[1]).filter(v=>v>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
 function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fdays||2),out=[];

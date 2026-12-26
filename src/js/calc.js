@@ -32,6 +32,6 @@ function calc(prof,list=REC[prof]){
   return{yld,nomc,dep,bwCost:bwOk?bwCost:null,bwSave:bwOk?cost-bwCost:null,rid:x.recipe,name:x.name,product:x.product,qty,skill:x.skill,parts,miss,cost:miss?null:cost,subSave:miss||noBuy?0:buyCost-cost,nMade:parts.filter(p=>p.made).length,matSig:noBuy||!costAvg?null:(buyCost-costAvg)/costAvg,
    sell,sellSig:a&&mkt?(mkt-a)/a:null,spd,est:sl.est,p0,p1,margin,stk,stkUnk:STK_UNK.has(x.product),c100:miss||cd?null:cost*batch+ex,p100:p1==null||cd?null:p1*batch-ex,days:cd?null:(mine?made/mine:null),inc,incLow,incHi,supply,raw,want,makes,solid:spd>=2&&lst>=3,mine:lim&&mine?Math.min(mine,capDay*yld):mine,cd,cdh,salt,xm:prof==='alchemy'&&/^Transmute:/.test(x.name),out:!!outWhy,outWhy,
    verdict:outWhy?'out':p1==null?'none':p1<0?'skip':margin<.2?'thin':'cook',trainer:!(x.taught_by||[]).length,patAH,
-   star:starred(prof,x.recipe),cross:crossed(prof,x.recipe),oven:OVEN.has(x.recipe)}
+   star:starred(prof,x.recipe),cross:crossed(prof,x.recipe),learnt:learnt(prof,x.recipe),known:!crossed(prof,x.recipe)&&(!(x.taught_by||[]).length||learnt(prof,x.recipe)),oven:OVEN.has(x.recipe)}
  })}
 

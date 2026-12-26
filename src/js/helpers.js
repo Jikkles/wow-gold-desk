@@ -58,6 +58,9 @@ function sortMark(T_,k,d,rows='tbody tr'){const ths=[...T_.querySelectorAll('the
 document.addEventListener('keydown',e=>{const th=e.target.closest&&e.target.closest('th[data-k]');if(!th||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();const T_=th.closest('table'),k=th.dataset.k;th.click();const now=T_.querySelector(`th[data-k="${k}"]`);if(now)now.focus()});
 const starred=(prof,rid)=>(S.stars[prof]||[]).includes(rid);
 const crossed=(prof,rid)=>(S.cross[prof]||[]).includes(rid);
+// recipes that need a pattern count as yours once you say so, or star them; ones a trainer teaches are yours unless crossed out
+const learnt=(prof,rid)=>starred(prof,rid)||(S.know[prof]||[]).includes(rid);
+function setHave(prof,rid,has){const without=k=>{S[k][prof]=(S[k][prof]||[]).filter(x=>x!==rid)};without('know');if(has){without('cross');S.know[prof].push(rid)}else without('stars');save()}
 function toggle(key,prof,rid){const a=S[key][prof]||[];S[key][prof]=a.includes(rid)?a.filter(x=>x!==rid):[...a,rid];save()}
 function sigBadge(id){const s=sig(id);return s==null?'<span class="badge norm">No history</span>':s<=-.1?'<span class="badge buy">Good time to buy</span>':s>=.1?'<span class="badge wait">Pricey, wait</span>':'<span class="badge norm">Normal</span>'}
 function vbadge(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return '<span class="badge vend">Your salt</span>';const s=srcOf(id);if(s==='vendor')return `<span class="badge vend" title="Vendor ${plain(baseVendor(id))} minus your ${Math.round(disc()*100)}% discount">Vendor −${Math.round(disc()*100)}%</span>`;if(s==='ahcheap')return `<span class="badge buy" title="Cheaper on the AH than your discounted vendor price of ${plain(vend(id))}">AH beats vendor</span>`;return sigBadge(id)}

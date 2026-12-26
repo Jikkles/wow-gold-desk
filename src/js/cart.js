@@ -3,7 +3,7 @@
 const cartBtn=(what,title)=>`<button class="ib cart" data-cart="${what}" title="${title}" aria-label="${title}">🛒</button>`;
 let toastTimer=null,cartUndo=null;
 function toast(text,undo){const t=$('toast');cartUndo=undo||null;t.innerHTML=`<span>${esc(text)}</span>${undo?'<button data-undo>Undo</button>':''}`;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),6000)}
-$('toast').addEventListener('click',e=>{if(!e.target.closest('[data-undo]')||!cartUndo)return;Object.assign(S,cartUndo);save();$('toast').classList.remove('on');renderShop()});
+$('toast').addEventListener('click',e=>{if(!e.target.closest('[data-undo]')||!cartUndo)return;Object.assign(S,cartUndo);save();$('toast').classList.remove('on');renderAll()});
 const cartState=()=>({plan:{...S.plan},list:{...S.list},own:{...S.own},got:{...S.got}});
 if(!S.own)S.own={};if(!S.got)S.got={};
 function cartAdd(what){const undo=cartState(),[kind,a,b,c]=what.split(':');let n,name;

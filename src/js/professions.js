@@ -14,7 +14,7 @@ function buildTab(prof){
  $('t-'+prof).innerHTML=`<div class="cards" id="cards-${prof}"></div>
  <div class="filters">
   <input type="search" id="q-${prof}" placeholder="Search recipes or materials" aria-label="Search ${PROFS[prof].label} recipes">
-  <label>Show <select id="view-${prof}"><option value="all">All recipes (crossed out ones faded)</option><option value="mine">Only recipes I have</option><option value="star">★ Starred only</option><option value="crossed">Crossed out only</option></select></label>
+  <label>Show <select id="view-${prof}"><option value="all">All recipes (crossed out ones faded)</option><option value="mine">Only recipes I have</option><option value="need">Recipes I don't have yet</option><option value="star">★ Starred only</option><option value="crossed">Crossed out only</option></select></label>
   ${prof==='cooking'?`<label>Buff <select id="stat-cooking"><option value="">All foods</option><option value="top">Top-tier buffs only</option>${Object.entries(STATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`:''}
   <label><input type="checkbox" id="sell-${prof}"> Only items that sell on the AH</label>
   <label><input type="checkbox" id="out-${prof}"> Hide outliers</label>
@@ -27,7 +27,7 @@ function buildTab(prof){
   <th data-k="name">Recipe</th><th data-k="inc" title="Profit per day at your share of daily sales. Underneath: from selling at the lowest listing, up to yesterday's sales repeating">Profit / day</th><th data-k="sell" title="What you'd list it at: 1c under the lowest listing, ignoring a stray cheap one">Sells for</th><th data-k="spd" title="Units sold per day">Sold / day</th>
   <th data-k="cost">Mats / craft</th><th data-k="${mc?'p1':'p0'}"${mc?' title="With your Master Chef bonus"':''}>Profit / craft</th><th data-k="margin">Margin</th><th data-k="verdict">Verdict</th>
  </tr></thead><tbody></tbody></table></div>
- <p class="note">✕ crosses out a recipe you don't have, ★ stars one you make regularly, 🛒 adds a batch to your shopping list. Chips under a recipe are its auction house materials: <b class="g">▼ green</b> = 10%+ under its 7-day average (good time to buy), <b class="w">▲ amber</b> = 10%+ over, <b class="mkc">⚒</b> = cheaper to make yourself. Click a row for each material's price, days to sell, 7-day trends and where to learn it.${mc?' Profit / craft includes Master Chef bonus dishes (never on making the Iron Oven, Cookie\'s Feast, Journeyman Campfire or Expert Campfire).':''}</p>`;
+ <p class="note">✕ crosses out a recipe you don't have, ★ stars one you make regularly, <b>I have this recipe</b> marks a pattern you've learned (trainer recipes count as yours already), 🛒 adds a batch to your shopping list. Chips under a recipe are its auction house materials: <b class="g">▼ green</b> = 10%+ under its 7-day average (good time to buy), <b class="w">▲ amber</b> = 10%+ over, <b class="mkc">⚒</b> = cheaper to make yourself. Click a row for each material's price, days to sell, 7-day trends and where to learn it.${mc?' Profit / craft includes Master Chef bonus dishes (never on making the Iron Oven, Cookie\'s Feast, Journeyman Campfire or Expert Campfire).':''}</p>`;
  const q=$('q-'+prof),v=$('view-'+prof),sl=$('sell-'+prof);q.value=S.q[prof]||'';v.value=S.view[prof];sl.checked=S.sellable[prof]!==false;
  q.addEventListener('input',()=>{S.q[prof]=q.value;save();renderProf(prof)});
  v.addEventListener('change',()=>{S.view[prof]=v.value;save();renderProf(prof)});
@@ -38,7 +38,8 @@ function buildTab(prof){
  const tbl=$('tbl-'+prof);
  tbl.querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const s=S.sort[prof];S.sort[prof]={k,d:s.k===k?-s.d:sortDir(k)};save();renderProf(prof)});
  $('sort-'+prof).addEventListener('change',e=>{S.sort[prof]={k:e.target.value,d:sortDir(e.target.value)};save();renderProf(prof)});
- tbl.querySelector('tbody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){toggle(b.dataset.act,prof,+b.dataset.rid);renderAll();return}if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-rid]');if(!tr)return;const k=prof+tr.dataset.rid;open.has(k)?open.delete(k):open.add(k);renderProf(prof)});
+ tbl.querySelector('tbody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){const rid=+b.dataset.rid,act=b.dataset.act;if(act==='know')setHave(prof,rid,b.getAttribute('aria-pressed')!=='true');else{toggle(act,prof,rid);if(act==='cross'&&crossed(prof,rid))S.know[prof]=(S.know[prof]||[]).filter(x=>x!==rid);save()}
+  renderAll();const again=tbl.querySelector(`[data-act="${act}"][data-rid="${rid}"]`);if(again)again.focus({preventScroll:true});return}if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-rid]');if(!tr)return;const k=prof+tr.dataset.rid;open.has(k)?open.delete(k):open.add(k);renderProf(prof)});
 }
 // a warning where more is listed than sells in a few days
 function crowdText(id){const d=stockDays(id),c=crowding(id);return c>.75?'':`<small class="w" style="display:block" title="${Math.round(d)} days of sales are already listed, so many auctions won't sell. Your share is counted as ${+(shareOf(id)*100).toFixed(1)}% instead of ${+S.share||20}%">${Math.round(d)} days listed</small>`}
@@ -53,7 +54,7 @@ function recFacts(prof,r){const f=(l,v,t='')=>v==null?'':`<div${t?` title="${esc
 function renderProf(prof){
  const mc=PROFS[prof].mc,all=calc(prof),view=S.view[prof],q=(S.q[prof]||'').toLowerCase().trim();
  const keep=r=>prof==='cooking'&&r.star&&!r.cross;
- let rows=all.filter(r=>keep(r)||(view==='all'?true:view==='crossed'?r.cross:view==='star'?r.star&&!r.cross:!r.cross));
+ let rows=all.filter(r=>keep(r)||(view==='all'?true:view==='crossed'?r.cross:view==='star'?r.star&&!r.cross:view==='need'?!r.known&&!r.cross:r.known));
  if(S.sellable[prof]!==false)rows=rows.filter(r=>keep(r)||r.sell!=null);
  if((S.hideOut||{})[prof])rows=rows.filter(r=>keep(r)||!r.out);
  if(prof==='cooking'&&S.hideOven)rows=rows.filter(r=>!r.oven);
@@ -70,7 +71,7 @@ function renderProf(prof){
  tb.innerHTML=rows.map(r=>{const q2=P[r.product]?P[r.product].q:(TKI[r.product]?({UNCOMMON:2,RARE:3,EPIC:4}[TKI[r.product].q]||1):1);const sub=[(prof==='cooking'&&COOK[r.name]?COOK[r.name][0]:BUFF[r.product])||(r.skill?'Skill '+r.skill:''),r.qty>1?'makes '+r.qty:''].filter(Boolean).join(' · ');
   return `<tr data-rid="${r.rid}" class="${r.cross?'crossed':''}${r.out?' outlier':''}" ${r.out?`title="Ignored as an outlier: ${esc(r.outWhy)}"`:''} style="cursor:pointer">
   <td><div class="nm"><span class="caret">${open.has(prof+r.rid)?'▾':'▸'}</span>${icon(r.product)}<div class="q${q2}">${link(r.product,r.name)} <button class="ib${r.star?' on':''}" data-act="stars" data-rid="${r.rid}" title="${r.star?'Unstar':'Star: I make this regularly'}" aria-pressed="${r.star}">★</button><button class="ib x" data-act="cross" data-rid="${r.rid}" title="${r.cross?'I have this recipe again':'Cross out: I don\'t have this recipe'}">${r.cross?'↺':'✕'}</button>${cartBtn(`craft:${prof}:${r.rid}:${batchOf(r)}`,`Add ${batchOf(r)} craft${batchOf(r)===1?'':'s'} to your shopping list`)}
-   <small>${esc(sub)}${r.cdh!=null?` · <span class="w">${r.salt?'1 per 3 days (Salt Shaker)':(r.cd?'1 per '+fmtH(r.cdh):fmtH(r.cdh)+' cooldown')+(r.xm?' · shared with all transmutes':'')}</span>`:''}${r.out?` · <span class="w">⚠ ${esc(r.outWhy)}</span>`:''}${prof==='cooking'?' '+stIcon(r.rid):''}</small><div class="chips">${r.parts.filter(p=>p.made||!p.isV).map(p=>p.made?madeChip(p.r):chip(p.r)).join('')}</div></div></div></td>
+   <small>${r.trainer?'':`<button class="have" data-act="know" data-rid="${r.rid}" aria-pressed="${r.known}" title="${r.known?'You have this recipe. Press if you don\'t':'Press if you\'ve learned this recipe, so the desk can recommend it'}">${r.known?'✓ I have this':'I have this recipe'}</button> `}${esc(sub)}${r.cdh!=null?` · <span class="w">${r.salt?'1 per 3 days (Salt Shaker)':(r.cd?'1 per '+fmtH(r.cdh):fmtH(r.cdh)+' cooldown')+(r.xm?' · shared with all transmutes':'')}</span>`:''}${r.out?` · <span class="w">⚠ ${esc(r.outWhy)}</span>`:''}${prof==='cooking'?' '+stIcon(r.rid):''}</small><div class="chips">${r.parts.filter(p=>p.made||!p.isV).map(p=>p.made?madeChip(p.r):chip(p.r)).join('')}</div></div></div></td>
   <td><b>${coin(r.inc)}</b>${rangeText(r)}${r.makes?`<small class="m" style="display:block">~${few(r.makes*r.yld)} sold</small>`:''}${supplyText(r)}</td>
   <td>${coin(r.sell)}</td><td>${r.spd!=null?Math.round(r.spd).toLocaleString('en-GB')+(r.est?' <small class="m">est.</small>':''):'–'}${crowdText(r.product)}</td>
   <td>${coin(r.cost)}${r.nMade?`<small class="mkt" title="Making ${r.nMade} of the materials yourself instead of buying">⚒ ${r.subSave>0?'saves '+plain(r.subSave):'crafted'}</small>`:''}</td>
@@ -81,13 +82,13 @@ function renderProf(prof){
  $('sort-'+prof).value=k;$('hint-'+prof).textContent=(k==='name'?(d>0?'A to Z':'Z to A'):d<0?'highest first':'lowest first');
  // cards: recipes you have, that sell
  const ok=all.filter(r=>!r.cross&&!r.out&&r.sell!=null&&!(prof==='cooking'&&S.hideOven&&r.oven)&&!r.xm);
- const byInc=ok.filter(r=>r.inc>0&&(r.solid||r.star)).sort((a,b)=>b.inc-a.inc),by100=ok.filter(r=>r.p100>0&&r.days!=null&&r.days<=7).sort((a,b)=>b.p100-a.p100),gem=byInc.filter(r=>!r.star&&r.solid)[0];
+ const byInc=ok.filter(r=>r.known&&r.inc>0&&(r.solid||r.star)).sort((a,b)=>b.inc-a.inc),by100=ok.filter(r=>r.known&&r.p100>0&&r.days!=null&&r.days<=7).sort((a,b)=>b.p100-a.p100),gem=ok.filter(r=>!r.known&&r.inc>0&&r.solid).sort((a,b)=>b.inc-a.inc)[0];
  const card=(l,r,v,s)=>r?`<div class="card"><div class="lbl">${l}</div>${icon(r.product)}<div><div class="v">${v}</div><div class="s">${esc(r.name)}${s?' · '+s:''}</div></div></div>`:`<div class="card"><div class="lbl">${l}</div><span></span><div class="s">Nothing yet</div></div>`;
  const perDay=r=>r?coin(r.inc)+'<small class="m" style="font-size:13px;font-weight:500"> / day</small>':'';
  const matIds=[...new Set(ok.filter(r=>r.star).flatMap(r=>r.parts.filter(p=>!p.isV&&!p.made).map(p=>p.r)))].map(id=>({id,s:sig(id)})).filter(x=>x.s!=null).sort((a,b)=>a.s-b.s);
  $('cards-'+prof).innerHTML=card('★ Recommended steady earner (profit per day)',byInc[0],perDay(byInc[0]),byInc[0]?`${rangeOf(byInc[0])?rangeOf(byInc[0])+' · ':''}sell ~${few(byInc[0].makes*byInc[0].yld)} a day · ${coin(byInc[0].p1/byInc[0].yld)} profit each`:'')
   +card(prof==='cooking'?'Best 100 crafts that sell within a week':'Best stack that sells within a week',by100[0],by100[0]?coin(by100[0].p100):'',by100[0]?`${by100[0].stk?'stack of '+by100[0].stk+' · ':''}costs ${coin(by100[0].c100)} · ${by100[0].days==null?'':by100[0].days<1?'sells in under a day':'~'+by100[0].days.toFixed(1)+' days to sell'}`:'')
-  +card('💎 Hidden gem: best earner you haven\'t starred',gem,perDay(gem),gem?`${gem.trainer?'from a trainer':gem.patAH?'pattern on AH '+coin(gem.patAH.p):'needs its recipe item'} · ${(gem.margin*100).toFixed(0)}% margin`:'')
+  +card('💎 Worth learning: best earner you don\'t have',gem,perDay(gem),gem?`${gem.trainer?'from a trainer':gem.patAH?'pattern on AH '+coin(gem.patAH.p):'needs its recipe item'} · ${(gem.margin*100).toFixed(0)}% margin`:'')
   +(matIds[0]?`<div class="card"><div class="lbl">Cheapest ★ material vs its 7-day average</div>${icon(matIds[0].id)}<div><div class="v ${matIds[0].s<=-.1?'g':''}">${(matIds[0].s*100).toFixed(0)}%</div><div class="s">${esc(nameOf(matIds[0].id))} · ${coin(ahOf(matIds[0].id))}</div></div></div>`:'');
 }
 

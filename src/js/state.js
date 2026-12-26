@@ -6,7 +6,7 @@ const REFINED=15409,DEEPROCK=8150,SALT_CD_H=71;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF={region:'eu',ruleset:'pvp',faction:'alliance',basis:'mkt',sales:'sure',share:20,cap:500,cut:5,listH:24,mc:50,ownSalt:false,useBW:true,hon:true,pvp3:true,bart:10,stack:'add',auto:false,tab:'home',
- sub:true,have:null,stars:{},cross:{},plan:{},view:{cooking:'all',leatherworking:'all',alchemy:'all'},sellable:{cooking:true,leatherworking:true,alchemy:true},q:{cooking:'',leatherworking:'',alchemy:''},
+ sub:true,have:null,stars:{},cross:{},know:{},plan:{},view:{cooking:'all',leatherworking:'all',alchemy:'all'},sellable:{cooking:true,leatherworking:true,alchemy:true},q:{cooking:'',leatherworking:'',alchemy:''},
  sort:{cooking:{k:'p100',d:-1},leatherworking:{k:'p0',d:-1},alchemy:{k:'p0',d:-1}},sortM:{k:'pct',d:1}};
 const FRESH=(()=>{try{return !localStorage.getItem('jikkygolddesk')}catch(e){return false}})();
 let S;try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem('jikkygolddesk')||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}

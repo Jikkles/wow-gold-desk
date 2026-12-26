@@ -255,6 +255,21 @@ check("tabs: professions you don't have wait under More", async open => {
   await d.page.click("#barBtn"); await d.page.click("#setupBtn"); await d.page.check('#su-profs [value="tailoring"]'); await d.page.click("#su-form .primary"); await d.page.waitForFunction(() => !document.querySelector('#profTabs [data-t="tailoring"]').hidden); assert.deepEqual(await shown(), ["cooking", "leatherworking", "tailoring"]);
   d = await open({ saved: { ...PLAIN, have: [] } }); assert.equal((await shown()).length, 8); assert.equal(await d.page.isVisible("#moreProf"), false);
 });
+check("I have this recipe: patterns only count once you say so", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "leatherworking", v5: 1, hideOut: {} } }), row = '#tbl-leatherworking tr[data-rid="9202"]', btn = d.page.locator(row + ' [data-act="know"]'), cards = () => d.page.innerText("#cards-leatherworking");
+  const steady = async () => (await cards()).split("Worth learning")[0], show = v => d.page.selectOption("#view-leatherworking", v), there = () => d.page.locator(row).count();
+  assert.ok(!/Thick Test Armor/.test(await steady())); assert.match((await cards()).split("Worth learning")[1], /Thick Test Armor/);
+  assert.equal(await d.page.locator('tr[data-rid="9201"] [data-act="know"]').count(), 0, "a trainer teaches this one");
+  await show("mine"); assert.equal(await there(), 0); await show("need"); assert.equal(await there(), 1); await show("all");
+  await btn.click(); assert.equal(await btn.getAttribute("aria-pressed"), "true"); assert.equal(await d.page.locator("#tbl-leatherworking tr.det").count(), 0, "doesn't open the row");
+  assert.match(await steady(), /Thick Test Armor/); await show("need"); assert.equal(await there(), 0); await show("mine"); assert.equal(await there(), 1);
+  assert.ok(await d.desk("planCrafts().rows.some(x=>x.r.rid===9202)")); assert.deepEqual(await d.desk("readBackup(backupText()).know"), { leatherworking: [9202] });
+  await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML)); assert.equal(await there(), 1, "remembered"); await show("all");
+  await d.page.click(row + ' [data-act="cross"]'); assert.equal(await btn.getAttribute("aria-pressed"), "false"); await btn.click(); assert.deepEqual(await d.desk("[S.cross.leatherworking,S.know.leatherworking]"), [[], [9202]], "having it uncrosses it");
+  await d.page.click(row + ' [data-act="stars"]'); await btn.click(); assert.deepEqual(await d.desk("[S.stars.leatherworking,S.know.leatherworking]"), [[], []], "not having it unstars it");
+  await d.page.click('nav.tabs [data-t="home"]'); await d.page.click('[data-have="leatherworking:9202"]'); assert.match(await d.page.locator(".hp").nth(1).innerText(), /Thick Test Armor/);
+  await d.page.click("#toast [data-undo]"); assert.ok(!/Thick Test Armor/.test(await d.page.locator(".hp").nth(1).innerText())); assert.deepEqual(d.errors, []);
+});
 check("craft tables: a few columns, the rest a click away and still sortable", async open => {
   for (const size of [[1440, 900], [390, 844]]) {
     const d = await open({ saved: { ...PLAIN, mc: 50, tab: "cooking", v5: 1, hideOut: {}, sort: { cooking: { k: "p100", d: -1 } } }, size });

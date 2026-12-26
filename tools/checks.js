@@ -759,7 +759,7 @@ check("My sales: projections carry on your real gold, and say what TSM didn't re
   const d = await open({ saved: PLAIN }); await ledgerLoad(d); await d.page.click("#statTab");
   const p = await d.desk("(()=>{const p=statProject(tsmHere(),3);return{...p,a:p.at(7)}})()");
   assert.equal(p.n, 3); near(p.rate, 2000, "6000 over 3 days"); near(p.a.mid, 37000 + 14000, "in a week"); assert.ok(p.a.lo < p.a.mid && p.a.hi > p.a.mid);
-  near(p.inn - p.out + p.other, 2000, "adds up"); near(p.out, 10900 / 3, "spent a day"); assert.match(await d.page.innerText("#statProj"), /Now[\s\S]*3\.7g[\s\S]*Fri,? 1 Jan/);
+  near(p.inn - p.out + p.other, 2000, "adds up"); near(p.out, 10900 / 3, "spent a day"); assert.match(await d.page.innerText("#statHow"), /without TSM recording why/); assert.match(await d.page.innerText("#statProj"), /Now[\s\S]*3\.7g[\s\S]*Fri,? 1 Jan/);
   assert.equal(await d.desk("statProject({...tsmHere(),gold:{}},14)"), null); assert.deepEqual(d.errors, []);
 });
 check("My sales: without a ledger it says what to do, and an older copy is read again", async open => {

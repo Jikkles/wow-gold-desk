@@ -12,8 +12,8 @@ function statRange(h){const end=statEnd(),first=h.led.reduce((m,r)=>Math.min(m,r
  if(statSpan[0]==='d'){const d=statSpan==='d0'?end:statSpan==='d1'?end-DAY:+statSpan.slice(1);return[d,d]}return[Math.max(first,end-(statSpan-1)*DAY),end]}
 
 // ---------- projections ----------
-// Your gold itself is what's carried forward, not sales less purchases: TSM doesn't record lost deposits, training or quest gold, and
-// they add up. Only full days count. The range is where 8 in 10 outcomes would land if days keep varying as much as they have.
+// Your gold itself is what's carried forward, not sales less purchases: what TSM records doesn't add up to the change in
+// your gold (it leaves out deposits, training and quest gold, for a start). Only full days count. The range is where 8 in 10 outcomes would land if days keep varying as much as they have.
 function statProject(h,span){const last=statEnd()-DAY,days=Object.keys(h.gold).map(Number),n=days.length?Math.min(span,Math.round((last-Math.min(...days))/DAY)):0;if(n<3)return null;
  const ch=Array.from({length:n},(_,i)=>h.gold[last-i*DAY]-h.gold[last-(i+1)*DAY]),rate=ch.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(ch.reduce((a,b)=>a+(b-rate)**2,0)/(n-1));
  const s=statSum(h.led.filter(r=>r[0]<=last&&r[0]>last-n*DAY)),inn=s.inn/n,out=s.out/n;
@@ -62,7 +62,7 @@ function renderStats(){const h=tsmHere(),has=!!(h&&h.led);$('statNone').hidden=h
  const span=STAT_SPANS.includes(+S.statBase)?+S.statBase:14,p=statProject(h,span);$('statBase').value=span;
  $('statProj').innerHTML=card(`Now${isNow?'':', '+statDay(end)}`,gold0(h.money),h.chars.length>1?`across ${h.chars.length} characters`:'on your character')
   +(p?[[7,'In a week'],[14,'In 2 weeks'],[30,'In 30 days']].map(([d,l])=>{const x=p.at(d);return card(`${l} · ${statDay(end+d*DAY)}`,gold0(x.mid),`likely ${gold0(x.lo)} to ${gold0(x.hi)}<br>selling about ${gold0(p.inn*d)}`)}).join(''):'');
- $('statHow').innerHTML=!p?'Projections need at least 3 full days of TSM\'s gold log.':`On an average day over ${p.n<span?'the':'the last'} ${p.n} full days${p.n<span?' TSM has':''}, you took in <b>${gold0(p.inn)}</b> and spent <b>${gold0(p.out)}</b>${Math.abs(p.other)>=1000?`. Another <b>${gold0(Math.abs(p.other))}</b> a day ${p.other<0?'went on':'came from'} things TSM doesn't record, such as ${p.other<0?'lost auction deposits, training and gold sent to others':'quests, looted gold and gold sent to you'}`:''}. So your gold went <b class="${p.rate<0?'w':'g'}">${p.rate<0?'down':'up'} ${gold0(Math.abs(p.rate))} a day</b>.`;
+ $('statHow').innerHTML=!p?'Projections need at least 3 full days of TSM\'s gold log.':`On an average day over ${p.n<span?'the':'the last'} ${p.n} full days${p.n<span?' TSM has':''}, you took in <b>${gold0(p.inn)}</b> and spent <b>${gold0(p.out)}</b>${Math.abs(p.other)>=1000?`. Another <b>${gold0(Math.abs(p.other))}</b> a day ${p.other<0?'left your gold without TSM recording why. Lost auction deposits are probably part of it':'came in without TSM recording why. Quests and looted gold are probably part of it'}`:''}. Overall, your gold went <b class="${p.rate<0?'w':'g'}">${p.rate<0?'down':'up'} ${gold0(Math.abs(p.rate))} a day</b>.`;
  // the days picked
  const [from,to]=statRange(h),one=from===to,rows=h.led.filter(r=>r[0]>=from&&r[0]<=to),s=statSum(rows),days=Math.round((to-from)/DAY)+1,sold=statSold(h,rows),spent=statSpent(rows),src=statSources(sold);
  const label=t=>t===end&&isNow?'Today':t===end-DAY&&isNow?'Yesterday':statDay(t),on=one&&statSpan[0]==='d'?(to===end?'d0':to===end-DAY?'d1':''):statSpan;
@@ -71,7 +71,7 @@ function renderStats(){const h=tsmHere(),has=!!(h&&h.led);$('statNone').hidden=h
  $('statWhen').textContent=single?statDay(from,{weekday:'long',day:'numeric',month:'long'}):`${dayText(from)} to ${dayText(to)}`;
  const known=sold.filter(x=>x.profit!=null),made=known.reduce((t,x)=>t+x.profit,0),best=[...known].sort((a,b)=>b.profit-a.profit)[0],a=v=>one?'':` · ${gold0(v/days)} a day`;
  $('statCards').innerHTML=card('Money in',gold0(s.inn),`${num(s.n)} auction${s.n===1?'':'s'} sold${a(s.inn)}`)+card('Money out',gold0(s.out),`${spent.length?'most on '+esc([...spent].sort((x,y)=>y.c-x.c)[0].name):'nothing spent'}${a(s.out)}`)
-  +card('In minus out',`<span class="${s.net<0?'w':'g'}">${s.net>0?'+':''}${gold0(s.net)}</span>`,'counts materials the day you buy them')+card('Profit on what you sold, estimated',`<span class="${made<0?'w':'g'}">${gold0(made)}</span>`,best&&best.profit>0?`most from ${esc(best.name)}, ${gold0(best.profit)}`:'nothing sold');
+  +card('In minus out',`<span class="${s.net<0?'w':'g'}">${s.net>0?'+':''}${gold0(s.net)}</span>`,'only what TSM records')+card('Profit on what you sold, estimated',`<span class="${made<0?'w':'g'}">${gold0(made)}</span>`,best&&best.profit>0?`most from ${esc(best.name)}, ${gold0(best.profit)}`:'nothing sold');
  document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent'])$('stat-'+v).hidden=v!==statView;
  if(statView==='days'){$('statChart').innerHTML=one?'':statBars(h,from,to);const list=[];for(let t=to;t>=from;t-=DAY)list.push({t,...statSum(rows.filter(r=>r[0]===t)),gold:h.gold[t]});
   statTable('statDayT',[['','Day',r=>`<button class="lk" data-day="${r.t}">${label(r.t)}</button>`],['','Auctions sold',r=>num(r.n)],['','Money in',r=>gold0(r.inn)],['','Money out',r=>gold0(r.out)],['','In minus out',r=>`<span class="${r.net<0?'w':r.net>0?'g':'m'}">${r.net>0?'+':''}${gold0(r.net)}</span>`],['','Gold at the end',r=>gold0(r.gold)]],list,null,'Nothing here.')}

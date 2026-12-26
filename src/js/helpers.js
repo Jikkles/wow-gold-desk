@@ -53,7 +53,8 @@ const hoursDay=()=>+S.gatherH>0?+S.gatherH:2;
 const FULL_DAYS=1,CROWD=.85;
 const stockDays=id=>{const q=(P[id]||FA[id]||{}).qty??(TA[id]||{}).listed,v=avgSold(id);return q>0&&v>0?q/v:null};
 const crowding=id=>{const d=stockDays(id);return d>FULL_DAYS?(FULL_DAYS/d)**CROWD:1};
-const shareOf=id=>Math.min(100,Math.max(1,+S.share||20))/100*(id==null?1:crowding(id));
+// (with TSM connected, what you've really won stands in for the guess: see tsm.js)
+const shareOf=id=>{const guess=Math.min(100,Math.max(1,+S.share||20))/100*(id==null?1:crowding(id));return id==null?guess:realShare(id,guess)};
 const soldDay=id=>avgSold(id);
 const vendorPays=id=>VS[id]??((TA[id]||{}).sell||0);
 // deposits you'd expect to lose for each one sold: 5/20/60% of the vendor price each time a listing expires
@@ -78,8 +79,10 @@ const crossed=(prof,rid)=>(S.cross[prof]||[]).includes(rid);
 // Trainer recipes are yours unless crossed out; any other counts once you say so, or star it. Having no pattern in the feed isn't enough to
 // be a trainer's: quest, reputation and specialist recipes have none either. Ones yellow by 20 are what a new crafter starts with.
 const fromTrainer=(prof,x)=>!(x.taught_by||[]).length&&(LEARN[prof][x.recipe]!=null||x.yellow!=null&&x.yellow<=20);
+// recipes that start as yours: the ones TSM has seen you know, or a trainer's where it hasn't looked
+const startsMine=(prof,x)=>tsmKnows(prof,x.recipe)??fromTrainer(prof,x);
 const learnt=(prof,rid)=>starred(prof,rid)||(S.know[prof]||[]).includes(rid);
-function setHave(prof,rid,has){const without=k=>{S[k][prof]=(S[k][prof]||[]).filter(x=>x!==rid)};const x=REC[prof].find(x=>x.recipe===rid),t=!!x&&fromTrainer(prof,x);without('know');without('cross');if(!has){without('stars');if(t)S.cross[prof].push(rid)}else if(!t)S.know[prof].push(rid);save()}
+function setHave(prof,rid,has){const without=k=>{S[k][prof]=(S[k][prof]||[]).filter(x=>x!==rid)};const x=REC[prof].find(x=>x.recipe===rid),t=!!x&&startsMine(prof,x);without('know');without('cross');if(!has){without('stars');if(t)S.cross[prof].push(rid)}else if(!t)S.know[prof].push(rid);save()}
 function toggle(key,prof,rid){const a=S[key][prof]||[];S[key][prof]=a.includes(rid)?a.filter(x=>x!==rid):[...a,rid];save()}
 function sigBadge(id){const s=sig(id);return s==null?'<span class="badge norm">No history</span>':s<=-.1?'<span class="badge buy">Good time to buy</span>':s>=.1?'<span class="badge wait">Pricey, wait</span>':'<span class="badge norm">Normal</span>'}
 function vbadge(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return '<span class="badge vend">Your salt</span>';const s=srcOf(id);if(s==='vendor')return `<span class="badge vend" title="Vendor ${plain(baseVendor(id))} minus your ${discPct()} discount">Vendor −${discPct()}</span>`;if(s==='ahcheap')return `<span class="badge buy" title="Cheaper on the AH than your discounted vendor price of ${plain(vend(id))}">AH beats vendor</span>`;return sigBadge(id)}

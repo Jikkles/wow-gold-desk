@@ -4,7 +4,7 @@
 // Coming back after 4 hours away counts as a new visit; reloading sooner, or a refresh in a hidden tab, doesn't.
 const VISIT_GAP=4*HOUR;
 let SINCE=null,visitOk=false,visitQ=Promise.resolve();
-const flipSet=()=>[S.share,S.cut,S.listH,S.fdays,S.fsell].join();
+const flipSet=()=>[S.share,!!tsmHere('share'),S.cut,S.listH,S.fdays,S.fsell].join();
 // flips: what was good, noted once Blackwater's listings are in
 function markVisit(flips){const key='visit:'+houseWas,ok=visitOk;return visitQ=visitQ.then(async()=>{
  if(key!=='visit:'+houseWas)return;if(!ok){SINCE=null;return}

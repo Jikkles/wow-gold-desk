@@ -21,6 +21,10 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 
 Press `/` to look up any item, with a chart of its price over the last 30 days. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). The **How it works** tab has a guided tour for new visitors and explains the sums.
 
+## TradeSkillMaster (optional)
+
+If you use the TSM addon, Settings can read its saved file for the recipes you know, what you own and your real share of sales. It's read in your browser and never uploaded. Everything works without it.
+
 ## Data
 
 Prices: [Umbral Market](https://umbralmarket.com/forever), [auctionhouse.tk.gg](https://auctionhouse.tk.gg/) and [AHledger](https://ahledger.com/wow-forever/economy), whichever has the newest scan. Tooltips, drop rates and vendor prices: Wowhead and MetaForge. Not affiliated with Blizzard.

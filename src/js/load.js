@@ -71,7 +71,7 @@ async function loadOnce(){visitOk=false;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- await keptSales();renderAll();loadSales();
+ await keptSales();renderAll();loadSales();tsmText();loadTsmShare();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);

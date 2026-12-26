@@ -32,4 +32,4 @@ document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.addEventListener('cl
 addEventListener('popstate',()=>{const t=location.hash.slice(1);if(isTab(t)&&t!==S.tab)goTab(t)});
 if(isTab(location.hash.slice(1)))S.tab=location.hash.slice(1);else if(!isTab(S.tab))S.tab='home';
 if(!location.hash)history.replaceState(null,'','#'+S.tab);
-syncSettings();showTab();(S.setup?Promise.resolve():askSetup()).then(load).then(connectLive);
+syncSettings();showTab();(S.setup?Promise.resolve():askSetup()).then(tsmStart).then(load).then(connectLive);

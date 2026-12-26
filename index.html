@@ -205,6 +205,7 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 @media (max-width:760px){.dfacts,.reags{max-width:calc(100vw - 50px)}.reags{grid-template-columns:minmax(0,1fr)}.reags>.mat{display:flex;gap:4px 6px}.reags span{flex-wrap:wrap;min-width:auto}}
 button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;color:var(--mute);margin-right:4px}button.have[aria-pressed=true]{color:var(--good);border-color:#1f6b43;background:#0f2a1c}
 .ib.havei{padding:10px 6px}.ib.havei:hover{color:var(--good)}
+.tsmparts{display:grid;gap:8px}.tsmparts label{display:flex;gap:8px;align-items:baseline}.path{color:var(--ink);overflow-wrap:anywhere}#tsmErr:empty{display:none}
 </style>
 </head>
 <body>
@@ -221,6 +222,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 <div class="bar">
   <button id="barBtn" aria-expanded="false" aria-controls="opts">⚙ Settings</button>
   <span id="barSum" class="m"></span>
+  <button id="tsmAgain" title="Your browser wants a click before the desk can look at TSM's file again" hidden>Update from TSM</button>
   <span class="spacer"></span>
   <span class="live" id="live"><span class="dot"></span>Live: connecting…</span>
   <label title="Every 2 minutes, checks Umbral, tk.gg and AHledger for a newer scan of your auction house and refreshes only if one has arrived"><input type="checkbox" id="auto"> Check all feeds every 2 min <span id="cd" class="m"></span></label>
@@ -244,6 +246,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
     <label>Bartering <select id="bart"><option value="0">none</option><option value="5">rank 1</option><option value="10">rank 2</option></select></label>
     <b id="discOut"></b></span>
   <span class="grp" title="Cost a material at what it takes to make when one of your professions can make it at least 5% cheaper than buying it"><label><input type="checkbox" id="sub"> Craft materials when cheaper</label></span>
+  <span class="grp" title="Use the TradeSkillMaster addon? The desk can read your recipes, what you own and your real sales from it">TradeSkillMaster (optional): <button id="tsmBtn">Connect…</button></span>
   <span class="grp" title="Settings, stars, crossed-out recipes and your shopping list are only kept in this browser. A backup moves them to another, or gets them back">Backup: <button id="bkSave">Save to a file</button> <button id="bkLoad">Restore…</button><input type="file" id="bkFile" accept=".json,application/json" hidden></span>
   </div>
 </div>
@@ -474,6 +477,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <p><b>Herbalism.</b> Skill needed and spawn points come from Wowhead Forever, collected on 26 Dec 2026, for the one zone where each herb has the most. Swiftthistle, Wildvine, Frilled Lichen, Rosecap, Stranglevine and Death Lotus have no nodes: they're bonuses from other herbs, listed as warcraft.wiki.gg has them. Farming routes group nearby spawn points into stops weighted by price, find the shortest loop through them, and shorten it by dropping the least worthwhile stops, while still passing at least 70% of the zone's herbs by worth. Gold an hour is your Nodes / hour (30 to start with, a guess) times the herbs in a node: 4, which is the 2 Wowhead Forever recorded, doubled by the 17 Dec 2026 hotfix. That hotfix left out herbs tied to one zone without naming them, so Demonsage, Marefoil and Icecap stay at 2.</p>
   <p><b>Mining.</b> Skill needed, and each vein's main zone, come from Wowhead Forever, collected on 26 Dec 2026. It only gives one zone a vein, so the other zones use Wowhead Classic's spawn points; where both have a zone, about 80–95% of them match. Mount Hyjal, Riverglades and Zephras Isle are new, so they only show veins that have one of them as their main zone. Two veins recorded in the same place count as one spot, with either as likely to be up. Silver, Gold and Truesilver mostly turn up on a commoner vein's spot, and nobody records how often, so routes show them but leave them out of the worth. Stones, gems and scarce ores are left out too, so a route is worth a bit more than it says. Which veins give Pyrite, Bauxite and Pitchblende comes from player guides, and Pitchblende's aren't confirmed. The loops are worked out the same way as Herbalism's. Gold an hour is your Veins / hour (30 to start with, a guess) times 3 ore a vein; guides say 2 to 4, and no exact count is recorded. Quest ores, dungeons and obsidian (skill 305) aren't covered.</p>
   <p><b>Levelling.</b> Works out the cheapest route to 300 for any of the eight crafting professions. Yellow and grey points come from Umbral Market's recipe feed. Trainers' learning skills come from Classic 1.12 (the open CMaNGOS database), or the point where Forever turns the recipe yellow if that's lower: Forever moved many Leatherworking, Tailoring and Blacksmithing recipes down, and almost none up. Enchants that go straight onto gear are included here. More notes are on the tab.</p>
+  <p><b>TradeSkillMaster (optional).</b> Under Settings you can connect the TSM addon's saved file. The desk reads it in your browser and uploads none of it. It uses the characters on the realm and faction picked in Settings, and each part can be switched off. <b>Recipes:</b> once TSM has seen a profession's window, only recipes it saw count as yours, plus any you've marked or starred. <b>What you own:</b> bags, bank and mail fill in "Have" on the Shopping list for crafts, and Today's plan leaves out materials you needn't buy and items you've already made or listed. Materials you own still count as a cost, because you could sell them. <b>Your real share:</b> what you sold, against what your auction house sold on the same days, over the last 30. Only days you had some left over (cancelled or expired) count, because selling all of a small batch doesn't show how many you could have sold. An item with 3 such days uses its own share, instead of the setting and the crowded market sum. Once you have 10 in all, other items never count on more than your usual share. The copy it keeps isn't part of a backup.</p>
   <p><b>Backup.</b> Everything you set is kept only in this browser. Settings → Backup saves it to a file you can restore here or on another computer.</p>
   <p><b>Outliers.</b> A recipe is flagged ⚠ Outlier, greyed out and left out of every recommendation (it still sorts in its normal place by whichever column you've picked) when its margin is over 300% and fewer than 20 are listed or sold a day, its sell price is 60%+ away from its 7-day average, or fewer than 3 are listed. Those are almost always thin or mispriced markets, like a fish with one cheap listing. They're hidden by default; untick "Hide outliers" to see them.</p>
   <p><b>Learn from.</b> Trainer, or the pattern's lowest AH price if one is listed, so you can spot a cheap pattern worth buying.</p>
@@ -485,6 +489,25 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 <div id="toast" role="status"></div>
 <aside id="tour" aria-label="Tour" hidden><div aria-live="polite"><small id="tourN" class="m"></small><h3 id="tourH"></h3><p id="tourP"></p></div><div class="tourb"><button id="tourX">End tour</button><span class="spacer"></span><button id="tourBack">Back</button><button id="tourNext" class="primary">Next</button></div></aside>
 <dialog id="itemDlg" aria-label="Item"><button class="ib dx" data-close aria-label="Close">✕</button><div id="itemBody"></div></dialog>
+<dialog id="tsmDlg" aria-labelledby="tsm-h"><button class="ib dx" data-close aria-label="Close">✕</button>
+  <h3 id="tsm-h">Use your TradeSkillMaster data</h3>
+  <p class="m">Optional: the desk works without it. If you use the TSM addon, the desk can read its saved file instead of guessing. The file stays on your computer and nothing in it is uploaded.</p>
+  <div id="tsmOn" hidden>
+    <p id="tsmState"></p>
+    <div class="tsmparts">
+      <label><input type="checkbox" id="tsm-recipes"> <span><b>Recipes you know</b> <small id="tsmN-recipes" class="m"></small></span></label>
+      <label><input type="checkbox" id="tsm-stock"> <span><b>What you own</b> <small id="tsmN-stock" class="m"></small></span></label>
+      <label><input type="checkbox" id="tsm-share"> <span><b>Your real share of sales</b> <small id="tsmN-share" class="m"></small></span></label>
+    </div>
+    <p><button id="tsmRead">Check for a newer save</button> <button id="tsmDrop">Disconnect</button></p>
+  </div>
+  <p><button id="tsmPick"></button> <button id="tsmOnce">Load it once</button><input type="file" id="tsmInput" accept=".lua" hidden></p>
+  <p class="err2 w" id="tsmErr" role="alert"></p>
+  <h4>Where it is</h4>
+  <p class="m">In your World of Warcraft folder: <span class="path">_forever_ › WTF › Account › <i>your account</i> › SavedVariables › TradeSkillMaster.lua</span></p>
+  <p class="m">Chrome and Edge can pick up new saves by themselves, unless WoW is in Program Files, which they won't open. Then, and in other browsers, use <b>Load it once</b> and pick the file again when you want it updated.</p>
+  <p class="m">TSM saves when you log out or type <b>/reload</b>. It only knows a profession's recipes once you've opened that profession's window with TSM on.</p>
+</dialog>
 <dialog id="setupDlg" aria-labelledby="su-h"><form method="dialog" id="su-form">
   <h3 id="su-h">Set up your desk</h3>
   <p class="m">Prices come from your own auction house. You can change this any time under Settings. New here? There's a guided tour on the How it works tab.</p>
@@ -614,7 +637,8 @@ const hoursDay=()=>+S.gatherH>0?+S.gatherH:2;
 const FULL_DAYS=1,CROWD=.85;
 const stockDays=id=>{const q=(P[id]||FA[id]||{}).qty??(TA[id]||{}).listed,v=avgSold(id);return q>0&&v>0?q/v:null};
 const crowding=id=>{const d=stockDays(id);return d>FULL_DAYS?(FULL_DAYS/d)**CROWD:1};
-const shareOf=id=>Math.min(100,Math.max(1,+S.share||20))/100*(id==null?1:crowding(id));
+// (with TSM connected, what you've really won stands in for the guess: see tsm.js)
+const shareOf=id=>{const guess=Math.min(100,Math.max(1,+S.share||20))/100*(id==null?1:crowding(id));return id==null?guess:realShare(id,guess)};
 const soldDay=id=>avgSold(id);
 const vendorPays=id=>VS[id]??((TA[id]||{}).sell||0);
 // deposits you'd expect to lose for each one sold: 5/20/60% of the vendor price each time a listing expires
@@ -639,8 +663,10 @@ const crossed=(prof,rid)=>(S.cross[prof]||[]).includes(rid);
 // Trainer recipes are yours unless crossed out; any other counts once you say so, or star it. Having no pattern in the feed isn't enough to
 // be a trainer's: quest, reputation and specialist recipes have none either. Ones yellow by 20 are what a new crafter starts with.
 const fromTrainer=(prof,x)=>!(x.taught_by||[]).length&&(LEARN[prof][x.recipe]!=null||x.yellow!=null&&x.yellow<=20);
+// recipes that start as yours: the ones TSM has seen you know, or a trainer's where it hasn't looked
+const startsMine=(prof,x)=>tsmKnows(prof,x.recipe)??fromTrainer(prof,x);
 const learnt=(prof,rid)=>starred(prof,rid)||(S.know[prof]||[]).includes(rid);
-function setHave(prof,rid,has){const without=k=>{S[k][prof]=(S[k][prof]||[]).filter(x=>x!==rid)};const x=REC[prof].find(x=>x.recipe===rid),t=!!x&&fromTrainer(prof,x);without('know');without('cross');if(!has){without('stars');if(t)S.cross[prof].push(rid)}else if(!t)S.know[prof].push(rid);save()}
+function setHave(prof,rid,has){const without=k=>{S[k][prof]=(S[k][prof]||[]).filter(x=>x!==rid)};const x=REC[prof].find(x=>x.recipe===rid),t=!!x&&startsMine(prof,x);without('know');without('cross');if(!has){without('stars');if(t)S.cross[prof].push(rid)}else if(!t)S.know[prof].push(rid);save()}
 function toggle(key,prof,rid){const a=S[key][prof]||[];S[key][prof]=a.includes(rid)?a.filter(x=>x!==rid):[...a,rid];save()}
 function sigBadge(id){const s=sig(id);return s==null?'<span class="badge norm">No history</span>':s<=-.1?'<span class="badge buy">Good time to buy</span>':s>=.1?'<span class="badge wait">Pricey, wait</span>':'<span class="badge norm">Normal</span>'}
 function vbadge(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return '<span class="badge vend">Your salt</span>';const s=srcOf(id);if(s==='vendor')return `<span class="badge vend" title="Vendor ${plain(baseVendor(id))} minus your ${discPct()} discount">Vendor −${discPct()}</span>`;if(s==='ahcheap')return `<span class="badge buy" title="Cheaper on the AH than your discounted vendor price of ${plain(vend(id))}">AH beats vendor</span>`;return sigBadge(id)}
@@ -657,7 +683,7 @@ function makeCosts(prof){
  if(_mk[prof])return _mk[prof];
  const cost={},how={},need=reagSet(),get=id=>{if(cost[id]===undefined)cost[id]=priceOf(id,prof);return cost[id]};
  if(S.sub!==false){
-  const recs=[...new Set([...(S.have||[]),prof])].flatMap(p=>REC[p].filter(x=>need.has(x.product)&&x.product!==REFINED&&CDH[x.recipe]==null&&!(S.ownSalt&&x.reagents.some(z=>z[0]===REFINED))&&!crossed(p,x.recipe)).map(x=>({p,x,y:recYield(p,x)})));
+  const recs=[...new Set([...(S.have||[]),prof])].flatMap(p=>REC[p].filter(x=>need.has(x.product)&&x.product!==REFINED&&CDH[x.recipe]==null&&!(S.ownSalt&&x.reagents.some(z=>z[0]===REFINED))&&!crossed(p,x.recipe)&&(tsmKnows(p,x.recipe)!==false||learnt(p,x.recipe))).map(x=>({p,x,y:recYield(p,x)})));
   for(let pass=0,again=true;again&&pass<10;pass++){again=false;
    for(const o of recs){let c=0;for(const [r,q] of o.x.reagents){const u=get(r);if(u==null){c=null;break}c+=u*q}if(c==null)continue;
     const id=o.x.product,u=c/o.y,buy=priceOf(id,prof),cur=get(id);if((buy==null||u<buy*.95)&&(cur==null||u<cur-.01)){cost[id]=u;how[id]=o;again=true}}}}
@@ -670,12 +696,14 @@ function rawMats(prof,reagents){const mk=makeCosts(prof),need=new Map();
 function bestCount(p,want,raw){if(!(p>0))return want;let hi=want;for(const m of raw)hi=Math.min(hi,listedOf(m.id)/m.q);
  const tight=raw.filter(m=>buyable(m.id)<m.q*hi);if(!tight.length)return hi;const f=n=>p*n-tight.reduce((t,m)=>t+bulkExtra(m.id,m.q*n,m.u),0);
  if(f(hi)>=f(hi*.999))return hi;let lo=0;for(let i=0;i<40;i++){const a=lo+(hi-lo)/3,b=hi-(hi-lo)/3;f(a)<f(b)?lo=a:hi=b}return(lo+hi)/2}
-// Everything to buy and make for a list of materials {id: how many}: whole crafts only, shared materials added up first
-function expandMats(prof,needs){
+// Everything to buy and make for a list of materials {id: how many}: whole crafts only, shared materials added up first.
+// own: {id: how many} already made, used up before making more
+function expandMats(prof,needs,own={}){
  const {how}=makeCosts(prof),need={...needs},order=[],seen=new Set(),buy={},make=[];
  const walk=id=>{if(seen.has(id))return;seen.add(id);if(how[id])for(const [r] of how[id].x.reagents)walk(r);order.unshift(id)};
  Object.keys(needs).forEach(id=>walk(+id));
- for(const id of order){const n=need[id];if(!n)continue;const h=how[id];if(!h){buy[id]=n;continue}
+ for(const id of order){let n=need[id];if(!n)continue;const h=how[id];if(!h){buy[id]=n;continue}
+  const had=Math.min(n,own[id]||0);if(had){own[id]-=had;n-=had;if(n<1e-9)continue}
   const crafts=Math.ceil(n/h.y-1e-9);make.unshift({id,n,crafts,prof:h.p,rid:h.x.recipe});for(const [r,q] of h.x.reagents)need[r]=(need[r]||0)+q*crafts}
  return{buy,make}}
 // "2× Thick Leather + 1× Salt" for a material worth making
@@ -714,7 +742,7 @@ function calc(prof,list=REC[prof]){
   return{yld,nomc,dep,bwCost:bwOk?bwCost:null,bwSave:bwOk?cost-bwCost:null,rid:x.recipe,name:x.name,product:x.product,qty,skill:x.skill,parts,miss,cost:miss?null:cost,subSave:miss||noBuy?0:buyCost-cost,nMade:parts.filter(p=>p.made).length,matSig:noBuy||!costAvg?null:(buyCost-costAvg)/costAvg,
    sell,sellSig:a&&mkt?(mkt-a)/a:null,spd,est:sl.est,sl,p0,p1,margin,stk,stkUnk:STK_UNK.has(x.product),c100:miss||cd?null:cost*batch+ex,p100:p1==null||cd?null:p1*batch-ex,days:cd?null:(mine?made/mine:null),inc,incLow,incHi,supply,raw,want,makes,solid:spd>=2&&lst>=3,mine:lim&&mine?Math.min(mine,capDay*yld):mine,cd,cdh,salt,xm:prof==='alchemy'&&/^Transmute:/.test(x.name),out:!!outWhy,outWhy,
    verdict:outWhy?'out':p1==null?'none':p1<0?'skip':margin<.2?'thin':'cook',trainer:fromTrainer(prof,x),pattern:!!(x.taught_by||[]).length,patAH,
-   star:starred(prof,x.recipe),cross:crossed(prof,x.recipe),learnt:learnt(prof,x.recipe),known:!crossed(prof,x.recipe)&&(fromTrainer(prof,x)||learnt(prof,x.recipe)),oven:OVEN.has(x.recipe)}
+   star:starred(prof,x.recipe),cross:crossed(prof,x.recipe),learnt:learnt(prof,x.recipe),tsm:tsmKnows(prof,x.recipe),known:!crossed(prof,x.recipe)&&(startsMine(prof,x)||learnt(prof,x.recipe)),oven:OVEN.has(x.recipe)}
  })}
 
 // ---------- profession tabs ----------
@@ -797,7 +825,7 @@ function renderProf(prof){
  tb.innerHTML=rows.map(r=>{const q2=P[r.product]?P[r.product].q:(TKI[r.product]?({UNCOMMON:2,RARE:3,EPIC:4}[TKI[r.product].q]||1):1);const sub=[(prof==='cooking'&&COOK[r.name]?COOK[r.name][0]:BUFF[r.product])||(r.skill?'Skill '+r.skill:''),r.qty>1?'makes '+r.qty:''].filter(Boolean).join(' · ');
   return `<tr data-rid="${r.rid}" class="${r.cross?'crossed':''}${r.out?' outlier':''}" ${r.out?`title="Ignored as an outlier: ${esc(r.outWhy)}"`:''} style="cursor:pointer">
   <td><div class="nm"><span class="caret">${open.has(prof+r.rid)?'▾':'▸'}</span>${icon(r.product)}<div class="q${q2}">${link(r.product,r.name)} <button class="ib${r.star?' on':''}" data-act="stars" data-rid="${r.rid}" title="${r.star?'Unstar':'Star: I make this regularly'}" aria-pressed="${r.star}">★</button><button class="ib x" data-act="cross" data-rid="${r.rid}" title="${r.cross?'I have this recipe again':'Cross out: I don\'t have this recipe'}">${r.cross?'↺':'✕'}</button>${cartBtn(`craft:${prof}:${r.rid}:${batchOf(r)}`,`Add ${batchOf(r)} craft${batchOf(r)===1?'':'s'} to your shopping list`)}
-   <small>${`<button class="have" data-act="know" data-rid="${r.rid}" aria-pressed="${r.known}" title="${r.known?(r.trainer?'A trainer teaches this, so it starts as yours':'You have this recipe')+'. Press if you don\'t':'Press if you\'ve learned this recipe, so the desk can recommend it'}">${r.known?'✓ I have this':'I have this recipe'}</button> `}${esc(sub)}${r.cdh!=null?` · <span class="w">${r.salt?'1 per 3 days (Salt Shaker)':(r.cd?'1 per '+fmtH(r.cdh):fmtH(r.cdh)+' cooldown')+(r.xm?' · shared with all transmutes':'')}</span>`:''}${r.out?` · <span class="w" style="white-space:normal">⚠ ${esc(r.outWhy)}</span>`:''}${prof==='cooking'?' '+stIcon(r.rid):''}</small><div class="chips">${r.parts.filter(p=>p.made||!p.isV).map(p=>p.made?madeChip(p.r):chip(p.r)).join('')}</div></div></div></td>
+   <small>${`<button class="have" data-act="know" data-rid="${r.rid}" aria-pressed="${r.known}" title="${r.known?(r.tsm?'TSM has seen that you know this':r.trainer&&r.tsm==null?'A trainer teaches this, so it starts as yours':'You have this recipe')+'. Press if you don\'t':'Press if you\'ve learned this recipe, so the desk can recommend it'}">${r.known?'✓ I have this':'I have this recipe'}</button> `}${esc(sub)}${r.cdh!=null?` · <span class="w">${r.salt?'1 per 3 days (Salt Shaker)':(r.cd?'1 per '+fmtH(r.cdh):fmtH(r.cdh)+' cooldown')+(r.xm?' · shared with all transmutes':'')}</span>`:''}${r.out?` · <span class="w" style="white-space:normal">⚠ ${esc(r.outWhy)}</span>`:''}${prof==='cooking'?' '+stIcon(r.rid):''}</small><div class="chips">${r.parts.filter(p=>p.made||!p.isV).map(p=>p.made?madeChip(p.r):chip(p.r)).join('')}</div></div></div></td>
   <td><b>${coin(r.p100)}</b>${r.stk&&r.p100!=null?`<small class="m" style="display:block"${r.stkUnk?' title="Stack size not found in the game data, so costed as 1"':''}>${r.stk>1?'stack of '+r.stk:'one item'}</small>`:''}</td>
   <td><b>${coin(r.inc)}</b>${rangeText(r)}${r.makes?`<small class="m" style="display:block">~${few(r.makes*r.yld)} sold</small>`:''}${supplyText(r)}</td>
   <td>${coin(r.sell)}${spikeText(r.product)}</td><td>${r.spd!=null?Math.round(r.spd).toLocaleString('en-GB')+(r.est?' <small class="m">est.</small>':'')+soldText(r.sl):'–'}${crowdText(r.product)}</td>
@@ -842,7 +870,7 @@ async function loadFlips(){if(!meta.bwHouse||S.faction==='neutral'){$('flipT').q
 let _reag=null,_reagN=-1;function reagSet(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_reag&&_reagN===n)return _reag;_reag=new Set();for(const p in REC)for(const x of REC[p])for(const [r] of x.reagents)_reag.add(r);_reagN=n;return _reag}
 let _teach=null,_teachN=-1;function teachMap(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_teach&&_teachN===n)return _teach;_teach={};for(const p in REC)for(const x of REC[p])for(const t of (x.taught_by||[]))_teach[t]={prof:p,name:x.name,rid:x.recipe};_teachN=n;return _teach}
 function isRecipe(r){return r.cat==='Recipe'||!!teachMap()[r.id]||/^(Pattern|Plans|Schematic|Formula|Recipe|Manual|Blueprint):/.test(r.name)}
-function teaches(id){const t=teachMap()[id];if(!t)return '';return `Teaches ${PROFS[t.prof].label}: ${t.name}${learnt(t.prof,t.rid)&&!crossed(t.prof,t.rid)?' · you have this':''}${crossed(t.prof,t.rid)?' · you\'ve crossed this out (don\'t have it)':''}`}
+function teaches(id){const t=teachMap()[id];if(!t)return '';return `Teaches ${PROFS[t.prof].label}: ${t.name}${(learnt(t.prof,t.rid)||tsmKnows(t.prof,t.rid))&&!crossed(t.prof,t.rid)?' · you have this':''}${crossed(t.prof,t.rid)?' · you\'ve crossed this out (don\'t have it)':''}`}
 function usedBy(id){const ps=[];for(const p in REC)if(REC[p].some(x=>x.reagents.some(z=>z[0]===id)))ps.push(PROFS[p].label);return ps.length?'Used in '+ps.join(', '):''}
 function avg7All(id){const x=HALL[id];if(!x)return null;const prev=x.slice(-8,-1).filter(Boolean).map(v=>v[1]).filter(v=>v>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
 function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fdays||2),out=[];
@@ -918,6 +946,112 @@ async function loadSales(){if(salesBusy){salesAgain=true;return}const key=salesK
  await Promise.all(Array.from({length:SALES_AT_ONCE},one));salesBusy=false;
  if(got&&key===salesKey()){try{await idbDo('readwrite',s=>s.put({...WK},key))}catch(e){}renderAll()}
  if(salesAgain){salesAgain=false;loadSales()}}
+// ---------- TradeSkillMaster (optional) ----------
+// Someone who uses TSM can point the desk at its saved file, for the recipes they know, what they own and the share of sales they really
+// win. The file is read in this browser and never sent anywhere. With none connected, every function here steps aside.
+// TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left}}}
+let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
+const TSM_DAYS=30,TSM_ITEMS=60;
+const tsmOn=k=>(S.tsm||{})[k]!==false;
+// a Lua table written by the game, as nested objects
+function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(text);if(!m)return null;let i=m.index+m[0].length;
+ const bad=()=>{throw new Error('the file looks cut short. Try again in a moment')};
+ const gap=()=>{for(;;){while(i<text.length&&text.charCodeAt(i)<=32)i++;if(!text.startsWith('--',i))return;i=text.indexOf('\n',i);if(i<0)i=text.length}};
+ const str=()=>{let j=++i;for(;text[j]!=='"';j++){if(j>=text.length)bad();if(text[j]==='\\')j++}const s=text.slice(i,j);i=j+1;return s.includes('\\')?s.replace(/\\([\s\S])/g,(_,c)=>c==='n'?'\n':c==='r'?'\r':c):s};
+ const val=()=>{gap();if(text[i]==='"')return str();
+  if(text[i]==='{'){i++;const o=Object.create(null);for(let n=1;;){gap();if(i>=text.length)bad();if(text[i]==='}'){i++;return o}
+   let k;if(text[i]==='['){i++;k=val();gap();if(text[i++]!==']')bad();gap();if(text[i++]!=='=')bad()}else k=n++;
+   o[k]=val();gap();if(text[i]===','||text[i]===';')i++}}
+  const w=/[^\s,;\]{}]+/y;w.lastIndex=i;const t=w.exec(text);if(!t)bad();i+=t[0].length;return t[0]==='true'?true:t[0]==='false'?false:t[0]==='nil'?null:isNaN(t[0])?t[0]:+t[0]};
+ return val()}
+const tsmId=s=>+(/^i:(\d+)/.exec(s)||[])[1]||0;
+// only what the desk uses is kept: no gold, no names of who bought what
+function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if(!db)throw new Error('that isn\'t TSM\'s file. Pick TradeSkillMaster.lua, in SavedVariables');
+ const houses={},who={},house=(realm,side)=>houses[realm.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')+'|'+side.toLowerCase()]??={chars:[],recipes:{},stock:{},listed:{},sold:{},left:{}};
+ const keys=Object.keys(db).map(k=>/^([sfr])@(.+)@internalData@(\w+)$/.exec(k)).filter(Boolean);
+ for(const [k,scope,at_,what] of keys){const v=db[k];
+  if(scope==='s'){const c=/^(.+) - (Alliance|Horde) - (.+)$/.exec(at_);if(!c)continue;const h=house(c[3],c[2]);who[c[1]+'|'+c[3]]=h;if(!h.chars.includes(c[1]))h.chars.push(c[1]);
+   const to=/^(bag|bank|mail)Quantity$/.test(what)?h.stock:what==='auctionQuantity'?h.listed:null;if(to&&v)for(const s in v){const id=tsmId(s);if(id&&v[s]>0)to[id]=(to[id]||0)+v[s]}}
+  else if(scope==='f'&&what==='crafts'){const c=/^(Alliance|Horde) - (.+)$/.exec(at_);if(!c||!v)continue;const h=house(c[2],c[1]);
+   for(const s in v){const id=+(/^c:(\d+)/.exec(s)||[])[1];if(id&&Object.keys(v[s].players||{}).length)h.recipes[id]=1}}}
+ const from=at-(TSM_DAYS+1)*864e5;
+ for(const [k,scope,realm,what] of keys){if(scope!=='r'||!/^csv(Sales|Cancelled|Expired)$/.test(what)||typeof db[k]!=='string')continue;
+  const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),W=g('player'),T_=g('time'),A=g('source');
+  for(const row of rows){const r=row.split(','),t=r[T_]*1000,id=tsmId(r[I]||''),h=who[r[W]+'|'+realm];if(!h||!id||!(t>from)||(what==='csvSales'&&r[A]!=='Auction'))continue;
+   const to=h[what==='csvSales'?'sold':'left'],d=utcDay(t);(to[id]=to[id]||{})[d]=(to[id][d]||0)+(+r[Q]||0)}}
+ if(!Object.keys(houses).length)throw new Error('TSM hasn\'t saved any characters in that file yet');
+ return{at,region,houses}}
+// what TSM knows for the auction house picked above, if that part is switched on
+function tsmHere(part){if(!TSM||TSM.region!==S.region||(part&&!tsmOn(part)))return null;return TSM.houses[S.ruleset+'|'+S.faction]||null}
+
+// ---------- recipes ----------
+// true or false once TSM has seen this profession's window, else null: then trainer recipes are assumed, as without TSM.
+// Matched on spell ids, so the game's language doesn't matter
+const tsmRec=new WeakMap();
+function tsmKnows(prof,rid){const h=tsmHere('recipes');if(!h||!REC[prof].length)return null;let by=tsmRec.get(h);if(!by)tsmRec.set(h,by={});
+ if(by[prof]===undefined){const s=[...REC[prof],...(RECX[prof]||[])].filter(x=>h.recipes[x.spell]).map(x=>x.recipe);by[prof]=s.length?new Set(s):null}
+ return by[prof]?by[prof].has(rid):null}
+
+// ---------- what you own ----------
+const tsmStock=()=>(tsmHere('stock')||{}).stock||{};
+const tsmMade=id=>{const h=tsmHere('stock');return h?(h.stock[id]||0)+(h.listed[id]||0):0};
+
+// ---------- your real share ----------
+// Only days you sold an item and still had some left (cancelled or expired) count. Selling all of a small batch says nothing about how
+// many you could sell, and counting it would talk you into making fewer and fewer.
+const tsmSpare=(h,id)=>Object.keys(h.sold[id]||{}).filter(d=>(h.left[id]||{})[d]>0);
+function tsmShares(){const h=tsmHere('share');if(!h||tsmVol.key!==salesKey())return null;if(tsmVol.for===h&&tsmVol.got)return tsmVol.got;
+ const items={},all=[];for(const id in tsmVol.items){let mine=0,sold=0,n=0;for(const d of tsmSpare(h,id)){const v=tsmVol.items[id][d];if(!(v>0))continue;const m=Math.min(h.sold[id][d],v);mine+=m;sold+=v;n++;all.push(m/v)}if(n>=3)items[id]=mine/sold}
+ all.sort((a,b)=>a-b);tsmVol.for=h;return tsmVol.got={items,usual:all.length>=10?all[Math.floor(all.length/2)]:null}}
+// an item you've sold often enough uses its own; the rest never count on more than you usually win
+function realShare(id,guess){const r=tsmShares();return !r?guess:r.items[id]??(r.usual==null?guess:Math.min(guess,r.usual))}
+// what the auction house sold of each on those days, from tk.gg: asked for once a day
+let tsmBusy=false;
+async function loadTsmShare(){const h=tsmHere('share'),key=salesKey();if(!h||!key||tsmBusy)return;tsmBusy=true;const today=utcDay(Date.now());
+ try{const ids=Object.keys(h.sold).map(id=>[id,tsmSpare(h,id).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,TSM_ITEMS).map(x=>x[0]);
+  let old=null;try{old=await idbDo('readonly',s=>s.get('tsmshare:'+key))}catch(e){}
+  const items=old&&old.day===today?{...old.items}:{},want=ids.filter(id=>!items[id]);let next=0,failed=0;
+  await Promise.all(Array.from({length:SALES_AT_ONCE},async()=>{while(next<want.length&&failed<5&&key===salesKey()){const id=want[next++];
+   try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.house}/item/${id}?hours=1`),f=m.daily?m.daily.f:[],g=k=>f.indexOf(k),o={};
+    // a day tk.gg watched for under half can't be compared
+    for(const r of (m.daily||{}).rows||[]){const hrs=r[g('hours')]??24;if(hrs>=12&&r[g('d')]<today)o[r[g('d')]]=(r[g('vol')]||0)*24/hrs}items[id]=o}catch(e){failed++}}}));
+  if(key!==salesKey())return;tsmVol={key,items};
+  if(want.length)try{await idbDo('readwrite',s=>s.put({day:today,items},'tsmshare:'+key))}catch(e){}
+  renderAll();tsmText()}finally{tsmBusy=false;if(key!==salesKey()||h!==tsmHere('share'))loadTsmShare()}}
+
+// ---------- connecting the file ----------
+const tsmPut=(k,v)=>idbDo('readwrite',s=>v==null?s.delete(k):s.put(v,k)).catch(()=>{});
+async function tsmTake(file){const got=readTsm(await file.text(),file.lastModified,TSM?TSM.region:S.region);TSM=got;await tsmPut('tsm',got);tsmText();renderAll();loadTsmShare()}
+// looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
+async function tsmCheck(ask){if(!tsmFile)return;
+ try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';
+  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at)await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
+ catch(e){if(ask)toast('Couldn\'t read TSM\'s file: '+e.message)}
+ tsmText()}
+async function tsmStart(){try{TSM=await idbDo('readonly',s=>s.get('tsm'))||null;tsmFile=await idbDo('readonly',s=>s.get('tsmfile'))||null}catch(e){}tsmText();await tsmCheck()}
+async function tsmPicked(file,handle){try{const was=TSM;TSM=null;try{await tsmTake(file)}catch(e){TSM=was;throw e}
+  tsmFile=handle||null;tsmLocked=false;await tsmPut('tsmfile',tsmFile);$('tsmErr').textContent=''}catch(e){$('tsmErr').textContent='Couldn\'t use it: '+e.message+'.'}tsmText()}
+async function tsmOff(){TSM=tsmFile=null;tsmLocked=false;tsmVol={key:null,items:{}};await tsmPut('tsm');await tsmPut('tsmfile');tsmText();renderAll();toast('TSM disconnected. The desk is back to its own estimates')}
+function tsmWhen(){const d=new Date(TSM.at),o={hour:'2-digit',minute:'2-digit'};return Date.now()-TSM.at<864e5?d.toLocaleTimeString('en-GB',o):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+function tsmText(){const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(o).length.toLocaleString('en-GB'),p=x=>+(x*100).toFixed(1)+'%';
+ $('tsmBtn').textContent=TSM?'Connected, saved '+tsmWhen():'Connect…';$('tsmAgain').hidden=!(TSM&&tsmFile&&tsmLocked);
+ $('tsmOnce').hidden=!window.showOpenFilePicker;$('tsmOn').hidden=!TSM;$('tsmPick').textContent=TSM?'Choose a different file…':'Choose TradeSkillMaster.lua…';$('tsmPick').classList.toggle('primary',!TSM);if(!TSM)return;
+ $('tsmRead').hidden=!tsmFile;for(const k of ['recipes','stock','share'])$('tsm-'+k).checked=tsmOn(k);
+ $('tsmState').innerHTML=!h?`<span class="w">Nothing in this file is for the auction house picked in Settings, so it isn't being used. It has: ${esc(Object.keys(TSM.houses).map(k=>k.replace('|',' ')).join(', '))} (${esc(TSM.region.toUpperCase())}).</span>`
+  :`Saved <b>${tsmWhen()}</b>, with ${h.chars.length} character${h.chars.length===1?'':'s'} here: ${esc(h.chars.join(', '))}.`;
+ $('tsmN-recipes').textContent=h?`${n(h.recipes)} recipes`:'';$('tsmN-stock').textContent=h?`${n(h.stock)} different items`:'';
+ $('tsmN-share').textContent=!h||!tsmOn('share')?'':!r||(r.usual==null&&!Object.keys(r.items).length)?'not enough sales yet, so Settings\' share is used':`${r.usual==null?'':`usually ${p(r.usual)}, `}${n(r.items)} item${n(r.items)==='1'?'':'s'} measured`}
+$('tsmBtn').addEventListener('click',()=>{$('tsmErr').textContent='';tsmText();$('tsmDlg').showModal()});
+$('tsmPick').addEventListener('click',async()=>{if(!window.showOpenFilePicker)return $('tsmInput').click();
+ let h;try{[h]=await showOpenFilePicker({id:'tsm',types:[{description:'TSM saved data',accept:{'text/plain':['.lua']}}]})}catch(e){$('tsmErr').textContent='No file picked. If your browser said it can\'t open it, use "Load it once" instead.';return}
+ let f;try{f=await h.getFile()}catch(e){$('tsmErr').textContent='Your browser wouldn\'t open it. Use "Load it once" instead.';return}await tsmPicked(f,h)});
+$('tsmDlg').addEventListener('click',e=>{if(e.target===$('tsmDlg')||e.target.closest('[data-close]'))$('tsmDlg').close()});
+$('tsmOnce').addEventListener('click',()=>$('tsmInput').click());
+$('tsmInput').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)return tsmPicked(f)});
+$('tsmRead').addEventListener('click',()=>tsmCheck(true));$('tsmAgain').addEventListener('click',()=>tsmCheck(true));$('tsmDrop').addEventListener('click',tsmOff);
+for(const k of ['recipes','stock','share'])$('tsm-'+k).addEventListener('change',e=>{S.tsm={...S.tsm,[k]:e.target.checked};save();renderAll();tsmText();if(k==='share')loadTsmShare()});
+// back from the game after a /reload: pick up what it saved
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tsmCheck()});
 // ---------- price charts: market value by day, from the same history the 7-day averages use ----------
 let HDAYS=[];// midnight (UTC) of each kept day; an item's days line up with the end of it
 const utcDay=t=>Math.floor(t/864e5)*864e5;
@@ -957,7 +1091,7 @@ document.addEventListener('keydown',e=>{const box=e.target.closest&&e.target.clo
 // Coming back after 4 hours away counts as a new visit; reloading sooner, or a refresh in a hidden tab, doesn't.
 const VISIT_GAP=4*HOUR;
 let SINCE=null,visitOk=false,visitQ=Promise.resolve();
-const flipSet=()=>[S.share,S.cut,S.listH,S.fdays,S.fsell].join();
+const flipSet=()=>[S.share,!!tsmHere('share'),S.cut,S.listH,S.fdays,S.fsell].join();
 // flips: what was good, noted once Blackwater's listings are in
 function markVisit(flips){const key='visit:'+houseWas,ok=visitOk;return visitQ=visitQ.then(async()=>{
  if(key!=='visit:'+houseWas)return;if(!ok){SINCE=null;return}
@@ -1077,7 +1211,7 @@ async function loadOnce(){visitOk=false;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- await keptSales();renderAll();loadSales();
+ await keptSales();renderAll();loadSales();tsmText();loadTsmShare();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);
@@ -1602,13 +1736,14 @@ const planRows=()=>Object.keys(PROFS).flatMap(prof=>calc(prof).filter(r=>(r.star
 const bwAny=id=>bwOf(id)??((TB[id]||{}).ask||null),ahAny=id=>ahOf(id)??askOf(id);
 // what to buy (and where), and what to make first
 function shopPlan(rows){const buy={},make={};const add=(id,q,where,craft)=>{const k=id+':'+where,x=buy[k]=buy[k]||{id:+id,q:0,forCraft:0,where};x.q+=q;if(craft)x.forCraft+=q};
- const byProf={};for(const r of rows){const n=+S.plan[r.prof+':'+r.rid]||0;if(!n)continue;const m=byProf[r.prof]=byProf[r.prof]||{};for(const p of r.parts)m[p.r]=(m[p.r]||0)+p.q*n}
+ // what TSM says you own covers crafts only: a flip or an item you added by hand is something to buy more of. A number you type covers both
+ const own={...tsmStock(),...S.own};const byProf={};for(const r of rows){const n=+S.plan[r.prof+':'+r.rid]||0;if(!n)continue;const m=byProf[r.prof]=byProf[r.prof]||{};for(const p of r.parts)m[p.r]=(m[p.r]||0)+p.q*n}
  const auto=(id,prof)=>{if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return 'salt';if(srcOf(id)==='vendor')return 'vendor';const a=ahAny(id),b=bwAny(id);return S.shopBW&&b!=null&&(a==null||b<a*.95)?'bw':'ah'};
- for(const prof in byProf){const e=expandMats(prof,byProf[prof]);for(const id in e.buy)add(id,e.buy[id],auto(+id,prof),1);for(const m of e.make){const k=m.prof+':'+m.rid;(make[k]=make[k]||{...m,crafts:0,n:0}).crafts+=m.crafts;make[k].n+=m.n}}
+ for(const prof in byProf){const e=expandMats(prof,byProf[prof],own);for(const id in e.buy)add(id,e.buy[id],auto(+id,prof),1);for(const m of e.make){const k=m.prof+':'+m.rid;(make[k]=make[k]||{...m,crafts:0,n:0}).crafts+=m.crafts;make[k].n+=m.n}}
  for(const k in S.list){const [id,w]=k.split(':');add(id,S.list[k],w==='auto'?auto(+id):w)}
  const list=Object.values(buy).map(x=>({...x,u:x.where==='salt'?ahOf(DEEPROCK):x.where==='vendor'?vend(x.id):x.where==='bw'?bwAny(x.id):ahAny(x.id)}));
  // less what you already have; a tick covers the amount needed when you ticked it, so adding more brings the item back
- const own={...S.own};for(const x of list){const h=Math.min(x.q,own[x.id]||0);if(own[x.id])own[x.id]-=h;x.got=S.got[x.id+':'+x.where]>=x.q-1e-9;x.left=x.got?0:Math.max(0,x.q-h);const b=x.where==='ah'?buyable(x.id):x.where==='bw'?buyable(x.id,1):null;x.few=b!=null&&x.left>b?b:null;
+ for(const x of list){x.tsm=S.own[x.id]==null?Math.floor(Math.min(x.forCraft,own[x.id]||0)):0;const h=S.own[x.id]==null?x.tsm:Math.min(x.q,own[x.id]||0);if(own[x.id])own[x.id]-=h;x.got=S.got[x.id+':'+x.where]>=x.q-1e-9;x.left=x.got?0:Math.max(0,x.q-h);const b=x.where==='ah'?buyable(x.id):x.where==='bw'?buyable(x.id,1):null;x.few=b!=null&&x.left>b?b:null;
   const more=n=>b==null||x.u==null?0:bulkExtra(x.id,n,x.u,x.where==='bw');x.extra=more(x.left);x.craftExtra=more(x.forCraft);x.cost=x.u==null?null:x.u*x.left+x.extra}
  return{list,make:Object.values(make)}}
 // a box being typed in is never redrawn under you: the redraw waits until you leave it
@@ -1623,14 +1758,14 @@ function renderShop(){
  const G={vendor:'From vendors',ah:houseName()+' auction house',bw:'Blackwater auction house',salt:'Your Salt Shaker (needs Deeprock Salt)'};
  if(!typing($('shopT')))$('shopT').querySelector('tbody').innerHTML=Object.keys(G).map(w=>{const g=list.filter(x=>x.where===w).sort((a,b)=>(b.u||0)*b.q-(a.u||0)*a.q);if(!g.length)return '';
   return `<tr class="grpr"><td colspan="5">${G[w]}</td><td>${coin(g.reduce((s,x)=>s+(x.cost||0),0))}</td><td colspan="2"></td></tr>`+g.map(x=>{const a=ahAny(x.id),b=bwAny(x.id),other=w==='ah'?b:w==='bw'?a:null,mine=Object.keys(S.list).filter(k=>k.startsWith(x.id+':'));
-   return `<tr${x.left?'':' class="done"'}><td><div class="nm"><input type="checkbox" data-got="${x.id}:${w}" data-q="${x.q}"${x.got?' checked':''} title="Got it" aria-label="Got ${esc(nameOf(x.id))}">${icon(x.id,1)}<div>${link(x.id,nameOf(x.id))}${mine.length?` <button class="ib x" data-unlist="${x.id}" title="Take off the ones you added by hand" aria-label="Remove ${esc(nameOf(x.id))}">✕</button>`:''}</div></div></td><td>${qn(x.q)}</td><td><input type="number" min="0" data-own="${x.id}" value="${S.own[x.id]||''}" placeholder="0" aria-label="${esc(nameOf(x.id))} you already have"></td><td><b>${qn(x.left)}</b>${x.few!=null?`<small class="w" style="display:block" title="Past that you'll pay more">~${qn(x.few)} near this price</small>`:''}</td><td>${coin(x.u)}</td><td>${coin(x.cost)}${x.extra>=1?`<small class="w" style="display:block" title="About what the dearer listings add once the cheap ones run out">${plain(x.extra)} of it past the cheap ones</small>`:''}</td><td>${other==null||x.u==null?'<span class="m">–</span>':`${w==='ah'?'Blackwater':houseName()} ${coin(other)}<span class="bwv">${other<x.u?'saves '+plain((x.u-other)*x.left):'+'+plain((other-x.u)*x.left)}</span>`}</td><td>${w==='vendor'||w==='salt'?'<span class="badge vend">Any time</span>':sigBadge(x.id)}</td></tr>`}).join('')}).join('')||'<tr><td colspan="8" class="more">Nothing to buy yet. Set some crafts above, or press 🛒 on any tab.</td></tr>';
+   return `<tr${x.left?'':' class="done"'}><td><div class="nm"><input type="checkbox" data-got="${x.id}:${w}" data-q="${x.q}"${x.got?' checked':''} title="Got it" aria-label="Got ${esc(nameOf(x.id))}">${icon(x.id,1)}<div>${link(x.id,nameOf(x.id))}${mine.length?` <button class="ib x" data-unlist="${x.id}" title="Take off the ones you added by hand" aria-label="Remove ${esc(nameOf(x.id))}">✕</button>`:''}</div></div></td><td>${qn(x.q)}</td><td><input type="number" min="0" data-own="${x.id}" value="${S.own[x.id]??''}" placeholder="${x.tsm}"${x.tsm?' title="From TSM: what your characters hold. Type a number to use that instead"':''} aria-label="${esc(nameOf(x.id))} you already have"></td><td><b>${qn(x.left)}</b>${x.few!=null?`<small class="w" style="display:block" title="Past that you'll pay more">~${qn(x.few)} near this price</small>`:''}</td><td>${coin(x.u)}</td><td>${coin(x.cost)}${x.extra>=1?`<small class="w" style="display:block" title="About what the dearer listings add once the cheap ones run out">${plain(x.extra)} of it past the cheap ones</small>`:''}</td><td>${other==null||x.u==null?'<span class="m">–</span>':`${w==='ah'?'Blackwater':houseName()} ${coin(other)}<span class="bwv">${other<x.u?'saves '+plain((x.u-other)*x.left):'+'+plain((other-x.u)*x.left)}</span>`}</td><td>${w==='vendor'||w==='salt'?'<span class="badge vend">Any time</span>':sigBadge(x.id)}</td></tr>`}).join('')}).join('')||'<tr><td colspan="8" class="more">Nothing to buy yet. Set some crafts above, or press 🛒 on any tab.</td></tr>';
  $('shopMake').innerHTML=make.length?`<h3>Make these first</h3><ol>${make.map(m=>`<li>${icon(m.id,1)} <b>${esc(nameOf(m.id))}</b> × ${Math.ceil(m.n)} <span class="m">${m.crafts} craft${m.crafts===1?'':'s'}, ${PROFS[m.prof].label}</span></li>`).join('')}</ol>`:'';
  const card=(l,v)=>`<div class="card"><div class="lbl">${l}</div><span></span><div class="v">${v}</div></div>`;
  $('shopCards').innerHTML=card('Total to spend'+(noPrice?` (${noPrice} item${noPrice===1?' has':'s have'} no price)`:''),coin(total))+card('Items made',Math.round(made).toLocaleString('en-GB'))+card('Expected crafting profit after AH fees'+(missing?` (${missing} not priced)`:''),`<span class="${profit>=0?'g':'b'}">${coin(profit)}</span>`);
  window.__shopText=Object.keys(G).map(w=>{const g=todo.filter(x=>x.where===w);return g.length?G[w]+'\n'+g.map(x=>`${Math.ceil(x.left-1e-9)}x ${nameOf(x.id)}`).join('\n'):''}).filter(Boolean).concat(make.length?['Make first\n'+make.map(m=>`${Math.ceil(m.n)}x ${nameOf(m.id)}`).join('\n')]:[]).join('\n\n');
  const c=$('cartN');c.textContent=todo.length||'';c.hidden=!todo.length}
 $('shopPick').addEventListener('input',e=>{const k=e.target.dataset.plan;if(!k)return;const n=Math.max(0,+e.target.value||0);if(n)S.plan[k]=n;else delete S.plan[k];save();renderShop()});
-$('shopT').addEventListener('input',e=>{const id=e.target.dataset.own;if(!id)return;const n=Math.max(0,+e.target.value||0);if(n)S.own[id]=n;else delete S.own[id];save();renderShop()});
+$('shopT').addEventListener('input',e=>{const id=e.target.dataset.own;if(!id)return;const n=Math.max(0,+e.target.value||0);if(n||(e.target.value!==''&&tsmStock()[id]))S.own[id]=n;else delete S.own[id];save();renderShop()});
 $('shopT').addEventListener('change',e=>{const k=e.target.dataset.got;if(!k)return;if(e.target.checked)S.got[k]=+e.target.dataset.q;else delete S.got[k];save();renderShop();const b=$('shopT').querySelector(`[data-got="${k}"]`);if(b)b.focus()});
 for(const id of ['shopPick','shopT'])$(id).addEventListener('focusout',()=>setTimeout(()=>{if(!typing($(id)))renderShop()}));
 $('shopT').addEventListener('click',e=>{const b=e.target.closest('[data-unlist]');if(!b)return;const undo=cartState();for(const k in S.list)if(k.startsWith(b.dataset.unlist+':'))delete S.list[k];save();renderShop();toast('Removed '+nameOf(+b.dataset.unlist),undo)});
@@ -2152,10 +2287,12 @@ const knownCraft=r=>r.known&&(r.star||r.solid);
 // as the cheap listings go; crafts of the same item share its sales; and all of it fits your budget and Max crafts / day.
 const PLAN_ROWS=8;
 function planCrafts(all=bestCrafts()){const budget=+S.budget>0?+S.budget*1e4:Infinity,most=Math.max(1,+S.cap||500);
+ // materials you own (from TSM) needn't be bought, though using them still costs what they'd sell for. Ones already made count as sold first
+ const own=tsmStock(),buys=(id,q)=>Math.max(0,q-(own[id]||0));
  const run=(crafts,thrift)=>{const need={},sold={},n=new Map(),got=new Map(),done=new Set();let spent=0,profit=0,left=most;
-  const add=(r,k)=>{let x=0;for(const m of r.raw){const h=need[m.id]||0;if(h+m.q*k>listedOf(m.id)+1e-9)return null;x+=bulkExtra(m.id,h+m.q*k,m.u)-bulkExtra(m.id,h,m.u)}return{r,k,cost:r.cost*k+x,gain:r.p1*k-x}};
+  const add=(r,k)=>{let x=0,mine=0;for(const m of r.raw){const h=need[m.id]||0,a=buys(m.id,h),b=buys(m.id,h+m.q*k);if(b>listedOf(m.id)+1e-9)return null;x+=bulkExtra(m.id,b,m.u)-bulkExtra(m.id,a,m.u);mine+=(m.q*k-(b-a))*(m.u||0)}return{r,k,cost:Math.max(0,r.cost*k+x-mine),gain:r.p1*k-x}};
   const fits=o=>o&&o.gain>0&&spent+o.cost<=budget;
-  for(;;){let top=null;for(const r of crafts){if(done.has(r))continue;const max=Math.round(r.want),room=Math.min(max-(n.get(r)||0),left,Math.round((r.mine-(sold[r.product]||0))/r.yld));let k=Math.min(room,Math.ceil(max/20)),o=k>0?add(r,k):null;
+  for(;;){let top=null;for(const r of crafts){if(done.has(r))continue;const max=Math.round(r.want),room=Math.min(max-(n.get(r)||0),left,Math.round((r.mine-(sold[r.product]||0)-tsmMade(r.product))/r.yld));let k=Math.min(room,Math.ceil(max/20)),o=k>0?add(r,k):null;
     while(k>1&&!fits(o)){k=Math.floor(k/2);o=add(r,k)}
     if(!fits(o)){done.add(r);continue}o.score=o.gain/(k**(1-thrift)*Math.max(1,o.cost)**thrift);if(!top||o.score>top.score)top=o}
    if(!top)break;const {r,k}=top;for(const m of r.raw)need[m.id]=(need[m.id]||0)+m.q*k;sold[r.product]=(sold[r.product]||0)+k*r.yld;n.set(r,(n.get(r)||0)+k);got.set(r,(got.get(r)||0)+top.gain);spent+=top.cost;profit+=top.gain;left-=k}
@@ -2177,7 +2314,7 @@ function renderHome(){
  const f=fishCalc(),areas=[...f.areas].sort((a,b)=>b.gph-a.gph).slice(0,3),trunk=f.routes[0],em='<span class="ico" style="display:grid;place-items:center">🎣</span>';
  const mats=[...new Set(starredRows().flatMap(r=>r.parts.filter(p=>!p.isV&&!p.made).map(p=>p.r)))].map(id=>({id,s:sig(id)})).filter(x=>x.s!=null&&x.s<=-.1).sort((a,b)=>a.s-b.s).slice(0,5);
  const changes=changesPanel(),typed=document.activeElement&&document.activeElement.id==='budget';
- $('homeP').innerHTML=(SINCE?changes:'')+`<section class="hp" id="plan"><h3>Today's plan</h3><p>Recipes you have that you can do together: they share materials and your ${Math.max(1,+S.cap||500).toLocaleString('en-GB')} crafts a day.</p><label class="budget">Spend up to <input type="number" id="budget" min="0" step="10" placeholder="any" value="${esc(S.budget??'')}"> gold</label><div id="planBody">${planBody(all)}</div></section>`+panel(crafts[0]?crafts[0].prof:myProfs()[0],'Crafting',`Best profit a day from ${S.have&&S.have.length?'your professions':'every profession'}, from recipes you have. Each assumes you make only that, so don't add them up.`,crafts.map(r=>craftRow(r,`${PROFS[r.prof].label} · ${pace(r)}${r.supply?` · <span class="w">cheap ${esc(nameOf(r.supply.id))} covers ~${r.supply.crafts}</span>`:''}`)),'Nothing makes a profit right now.')
+ $('homeP').innerHTML=(SINCE?changes:'')+`<section class="hp" id="plan"><h3>Today's plan</h3><p>Recipes you have that you can do together: they share materials and your ${Math.max(1,+S.cap||500).toLocaleString('en-GB')} crafts a day.${tsmHere('stock')?' Counts what TSM says you own: materials you needn\'t buy, and items already made.':''}</p><label class="budget">Spend up to <input type="number" id="budget" min="0" step="10" placeholder="any" value="${esc(S.budget??'')}"> gold</label><div id="planBody">${planBody(all)}</div></section>`+panel(crafts[0]?crafts[0].prof:myProfs()[0],'Crafting',`Best profit a day from ${S.have&&S.have.length?'your professions':'every profession'}, from recipes you have. Each assumes you make only that, so don't add them up.`,crafts.map(r=>craftRow(r,`${PROFS[r.prof].label} · ${pace(r)}${r.supply?` · <span class="w">cheap ${esc(nameOf(r.supply.id))} covers ~${r.supply.crafts}</span>`:''}`)),'Nothing makes a profit right now.')
   +panel(learn[0]?learn[0].prof:myProfs()[0],'Worth learning','Better earners that need a recipe item. Already have one? Press ✓ and it moves to Crafting.',learn.map(r=>row(r.prof,r.name,icon(r.product),r.name,`${PROFS[r.prof].label} · ${r.patAH?'recipe on the AH for '+plain(r.patAH.p):r.pattern?'recipe not on the AH':'not from a trainer'}`,r.inc,(rangeOf(r)?rangeOf(r)+' ':'')+'a day',`<button class="ib havei" data-have="${r.prof}:${r.rid}" title="I have this recipe" aria-label="I have the recipe for ${esc(r.name)}">✓</button>`+(r.patAH?cartBtn(`item:${r.patAH.id}:1:ah`,'Add the recipe to your shopping list'):'<span class="nocart"></span>'))),'Nothing right now.')
   +panel('flips','Flips','Buy on Blackwater, sell on your AH. Low and medium risk only.',flips.map(r=>row('flips',r.name,icon(r.id),r.name,`buy ${r.sugg} at ${plain(r.buy)}, sell at ${plain(r.sell)}`,r.psug,'profit',itemCart(r.id,r.sugg,'bw'))),S.faction==='neutral'?'Pick Alliance or Horde to see flips.':flipTs?'No safe flips right now.':'Loading Blackwater listings…')
   +panel('vend','Vendors','Vendor goods that sell for more on the AH, and AH listings a vendor pays more for.',[...sells.map(r=>row('vend',r.name,icon(r.id),r.name,`buy ${r.near} at ${plain(r.buy)}, vendor pays ${plain(r.sell)}`,r.total,'profit',itemCart(r.id,r.near,'ah'))),...buys.map(r=>row('item',r.id,icon(r.id),r.name,`vendor ${plain(r.buy)}, sells for ${plain(r.sell)}`,r.day,'a day',itemCart(r.id,r.mine,'vendor')))],'Nothing right now.')
@@ -2198,7 +2335,7 @@ const SETS=[['region','value'],['ruleset','value'],['faction','value'],['basis',
 function syncSettings(){for(const [k,p] of SETS)$(k)[p]=p==='checked'?!!S[k]:S[k];$('farmSkin').checked=!!S.farmSkin;barText()}
 function profText(){const h=(S.have||[]).map(p=>PROFS[p].label),g=(S.gather||[]).map(t=>GATHER[t]);return h.length||g.length?[...(h.length?h:['All crafts']),...g].join(' + '):'All professions'}
 function barText(){const t=id=>$(id).selectedOptions[0].textContent;
- $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),profText(),`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
+ $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),profText(),tsmShares()?'your real share':`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
 function showBar(){$('opts').hidden=!S.barOpen;$('barBtn').setAttribute('aria-expanded',String(!!S.barOpen))}
 $('barBtn').addEventListener('click',()=>{S.barOpen=!S.barOpen;save();showBar()});
 function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.region,S.ruleset,S.faction].join();
@@ -2323,7 +2460,7 @@ document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.addEventListener('cl
 addEventListener('popstate',()=>{const t=location.hash.slice(1);if(isTab(t)&&t!==S.tab)goTab(t)});
 if(isTab(location.hash.slice(1)))S.tab=location.hash.slice(1);else if(!isTab(S.tab))S.tab='home';
 if(!location.hash)history.replaceState(null,'','#'+S.tab);
-syncSettings();showTab();(S.setup?Promise.resolve():askSetup()).then(load).then(connectLive);
+syncSettings();showTab();(S.setup?Promise.resolve():askSetup()).then(tsmStart).then(load).then(connectLive);
 }
 </script>
 </body>

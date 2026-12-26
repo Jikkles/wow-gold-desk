@@ -3,7 +3,7 @@ const SETS=[['region','value'],['ruleset','value'],['faction','value'],['basis',
 function syncSettings(){for(const [k,p] of SETS)$(k)[p]=p==='checked'?!!S[k]:S[k];$('farmSkin').checked=!!S.farmSkin;barText()}
 function profText(){const h=(S.have||[]).map(p=>PROFS[p].label),g=(S.gather||[]).map(t=>GATHER[t]);return h.length||g.length?[...(h.length?h:['All crafts']),...g].join(' + '):'All professions'}
 function barText(){const t=id=>$(id).selectedOptions[0].textContent;
- $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),profText(),`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
+ $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),profText(),tsmShares()?'your real share':`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
 function showBar(){$('opts').hidden=!S.barOpen;$('barBtn').setAttribute('aria-expanded',String(!!S.barOpen))}
 $('barBtn').addEventListener('click',()=>{S.barOpen=!S.barOpen;save();showBar()});
 function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.region,S.ruleset,S.faction].join();

@@ -26,7 +26,7 @@ function playwright() {
 }
 
 /* ---- made-up feeds ---- */
-const R = (recipe, name, product, reagents, qty = 1, taught_by = []) => ({ recipe, name, product, qty, reagents, skill: 200, taught_by });
+const R = (recipe, name, product, reagents, qty = 1, taught_by = []) => ({ recipe, spell: recipe + 1e6, name, product, qty, reagents, skill: 200, taught_by });
 const RECIPES = {
   cooking: [R(8623, "Prehistoric Pulled Raptor", 250067, [[12184, 1], [2692, 1]]), R(9001, "Bat Hachee", 900001, [[12223, 2], [2692, 1]]), R(9002, "Slow Seller Stew", 900002, [[12223, 1]])],
   first_aid: [R(9101, "Runecloth Bandage", 14529, [[14047, 1]]), R(9102, "Heavy Runecloth Bandage", 14530, [[14047, 2]])],

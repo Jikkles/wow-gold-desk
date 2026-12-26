@@ -635,4 +635,88 @@ check("skinning: an open leather fits a phone", async open => {
   assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b)); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
+/* a small TSM file, as the game writes it. NOW is 25 Dec 2026, 23:20 UTC; sales are on the three days before */
+const TSM_AT = 1798240800000, tsmDay = n => Math.floor(TSM_AT / 864e5) * 86400 - n * 86400 + 3600;
+function tsmLua({ sold = [], left = [], recipes = [1009001, 1009202], stock = { 12223: 500, 8172: 2 }, listed = {} } = {}) {
+  const q = o => "{\n" + Object.entries(o).map(([i, n]) => '["i:' + i + '"] = ' + n + ",\n").join("") + "}";
+  const csv = (head, rows) => '"' + [head, ...rows].join("\\n") + '"';
+  return "\r\nTradeSkillMasterDB = {\r\n" + [
+    '["_version"] = 156', '["g@ @coreOptions@x"] = { "a \\"quoted\\" }", -- [1]\n nil, -- [2]\n}',
+    '["s@Test Er - Alliance - PvP@internalData@bagQuantity"] = ' + q(stock), '["s@Test Er - Alliance - PvP@internalData@auctionQuantity"] = ' + q(listed),
+    '["s@Alt - Alliance - PvP@internalData@bankQuantity"] = ' + q({ 12223: 100, "8169::::1": 1 }), '["s@Foe - Horde - PvP@internalData@bagQuantity"] = ' + q({ 12223: 9999 }),
+    '["f@Alliance - PvP@internalData@crafts"] = {\n' + recipes.map(r => '["c:' + r + '"] = {\n["players"] = {\n["Test Er"] = {\n},\n},\n},').join("\n") + "\n}",
+    '["r@PvP@internalData@csvSales"] = ' + csv("itemString,stackSize,quantity,price,otherPlayer,player,time,source", [...sold.map(([i, n, d, who = "Test Er", src = "Auction"]) => ["i:" + i, 1, n, 5, "Secret Buyer", who, tsmDay(d), src].join())]),
+    '["r@PvP@internalData@csvCancelled"] = ' + csv("itemString,stackSize,quantity,player,time", left.map(([i, d]) => ["i:" + i, 1, 1, "Test Er", tsmDay(d)].join())),
+  ].join(",\r\n") + ",\r\n}\r\n";
+}
+const tsmLoad = async (d, lua) => { await d.page.setInputFiles("#tsmInput", { name: "TradeSkillMaster.lua", mimeType: "text/plain", buffer: Buffer.from(lua) }); await d.page.waitForFunction(() => window.__desk("!!TSM||$('tsmErr').textContent!==''")); };
+/* every item sold 1,000 on each day tk.gg watched */
+const tsmFeed = d => d.desk("(async()=>{while(salesBusy)await new Promise(r=>setTimeout(r,20));const g=getJSON;window.asked=0;getJSON=async u=>{if(!/\\/item\\/\\d+\\?hours=1/.test(u))return g(u);asked++;const t=utcDay(Date.now());return{daily:{f:['d','vol','hours','sure'],rows:[1,2,3,4,5].map(n=>[t-n*864e5,1000,24,500])}}}})()");
+check("TSM: without it nothing shows or changes, and a wrong file is refused kindly", async open => {
+  const d = await open({ saved: PLAIN });
+  assert.equal(await d.desk("TSM"), null); assert.equal(await d.page.locator("#tsmAgain").isVisible(), false); near(await d.desk("shareOf(12223)"), .2, "the setting");
+  assert.equal(await d.desk("tsmKnows('cooking',9001)"), null); assert.equal(await d.desk("tsmMade(12223)"), 0); assert.ok(!/TSM/.test(await d.page.innerText("#homeP")));
+  await d.page.click("#barBtn"); await d.page.click("#tsmBtn"); assert.equal(await d.page.locator("#tsmOn").isVisible(), false);
+  await tsmLoad(d, "SomethingElseDB = {\n}"); assert.match(await d.page.innerText("#tsmErr"), /TradeSkillMaster\.lua/); assert.equal(await d.desk("TSM"), null);
+  await tsmLoad(d, tsmLua().slice(0, 300)); assert.match(await d.page.innerText("#tsmErr"), /cut short/); assert.equal(await d.desk("TSM"), null);
+  await d.page.click("#tsmDlg [data-close]"); assert.equal(await d.page.locator("#tsmDlg").isVisible(), false); assert.deepEqual(d.errors, []);
+});
+check("TSM: recipes it has seen are yours, others in that profession aren't, and your own marks win", async open => {
+  const d = await open({ saved: PLAIN }); await tsmLoad(d, tsmLua());
+  const known = (p, r) => d.desk("calc('" + p + "').find(r=>r.rid===" + r + ").known");
+  assert.equal(await known("cooking", 9001), true); assert.equal(await known("cooking", 9002), false, "a trainer's, but TSM says no");
+  assert.equal(await known("leatherworking", 9202), true, "learned from a pattern"); assert.equal(await known("alchemy", 9301), true, "TSM hasn't seen Alchemy, so trainer recipes are assumed");
+  await d.desk("setHave('cooking',9002,true);setHave('cooking',9001,false)"); assert.equal(await known("cooking", 9002), true); assert.equal(await known("cooking", 9001), false);
+  await d.desk("setHave('cooking',9002,false);setHave('cooking',9001,true)"); assert.equal(await known("cooking", 9002), false); assert.equal(await known("cooking", 9001), true);
+  await d.page.evaluate(() => document.getElementById("tsm-recipes").click()); assert.equal(await known("cooking", 9002), true, "switched off");
+  const kept = await d.desk("idbDo('readonly',s=>s.get('tsm')).then(JSON.stringify)"); assert.ok(kept.includes("Test Er") && !kept.includes("Secret Buyer")); assert.deepEqual(d.errors, []);
+});
+check("TSM: what you own fills the shopping list for crafts only, and a typed number wins", async open => {
+  const d = await open({ saved: { ...PLAIN, sub: true, know: { leatherworking: [9201] } } }); await tsmLoad(d, tsmLua());
+  const at = (id, w) => d.desk("shopPlan(planRows()).list.find(x=>x.id===" + id + "&&x.where==='" + w + "')");
+  // 700 needed, 500 in bags and 100 in the alt's bank; the Horde character's don't count
+  await d.desk("S.plan={'cooking:9002':700};renderAll()"); assert.equal((await at(12223, "ah")).left, 100);
+  await d.desk("S.plan={};S.list={'12223:bw':50};renderAll()"); assert.equal((await at(12223, "bw")).left, 50, "a flip is something to buy");
+  await d.desk("S.list={};S.plan={'cooking:9002':700};S.own={12223:0};renderAll()"); assert.equal((await at(12223, "ah")).left, 700);
+  // 3 armors take 6 cured hides: 2 are made already, and the alt has 1 of the 4 raw ones left to cure
+  await d.desk("S.own={};S.plan={'leatherworking:9202':3};renderAll()"); assert.equal((await at(8169, "ah")).left, 3);
+  assert.equal(await d.desk("shopPlan(planRows()).make[0].crafts"), 4); assert.deepEqual(d.errors, []);
+});
+check("TSM: today's plan spends less on what you own, and doesn't remake what you've made", async open => {
+  const d = await open({ saved: { ...PLAIN, have: ["cooking"] } }), plan = () => d.desk("(p=>({spent:p.spent,profit:p.profit,n:(p.rows.find(x=>x.r.rid===9001)||{}).n||0}))(planCrafts())");
+  const all = [1008623, 1009001, 1009002], before = await plan(); assert.ok(before.n > 0);
+  await tsmLoad(d, tsmLua({ recipes: all, stock: { 12223: 10 } })); const some = await plan(); assert.equal(some.n, before.n); near(before.spent - some.spent, 110 * 100 + (some.profit - before.profit), "110 owned at 100 each, and fewer dear listings needed"); assert.ok(some.profit > before.profit);
+  await tsmLoad(d, tsmLua({ recipes: all, stock: {}, listed: { 900001: 50 } })); await d.page.waitForFunction(() => window.__desk("tsmMade(900001)") === 50); assert.equal((await plan()).n, before.n - 50);
+  await tsmLoad(d, tsmLua({ recipes: all, stock: {}, listed: { 900001: 5000 } })); await d.page.waitForFunction(() => window.__desk("tsmMade(900001)") === 5000); assert.equal((await plan()).n, 0); assert.deepEqual(d.errors, []);
+});
+check("TSM: your real share comes from days you had some left over", async open => {
+  const d = await open({ saved: PLAIN }); await tsmFeed(d);
+  const days = [1, 2, 3], sold = [...days.map(n => [900001, 50, n]), ...days.map(n => [12223, 10, n]), ...[1, 2, 3, 4].flatMap(n => [[8170, 30, n], [14047, 40, n]]), [900001, 900, 1, "Foe"], [900001, 900, 2, "Test Er", "Vendor"]];
+  const left = [...days.map(n => [900001, n]), ...[1, 2, 3, 4].flatMap(n => [[8170, n], [14047, n]])];
+  await tsmLoad(d, tsmLua({ sold, left })); await d.page.waitForFunction(() => window.__desk("!!tsmShares()&&asked>=3"));
+  near(await d.desk("shareOf(900001)"), .05, "150 of 3,000; not the other faction's or a vendor's");
+  // 900001 at 5% three times, 8170 at 3% and 14047 at 4% four times each: the middle one is 4%
+  near(await d.desk("tsmShares().usual"), .04, "usual"); near(await d.desk("shareOf(12223)"), .04, "always sold out, so it's not measured at 1%");
+  assert.equal(await d.desk("asked"), 3, "one request an item"); await d.desk("loadTsmShare()"); assert.equal(await d.desk("asked"), 3, "once a day");
+  await d.desk("S.share=2"); near(await d.desk("shareOf(12223)"), .02, "a lower setting still counts"); await d.desk("S.share=20");
+  await d.page.evaluate(() => document.getElementById("tsm-share").click()); near(await d.desk("shareOf(900001)"), .2, "switched off"); assert.deepEqual(d.errors, []);
+});
+check("TSM: kept after a reload, only used for its own auction house, and disconnects cleanly", async open => {
+  const d = await open({ saved: PLAIN }); await tsmLoad(d, tsmLua());
+  await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML)); assert.equal(await d.desk("tsmMade(12223)"), 600);
+  await d.desk("(async()=>{S.region='us';await load()})()"); assert.equal(await d.desk("tsmHere()"), null, "a US house"); await d.desk("(async()=>{S.region='eu';S.faction='horde';await load()})()"); assert.equal(await d.desk("tsmMade(12223)"), 9999);
+  await d.desk("(async()=>{S.faction='neutral';await load()})()"); assert.equal(await d.desk("tsmHere()"), null); await d.desk("$('tsmDlg').showModal()"); assert.match(await d.page.innerText("#tsmState"), /isn't being used/);
+  await d.page.click("#tsmDrop"); await d.page.waitForFunction(() => window.__desk("TSM===null")); assert.equal(await d.desk("idbDo('readonly',s=>s.get('tsm')).then(x=>x===undefined)"), true); assert.deepEqual(d.errors, []);
+});
+check("TSM: a connected file is read again when TSM saves, or offers a button if the browser wants a click", async open => {
+  const d = await open({ saved: PLAIN }); await tsmLoad(d, tsmLua());
+  await d.page.evaluate(([a]) => { window.perm = "prompt"; window.__desk("0"); window.fakeFile = { queryPermission: async () => perm, requestPermission: async () => perm = "granted", getFile: async () => new File([a], "TradeSkillMaster.lua", { lastModified: Date.now() + 5000 }) }; }, [tsmLua({ stock: { 12223: 7 } })]);
+  await d.desk("tsmFile=fakeFile;tsmCheck()"); assert.equal(await d.page.locator("#tsmAgain").isVisible(), true); assert.equal(await d.desk("tsmMade(12223)"), 600);
+  await d.page.click("#tsmAgain"); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); assert.equal(await d.page.locator("#tsmAgain").isVisible(), false); assert.deepEqual(d.errors, []);
+});
+check("TSM: its window fits a phone", async open => {
+  const d = await open({ saved: { ...PLAIN, barOpen: true }, size: [390, 844] }); await tsmLoad(d, tsmLua()); await d.page.click("#tsmBtn");
+  const b = await d.page.locator("#tsmDlg").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b)); assert.ok(await d.page.evaluate(() => { const x = document.getElementById("tsmDlg"); return x.scrollWidth <= x.clientWidth; }));
+});
+
 module.exports = checks;

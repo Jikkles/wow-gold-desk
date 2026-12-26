@@ -194,3 +194,4 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 @media (max-width:760px){.dfacts,.reags{max-width:calc(100vw - 50px)}.reags{grid-template-columns:minmax(0,1fr)}.reags>.mat{display:flex;gap:4px 6px}.reags span{flex-wrap:wrap;min-width:auto}}
 button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;color:var(--mute);margin-right:4px}button.have[aria-pressed=true]{color:var(--good);border-color:#1f6b43;background:#0f2a1c}
 .ib.havei{padding:10px 6px}.ib.havei:hover{color:var(--good)}
+.tsmparts{display:grid;gap:8px}.tsmparts label{display:flex;gap:8px;align-items:baseline}.path{color:var(--ink);overflow-wrap:anywhere}#tsmErr:empty{display:none}

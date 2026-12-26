@@ -118,7 +118,7 @@ tr.crossed .ib.x{color:var(--bad);opacity:1}
 .stn.fire{color:var(--mute);border-color:#39406a}
 .src{font-size:12px;color:var(--mute);white-space:normal;text-align:left;max-width:170px}
 tr.det td{background:#0c1224;text-align:left;white-space:normal}
-.reags{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 0}
+.reags{display:grid;grid-template-columns:repeat(7,max-content) 1fr;gap:6px 14px;padding:4px 0}.reags>span{grid-column:1/-1}.reags>.mat{display:grid;grid-template-columns:subgrid;gap:0 14px}.reags .mq{min-width:3.5ch;justify-content:flex-end}.reags .mp{justify-content:flex-end}.reags .mnote{grid-column:5/-1}
 .reags span{display:flex;gap:6px;align-items:center}
 .tt{position:fixed;z-index:50;max-width:340px;background:rgba(6,10,28,.97);border:1px solid #7a8199;border-radius:5px;box-shadow:0 0 0 1px #000,0 8px 24px rgba(0,0,0,.6);padding:9px 11px;font-size:13px;line-height:1.4;pointer-events:none;display:none}
 .tt .tn{font-weight:700;font-size:15px}.tt .l{margin-top:2px}.tt .lg{color:#1eff00}.tt .lb{color:#71d5ff}.tt .ly{color:#ffd100}.tt .lr{color:#ff4040}.tt .lgr{color:#9d9d9d}.tt hr{border:0;border-top:1px solid #2c3454;margin:7px 0}.tt .px{color:var(--mute);font-size:12px}
@@ -202,7 +202,7 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 .plansum{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid #1c2542;padding:10px 6px 4px;font-size:13px}
 .dfacts{display:flex;flex-wrap:wrap;gap:8px 26px;padding:4px 0 10px;margin-bottom:8px;border-bottom:1px solid #1c2542}.dfacts small{display:block;color:var(--mute);font-size:12px}
 .nm>.caret{color:var(--gold);width:12px;flex:none}
-@media (max-width:760px){.dfacts,.reags{max-width:calc(100vw - 50px)}.reags span{flex-wrap:wrap;min-width:auto}}
+@media (max-width:760px){.dfacts,.reags{max-width:calc(100vw - 50px)}.reags{grid-template-columns:minmax(0,1fr)}.reags>.mat{display:flex;gap:4px 6px}.reags span{flex-wrap:wrap;min-width:auto}}
 button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;color:var(--mute);margin-right:4px}button.have[aria-pressed=true]{color:var(--good);border-color:#1f6b43;background:#0f2a1c}
 .ib.havei{padding:10px 6px}.ib.havei:hover{color:var(--good)}
 </style>
@@ -752,6 +752,9 @@ function recFacts(prof,r){const f=(l,v,t='')=>v==null?'':`<div${t?` title="${esc
   ${PROFS[prof].mc&&!r.nomc&&+S.mc>0?f('Profit without Master Chef',coin(r.p0)):''}
   ${r.cd?f(r.salt?'Salt Shaker':'Cooldown','1 craft / '+fmtH(r.cdh)):f('Cost of '+n,r.c100==null?null:coin(r.c100),unk)+f('Days to sell '+n,r.days==null?null:`<span class="${r.days>3?'w':''}">${r.days<1?'under 1':r.days.toFixed(1)}</span>`)}
   ${f('Listed now',q==null?null:q.toLocaleString('en-GB'))}${f('Learn from',r.trainer?'Trainer':r.patAH?`Pattern on AH ${coin(r.patAH.p)}`:r.pattern?'Recipe item':'Quest, reputation or other')}</div>`}
+// one material per line; its cells line up with the lines above and below
+function matRow(p,prof){const bw=bwOf(p.r)!=null&&!p.isV&&!p.made;
+ return `<span class="mat"><span>${icon(p.r,1)} <span class="mq">${p.q}×</span> ${link(p.r,nameOf(p.r))}</span><span class="m">${p.isV||p.made?'':houseName()}</span><span class="mp">${coin(p.u)}</span><span>${p.made?'<span class="badge mk">⚒ Craft it</span>':vbadge(p.r,prof)}</span>${p.made?`<span class="m mnote">${makeText(p.r,prof)}${p.buy!=null?` · ${plain(p.buy)} to buy`:' · none for sale'}</span>`:bw?`<span class="m">Blackwater</span><span class="mp">${coin(bwOf(p.r))}</span><span>${bwCmp(p.r)}</span>`:''}</span>`}
 function renderProf(prof){
  const mc=PROFS[prof].mc,all=calc(prof),view=S.view[prof],q=(S.q[prof]||'').toLowerCase().trim();
  const keep=r=>prof==='cooking'&&r.star&&!r.cross;
@@ -778,7 +781,7 @@ function renderProf(prof){
   <td>${coin(r.sell)}</td><td>${r.spd!=null?Math.round(r.spd).toLocaleString('en-GB')+(r.est?' <small class="m">est.</small>':''):'–'}${crowdText(r.product)}</td>
   <td>${coin(r.cost)}${r.nMade?`<small class="mkt" title="Making ${r.nMade} of the materials yourself instead of buying">⚒ ${r.subSave>0?'saves '+plain(r.subSave):'crafted'}</small>`:''}</td>
   <td><b>${coin(r.p1)}</b></td><td>${r.margin==null?'–':`<span class="${r.margin>=.2?'g':r.margin>=0?'w':'b'}">${(r.margin*100).toFixed(0)}%</span>`}</td><td>${V[r.verdict]}</td></tr>
-  ${open.has(prof+r.rid)?`<tr class="det"><td colspan="${cols}">${recFacts(prof,r)}<div class="reags">${r.parts.map(p=>`<span>${icon(p.r,1)} ${p.q}× ${link(p.r,nameOf(p.r))} <span class="m">${p.isV||p.made?'':houseName()}</span> ${p.made?`${coin(p.u)} <span class="badge mk">⚒ Craft it</span> <span class="m">${makeText(p.r,prof)}${p.buy!=null?` · ${plain(p.buy)} to buy`:' · none for sale'}</span>`:`${coin(p.u)} ${vbadge(p.r,prof)}`}${bwOf(p.r)!=null&&!p.isV&&!p.made?` <span class="m">· Blackwater</span> ${coin(bwOf(p.r))} ${bwCmp(p.r)}`:''}</span>`).join('')}${r.dep>=1?`<span class="m" title="See Deposits under How it works">Expected lost deposits: ${plain(r.dep)} each</span>`:''}${mc?`<span class="m">${r.nomc?'Master Chef never procs on this, makes '+r.qty+' per craft':'Makes '+r.yld.toFixed(2)+' per craft on average'}</span>`:''}</div></td></tr>`:''}`}).join('')+(total>LIM?`<tr><td colspan="${cols}" class="more">Showing the top ${LIM} of ${total}. Search or change the sort to see others.</td></tr>`:'')+(total?'':`<tr><td colspan="${cols}" class="more">Nothing matches. Try "All recipes" in Show, or untick "Only items that sell".</td></tr>`);
+  ${open.has(prof+r.rid)?`<tr class="det"><td colspan="${cols}">${recFacts(prof,r)}<div class="reags">${r.parts.map(p=>matRow(p,prof)).join('')}${r.dep>=1?`<span class="m" title="See Deposits under How it works">Expected lost deposits: ${plain(r.dep)} each</span>`:''}${mc?`<span class="m">${r.nomc?'Master Chef never procs on this, makes '+r.qty+' per craft':'Makes '+r.yld.toFixed(2)+' per craft on average'}</span>`:''}</div></td></tr>`:''}`}).join('')+(total>LIM?`<tr><td colspan="${cols}" class="more">Showing the top ${LIM} of ${total}. Search or change the sort to see others.</td></tr>`:'')+(total?'':`<tr><td colspan="${cols}" class="more">Nothing matches. Try "All recipes" in Show, or untick "Only items that sell".</td></tr>`);
  // sorted column marker
  sortMark($('tbl-'+prof),k,d,'tbody tr[data-rid]');
  $('sort-'+prof).value=k;$('hint-'+prof).textContent=(k==='name'?(d>0?'A to Z':'Z to A'):d<0?'highest first':'lowest first');

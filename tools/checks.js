@@ -282,6 +282,7 @@ check("craft tables: a few columns, the rest a click away and still sortable", a
     for (const x of ["Price vs 7 days", "Mats vs 7 days", "Mats via Blackwater", "Cost of 100 crafts", "Days to sell", "Listed now", "Learn from", "without Master Chef"]) assert.ok(t.includes(x), x);
     const b = await d.page.locator("#tbl-cooking .dfacts").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= size[0], JSON.stringify(b));
     assert.deepEqual(await d.page.$$eval("#tbl-cooking .reags > span", (s, w) => s.flatMap(x => { const r = [...x.children].map(c => c.getBoundingClientRect()); return r.filter((a, i) => a.right > w || r.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).map(() => x.innerText); }), size[0]), [], "materials overlap or run off");
+    assert.ok(await d.page.$$eval("#tbl-cooking .reags > .mat", s => s.length === 2 && s[1].getBoundingClientRect().top >= s[0].getBoundingClientRect().bottom), "one material per line");
     if (size[0] > 1000) assert.ok(await d.page.$eval("#t-cooking .tw", e => e.scrollWidth <= e.clientWidth + 1), "no sideways scrolling");
     assert.deepEqual(d.errors, []);
   }

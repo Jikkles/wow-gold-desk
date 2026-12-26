@@ -5,7 +5,7 @@ const TOUR=[
  {part:'Set it up',h:'Pick your realm, faction and professions',bar:1,at:()=>$('setupBtn'),
   p:'Open <b>⚙ Settings</b> and press <b>My realm and professions</b>. Every price comes from the auction house you pick here, so get this one right. Your professions decide which crafts the Dashboard recommends, and which materials the desk can assume you make yourself.'},
  {h:'Add your vendor discounts',bar:1,at:()=>labelOf('hon'),
-  p:'Tick <b>Honored</b> and <b>PvP rank 3</b> if you have them, and pick your <b>Bartering</b> rank. Anything bought from a vendor gets cheaper. If you cook with the Master Chef legacy point, put your bonus in the <b>Master Chef</b> box too; otherwise leave it at 0.'},
+  p:'Tick <b>Honored</b> if you buy from vendors you\'re Honored with, and pick your <b>Bartering</b> rank. Anything bought from a vendor gets cheaper. If you cook with the Master Chef legacy point, put your bonus in the <b>Master Chef</b> box too; otherwise leave it at 0.'},
  {h:'Say how much you can sell',bar:1,at:()=>labelOf('share'),
   p:'<b>Your share</b> is how much of an item\'s daily sales you expect to win. At 20%, if 100 sell a day, the desk plans on you selling 20. It drives every "a day" figure, so lower it if your auctions often expire. Set <b>List for</b> to the auction length you use, so lost deposits come off your profit.'},
  {h:'Leave the rest alone for now',bar:1,at:()=>labelOf('basis'),

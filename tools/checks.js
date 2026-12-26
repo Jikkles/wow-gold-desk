@@ -3,7 +3,7 @@
 const assert = require("assert/strict");
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.01 * Math.max(1, Math.abs(b)), `${what}: expected ${b}, got ${a}`);
 /* set up already, no discounts or listing fees, so sums stay simple */
-const PLAIN = { setup: 1, have: ["cooking", "leatherworking"], hon: false, pvp3: false, bart: 0, mc: 0, cut: 5, share: 20, listH: 0, sub: false, sales: "sure" };
+const PLAIN = { setup: 1, have: ["cooking", "leatherworking"], hon: false, bart: 0, mc: 0, cut: 5, share: 20, listH: 0, sub: false, sales: "sure" };
 const checks = [];
 const check = (name, run) => checks.push({ name, run });
 
@@ -119,7 +119,7 @@ check("a desk from before the setup screen keeps its settings, stars and discoun
   const d = await open({ saved: { region: "eu", stars: { cooking: [9001] }, cross: { cooking: [9002] }, plan: { "cooking:9001": 40 }, tab: "cooking" } });
   assert.equal(await d.page.locator("#setupDlg[open]").count(), 0);
   assert.equal(await d.desk("S.tab"), "cooking");
-  const s = await d.desk("S"); near(await d.desk("disc()"), .271, "10% three times over multiplies");
+  const s = await d.desk("S"); near(await d.desk("disc()"), .19, "10% twice over multiplies");
   assert.ok(s.stars.cooking.includes(9001)); assert.deepEqual(s.cross.cooking, [9002]); assert.equal(s.plan["cooking:9001"], 40); assert.equal(+s.mc, 50); assert.deepEqual(s.have, ["cooking", "first_aid", "leatherworking"]); assert.equal(s.farmSkin, true);
 });
 check("item search: / finds an item and its panel links to recipes", async open => {
@@ -298,13 +298,16 @@ check("craft tables: sorted by profit on 100 crafts with Master Chef, or on a st
   assert.equal(await d.desk("S.sort.leatherworking.k"), "inc"); assert.deepEqual(d.errors, []);
 });
 check("where to buy: a vendor item lists its vendors, and which discounts count there", async open => {
-  const d = await open({ saved: { ...PLAIN, hon: true, pvp3: true, bart: 10, tab: "vend", vview: "buy", vq: "fine thread" } });
+  const d = await open({ saved: { ...PLAIN, hon: true, bart: 10, tab: "vend", vview: "buy", vq: "fine thread" } });
   await d.page.click('#vendT [data-where="2321"]'); assert.match(await d.page.innerText("#whereBuy"), /Stormwind City/); await d.page.click("#itemDlg [data-close]");
   await d.desk("itemPanel(14341)"); let t = await d.page.innerText("#whereBuy");
-  assert.match(t, /50s 0c each before discounts/); assert.match(t, /Alliance vendors: 36s 45c where you're Honored, 40s 50c where you aren't/); assert.match(t, /Neutral vendors[^\n]*: 40s 50c where you're Honored, 45s 0c/);
+  assert.match(t, /40s 50c from a vendor you're Honored with, 45s 0c from any other/); assert.match(t, /Bombus Finespindle/); assert.match(t, /Outfitter Eric \(Gnomeregan Exiles\)/); assert.match(t, /Neutral vendors/i);
+  // what Bombus Finespindle in Ironforge really charged, Honored and with Bartering rank 2, on 26 Dec 2026
+  assert.deepEqual(await d.desk("TKV={2320:10,2321:100,4289:50,4291:500,8343:2000,14341:5000,2325:1000,6260:50,2604:50},Object.keys(TKV).map(i=>[+i,vend(i)])"), [[2320, 9], [2321, 81], [2325, 810], [2604, 41], [4289, 41], [4291, 405], [6260, 41], [8343, 1620], [14341, 4050]]);
+  near(await d.desk("vend(3372)"), 32.4, "five Leaded Vials at 1s 62c");
   assert.match(t, /Stormwind City Alexandra Bolero/); assert.ok(!/Orgrimmar/.test(t), "no Horde vendors");
   await d.desk("S.faction='horde';itemPanel(14341)"); t = await d.page.innerText("#whereBuy"); assert.match(t, /Orgrimmar/); assert.ok(!/Stormwind/.test(t));
-  await d.page.click("#itemDlg [data-close]"); await d.desk("S.faction='alliance';S.hon=S.pvp3=false;S.bart=0;goTab('home')");
+  await d.page.click("#itemDlg [data-close]"); await d.desk("S.faction='alliance';S.hon=false;S.bart=0;goTab('home')");
   await d.page.locator(".hp", { hasText: "Vendor goods that sell" }).locator(".hrow[data-item]").first().click(); assert.ok(await d.page.isVisible("#whereBuy"), "from the Dashboard"); assert.deepEqual(d.errors, []);
 });
 check("a big margin is only an outlier in a quiet market, and thin evidence isn't recommended", async open => {

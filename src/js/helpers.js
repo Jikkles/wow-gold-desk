@@ -8,11 +8,13 @@ function icon(id,sm){const c='ico'+(sm?' sm':'');if(ICO[id]&&!(P[id]&&P[id].icon
 const QS={POOR:0,COMMON:1,UNCOMMON:2,RARE:3,EPIC:4,LEGENDARY:5};
 function qOf(id){for(const src of [P,FA,PB]){const x=src[id];if(x&&x.q!=null&&!isNaN(+x.q))return +x.q}const t=TB[id]||TKI[id];if(t&&t.q!=null)return isNaN(+t.q)?(QS[String(t.q).toUpperCase()]??1):+t.q;return 1}
 const link=(id,n)=>`<a class="qa${qOf(id)}" data-tt="${id}" href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">${esc(n)}</a>`;
-// each discount comes off what the last one left, so three of 10% make 27.1%, not 30%
-function disc(hon=S.hon,pvp=S.pvp3){return 1-(hon?.9:1)*(pvp?.9:1)*(1-(+S.bart||0)/100)}
+// each discount comes off what the last one left, so two of 10% make 19%, not 20%. Classic's PvP rank discount isn't in WoW Forever
+function disc(hon=S.hon){return 1-(hon?.9:1)*(1-(+S.bart||0)/100)}
 const discPct=()=>Math.round(disc()*1000)/10+'%';
 function baseVendor(id){return VOVR[id]!=null?VOVR[id]:(TKV[id]!=null?TKV[id]:null)}
-function vend(id){const b=baseVendor(id);return b==null?null:Math.round(b*(1-disc()))}
+// the game rounds a discounted price up to a whole copper, on what it sells at once: 5 of some things
+const FIVES=new Set([159,1179,2678,3371,3372,8925,18256,17194,8766]);
+function vend(id,hon=S.hon){const b=baseVendor(id),n=FIVES.has(+id)?5:1;return b==null?null:Math.ceil(b*n*(1-disc(hon))-1e-6)/n}
 function ahOf(id){const p=P[id];if(p&&p[S.basis]>0)return p[S.basis];if(p&&p.minp>0)return p.minp;const t=T[id];return t&&t.ask>0?t.ask:null}
 // What you'd list one at: 1c under the lowest. A few strays that would sell within a couple of hours are ignored, and you'd go
 // 1c under the next price instead (never over the market value). near and next are only known when both feeds saw the same listings.

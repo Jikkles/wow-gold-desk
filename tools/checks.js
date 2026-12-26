@@ -302,4 +302,11 @@ check("levelling: every profession, enchants that make no item, and crafts used 
   assert.deepEqual(d.errors, []);
 });
 
+check("levelling: fits a phone, even with a wide font", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "level", lvProf: "alchemy" }, size: [390, 844] });
+  await d.page.addStyleTag({ content: "*{font-family:Verdana,'DejaVu Sans',sans-serif!important}" });
+  assert.ok(await d.page.locator("#lvMats .chip .w").count() > 0, "a long label to test with");
+  assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
 module.exports = checks;

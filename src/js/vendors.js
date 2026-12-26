@@ -7,7 +7,7 @@ function sellPriceIn(tip){const i=tip.indexOf('Sell Price');if(i<0)return 0;cons
 const askOf=id=>(FA[id]&&FA[id].minp)||(TA[id]||{}).ask||null;
 function vendorBuys(){const cut=Math.max(0,+S.cut||0)/100;
  return [...new Set([...Object.keys(TKV),...Object.keys(VOVR)].map(Number))].map(id=>{const buy=vend(id),ask=askOf(id);if(buy==null||!ask)return null;
-  const a7=avg7All(id),sell=Math.min(sellAt(id,FA[id]),a7?a7*1.25:Infinity),unit=sell*(1-cut)-depLoss(id)-buy,avg=avgSold(id),mine=avg*shareOf(id);
+  const a7=avg7All(id),sell=Math.min(listAt(id,FA[id]),a7?a7*1.25:Infinity),unit=sell*(1-cut)-depLoss(id)-buy,avg=avgSold(id),mine=avg*shareOf(id);
   return{id,name:nameOf(id),buy,sell,unit,roi:unit/buy,avg,mine,day:unit*mine,qty:(FA[id]||{}).qty??null}}).filter(Boolean)}
 function vendorSells(){const out=[];for(const id in TA){const t=TA[id],ask=askOf(id),known=VS[id],pays=known??t.sell;// "near" counts listings up to 5% over the lowest, so a thinner margin could lose money on some of them
   if(!ask||!pays||pays<ask*1.05)continue;

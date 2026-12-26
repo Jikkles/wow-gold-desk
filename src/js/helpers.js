@@ -18,8 +18,15 @@ function vend(id,hon=S.hon){const b=baseVendor(id),n=FIVES.has(+id)?5:1;return b
 function ahOf(id){const p=P[id];if(p&&p[S.basis]>0)return p[S.basis];if(p&&p.minp>0)return p.minp;const t=T[id];return t&&t.ask>0?t.ask:null}
 // What you'd list one at: 1c under the lowest. A few strays that would sell within a couple of hours are ignored, and you'd go
 // 1c under the next price instead (never over the market value). near and next are only known when both feeds saw the same listings.
-function sellAt(id,p=P[id]||FA[id]||{}){const low=p.minp>0?p.minp:(TA[id]||T[id]||{}).ask;if(!(low>0))return ahOf(id);
+function listAt(id,p=P[id]||FA[id]||{}){const low=p.minp>0?p.minp:(TA[id]||T[id]||{}).ask;if(!(low>0))return ahOf(id);
  const stray=p.near!=null&&p.next>low&&p.near<=Math.max(2,avgSold(id)*.1);return Math.max(1,stray?Math.max(low,Math.min(p.next-1,p.mkt>0?p.mkt:Infinity)):low-1)}
+// The middle price of the last 7 full days, so a day or two of odd prices doesn't move it. k: 0 lowest, 1 market value, 2 median
+function weekMid(id,k=1){const v=(HALL[id]||[]).slice(-8,-1).filter(Boolean).map(x=>x[k]).filter(x=>x>0).sort((a,b)=>a-b);return v.length<4?null:v[v.length>>1]}
+const ODD=1.5;// this many times the usual price, or that far under it, is an odd one
+// What to count on getting for one. When the cheap listings sell out the lowest price can double for an hour, then drop back before
+// yours sells, so a price that far over the usual counts as the usual. Flips and Vendors have their own limits and use listAt
+function sellAt(id,p){const v=listAt(id,p),u=weekMid(id);return u&&v>=u*ODD?Math.round(u):v}
+function spikeText(id,p){const v=listAt(id,p);return v>sellAt(id,p)?`<small class="w" style="display:block" title="The lowest listing is far above this item's usual price, so it may not last. The usual price over the last 7 days is used instead">listed ${plain(v)}</small>`:''}
 function bwOf(id){if(!S.useBW||S.faction==='neutral')return null;const p=PB[id];if(p&&p[S.basis]>0)return p[S.basis];if(p&&p.minp>0)return p.minp;return null}
 function srcOf(id){const v=vend(id);if(v==null)return 'ah';const a=ahOf(id);return a!=null&&a<v?'ahcheap':'vendor'}
 function bwBuy(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return priceOf(id,prof);const v=vend(id),b=bwOf(id),a=ahOf(id);const c=[v,b].filter(x=>x!=null);if(!c.length)return a;return Math.min(...c)}

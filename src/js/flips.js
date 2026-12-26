@@ -14,7 +14,7 @@ function avg7All(id){const x=HALL[id];if(!x)return null;const prev=x.slice(-8,-1
 function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fdays||2),out=[];
  for(const id in TB){const b=TB[id],a=FA[id];if(!a||!b.ask)continue;
   const ta=TA[id]||{};const a7=avg7All(+id)||ta.median||a.med||null;
-  const raw=S.fsell==='mkt'?a.mkt:(a.minp?sellAt(id,a):null);if(!raw||raw<=0)continue;
+  const raw=S.fsell==='mkt'?a.mkt:(a.minp?listAt(id,a):null);if(!raw||raw<=0)continue;
   const capped=a7&&raw>a7*1.25;const sell=capped?Math.round(a7*1.25):raw;
   const unit=sell*(1-cut)-depLoss(+id)-b.ask,roi=unit/b.ask;
   const avg=avgSold(+id),week=WK[id]&&WK[id].all,day=lastDay(id).all;

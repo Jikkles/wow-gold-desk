@@ -242,6 +242,22 @@ check("sell price: 1c under the lowest, ignoring strays", async open => {
   await d.desk("S.basis='med',P[900001].med=5000,renderAll()"); assert.equal(await d.desk("calc('cooking').find(r=>r.rid===9001).sell"), 899, "the buying price setting doesn't change it");
   const r = await d.desk("[flipRows()[0].id,vendorBuys()[0].id].map(id=>[sellAt(id),FA[id].minp-1])"); for (const [a, b] of r) assert.equal(a, b);
 });
+check("sell price: a spike counts as the usual price, but materials cost what they cost", async open => {
+  const d = await open({ saved: PLAIN });
+  const price = (id, v) => d.desk(`for(const t of [P,FA])t[${id}]={...t[${id}],minp:${v},mkt:${v},med:${v}};renderAll()`), craft = () => d.desk("(r=>({sell:r.sell,p1:r.p1,cost:r.cost}))(calc('cooking').find(r=>r.rid===9001))");
+  await price(900001, 1300); assert.equal((await craft()).sell, 1299, "up, but not a spike");
+  await price(900001, 1400); let r = await craft(); assert.equal(r.sell, 900, "the usual price"); near(r.p1, 900 * .95 - r.cost, "profit uses it");
+  assert.match(await d.desk("spikeText(900001)"), /listed 13s 99c/); assert.equal(await d.desk("listAt(900001)"), 1399, "Flips and Vendors keep their own limits");
+  await d.desk("HALL[900001]=[900,900,900,1400,1400,1400,1400,1400].map(v=>[v,v,v,9])"); assert.equal((await craft()).sell, 1399, "high most of the week is the new normal");
+  await d.desk("HALL[900001]=HALL[900001].slice(-4)"); assert.equal((await craft()).sell, 1399, "too little history to say");
+  // the bat wing the craft needs, and that bats drop: 100 is usual
+  const was = await craft(); await price(12223, 300); r = await craft(); near(r.cost - was.cost, 400, "materials cost today's price");
+  assert.match(await d.desk("matRow({r:12223,q:2,u:300,buy:300},'cooking')"), /usually 1s/);
+  const farm = await d.desk("farmCalc().flatMap(a=>a.drops).filter(x=>x.id===12223).map(x=>x.price)"); assert.ok(farm.length && farm.every(p => p === 100), "farmed at the usual price");
+  await d.desk("P[13759]=FA[13759]={...FA[13759],minp:9e5,mkt:9e5}"); assert.ok(await d.desk("fishCalc().I[13759].u.raw===weekMid(13759)"), "and fished");
+  for (const t of ["farm", "fish", "cooking", "herb", "mine", "skin"]) { await d.desk(`goTab('${t}')`); assert.ok(!/NaN|undefined/.test(await d.page.innerText("#t-" + t)), t); }
+  assert.deepEqual(d.errors, []);
+});
 check("crowded markets: your share shrinks past a day of stock", async open => {
   const d = await open({ saved: PLAIN }), share = q => d.desk(`P[900001].qty=${q},shareOf(900001)`);   // 1000 sold a day
   near(await share(1000), .2, "1 day"); near(await share(2000), .2 * 2 ** -.85, "2 days"); near(await share(12000), .2 * 12 ** -.85, "12 days"); near(await d.desk("shareOf()"), .2, "no item");
@@ -355,7 +371,7 @@ check("where to buy: a vendor item lists its vendors, and which discounts count 
 check("a big margin is only an outlier in a quiet market, and thin evidence isn't recommended", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "home" } });
   const out = "calc('cooking').find(r=>r.rid===9001).out";
-  assert.equal(await d.desk("P[900001].mkt=P[900001].minp=5000,P[900001].med=5000,H[900001]=null," + out), false, "90 listed, 1000 sold");
+  assert.equal(await d.desk("P[900001].mkt=P[900001].minp=5000,P[900001].med=5000,H[900001]=HALL[900001]=null," + out), false, "90 listed, 1000 sold");
   assert.equal(await d.desk("P[900001].qty=5," + out), true, "5 listed");
   const learn = () => d.page.locator(".hp").nth(2).innerText();
   await d.desk("renderHome()"); assert.match(await learn(), /Thick Test Armor/);
@@ -538,6 +554,26 @@ check("what's changed: compares prices with the last visit, using today's settin
   near(await d.desk("calc('cooking').find(r=>r.product===900001).p1"), 615, "today's prices are put back");
   await d.desk("S.cut=50;renderAll()"); assert.equal(await d.desk("visitChanges().crafts.length>0&&visitChanges().crafts.every(x=>x.r.product===900001)"), true, "a new AH cut isn't a price change");
   await d.page.click('#changes [data-item="12223"]'); assert.equal(await d.page.locator("#itemDlg[open] .pcbox").count(), 1);
+  assert.deepEqual(d.errors, []);
+});
+check("what's changed: a dearer material isn't bad news, and says when it's worth gathering", async open => {
+  const d = await open({ saved: { ...PLAIN, stars: { cooking: [9001] } } });
+  await seedVisit(d, 20, "c=>{c.p[12223]=[50,50,50]}");
+  const row = d.page.locator('#changes [data-item="12223"]');
+  assert.match(await row.innerText(), /▲ 100%\s*dearer/); assert.equal(await row.locator(".hv .b, .hv .g").count(), 0, "neither good nor bad");
+  // Meaty Bat Wing drops from bats: worth it once it earns a tenth of the best hour
+  const share = "(b=>Math.max(...farmCalc().flatMap(a=>a.drops.filter(x=>x.id===12223).map(x=>x.gph)))/b)(Math.max(...farmCalc().map(a=>a.steady),...fishCalc().areas.map(a=>a.gph)))";
+  const price = v => d.desk(`for(const t of [P,FA])t[12223]={...t[12223],minp:${v},mkt:${v},med:${v}};renderAll()`);
+  await price(1); assert.ok(await d.desk(share) < .1); assert.equal(await d.desk("gatherWays()(12223)"), null, "small change");
+  await d.desk("HALL[12223]=[]"); await price(1e6); assert.ok(await d.desk(share) >= .1); assert.match(await row.innerText(), /worth more to farm/);
+  assert.equal(await d.desk("gatherWays()(900001)"), null, "nothing drops it");
+  // a price far above the week's is flagged, not recommended; one that's been high all week is fine
+  const week = v => d.desk(`HALL[12223]=Array(8).fill([${v},${v},${v},900]);renderAll()`);
+  await week(4e5); assert.match(await row.innerText(), /usually 40g/); assert.doesNotMatch(await row.innerText(), /worth more/);
+  await week(9e5); assert.match(await row.innerText(), /worth more to farm/); assert.doesNotMatch(await row.innerText(), /usually/);
+  // Raw Nightfin Snapper is only fished, so it takes Fishing
+  await d.desk("P[13759]=FA[13759]={...P[12223]};HALL[13759]=[];renderAll()"); assert.equal(await d.desk("gatherWays()(13759)"), "fish");
+  await d.desk("S.gather=['skin']"); assert.equal(await d.desk("gatherWays()(13759)"), null, "not a fisher");
   assert.deepEqual(d.errors, []);
 });
 check("what's changed: a quick reload isn't a new visit, and each auction house has its own", async open => {

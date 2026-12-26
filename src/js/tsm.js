@@ -4,7 +4,8 @@
 // TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left,
 // money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js}}}
 let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
-const TSM_DAYS=30,TSM_ITEMS=60;
+// a copy kept by an older desk is missing what was added since, so it's read again
+const TSM_DAYS=30,TSM_ITEMS=60,TSM_V=2;
 const tsmOn=k=>(S.tsm||{})[k]!==false;
 // a Lua table written by the game, as nested objects
 function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(text);if(!m)return null;let i=m.index+m[0].length;
@@ -36,16 +37,16 @@ function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if
   for(const row of rows){const r=row.split(','),t=r[T_]*1000,id=tsmId(r[I]||''),h=who[r[W]+'|'+realm];if(!h||!id||!(t>from)||(what==='csvSales'&&r[A]!=='Auction'))continue;
    const to=h[what==='csvSales'?'sold':'left'],d=utcDay(t);(to[id]=to[id]||{})[d]=(to[id][d]||0)+(+r[Q]||0)}}
  // the whole ledger, a line a day for each item. Gold moved between characters isn't earned or spent
- for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
+ for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i',csvCancelled:'c',csvExpired:'e'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
   const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),C=g(I<0?'amount':'price'),W=g('player'),T_=g('time'),A=g('source'),Y=g('type');
-  for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
-   const kind=I<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
+  for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=C<0?0:q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
+   const kind=I<0||C<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
  // each character's log only has a line when their gold changed, so the last one stands until the next
  for(const [h,log] of logs){const by={};for(const l of log.split('\n').slice(1)){const [m,c]=l.split(',').map(Number);if(m>0&&c>=0)by[localDay(m*60000)]=c}
   const ds=Object.keys(by).map(Number).sort((a,b)=>a-b);let c=0;for(let d=ds[0];d<=localDay(at);d+=864e5){c=by[d]??c;h.gold[d]=(h.gold[d]||0)+c}}
  for(const h of Object.values(houses))if(Object.keys(h.gold).length)h.gold[localDay(at)]=h.money;
  if(!Object.keys(houses).length)throw new Error('TSM hasn\'t saved any characters in that file yet');
- return{at,region,houses}}
+ return{v:TSM_V,at,region,houses}}
 // what TSM knows for the auction house picked above, if that part is switched on
 function tsmHere(part){if(!TSM||TSM.region!==S.region||(part&&!tsmOn(part)))return null;return TSM.houses[S.ruleset+'|'+S.faction]||null}
 
@@ -90,7 +91,7 @@ async function tsmTake(file){const got=readTsm(await file.text(),file.lastModifi
 // looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
 async function tsmCheck(ask){if(!tsmFile)return;
  try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';
-  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at||!Object.values(TSM.houses).every(h=>h.led))await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
+  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at||TSM.v!==TSM_V)await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
  catch(e){if(ask)toast('Couldn\'t read TSM\'s file: '+e.message)}
  tsmText()}
 async function tsmStart(){try{TSM=await idbDo('readonly',s=>s.get('tsm'))||null;tsmFile=await idbDo('readonly',s=>s.get('tsmfile'))||null}catch(e){}tsmText();await tsmCheck()}

@@ -131,7 +131,7 @@ async function open(browser, file, feed, { saved, size = [1440, 900], hash = "" 
   });
   await page.goto(URL_ + hash);
   if (!saved) return { page, context, errors, calls, desk: code => page.evaluate(c => window.__desk(c), code) };   // a first visit waits for its setup
-  await page.waitForFunction(() => / scan <b>|Couldn/.test(document.getElementById("status").innerHTML), null, { timeout: 30000 });
+  await page.waitForFunction(() => / scan <b>|Couldn/.test(document.getElementById("status").innerHTML) && window.__desk("loading===null"), null, { timeout: 30000 });   // the tabs are drawn just after the status line
   return { page, context, errors, calls, desk: code => page.evaluate(c => window.__desk(c), code) };
 }
 

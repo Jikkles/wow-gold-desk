@@ -217,6 +217,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 #statSrc h3{margin:0 0 8px;font-size:15px}#statSrc{margin-bottom:16px;max-width:760px}.stsrc{display:grid;grid-template-columns:minmax(110px,190px) 1fr 70px;gap:10px;align-items:center;padding:3px 0;font-size:13px}.stsrc b{text-align:right}.sttrack{height:12px}.sttrack i{display:block;height:100%;min-width:2px;background:#3987e5;border-radius:0 4px 4px 0}.sttrack i.neg{background:var(--warn)}
 #t-stats .nm .lk{color:var(--ink)}#t-stats .nm .lk:hover{color:var(--gold)}
 @media (max-width:600px){#t-stats .cards{grid-template-columns:repeat(2,1fr);gap:8px}#t-stats .card{padding:10px}#t-stats .card .v{font-size:19px}}
+#statView{overflow-x:auto;overflow-y:hidden}#statView button{white-space:nowrap;flex:none}.stlead{margin:0 0 12px;max-width:110ch}
 </style>
 </head>
 <body>
@@ -300,10 +301,12 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
     <div class="sthead"><h2>What happened</h2><span class="m" id="statWhen" role="status"></span></div>
     <div class="rchips" id="statSpan" role="group" aria-label="Days to show"><button class="rchip r-all" data-s="d0"></button><button class="rchip r-all" data-s="d1"></button><button class="rchip r-all" data-s="7">7 days</button><button class="rchip r-all" data-s="30">30 days</button><button class="rchip r-all" data-s="all">All</button><button class="rchip" id="statPrev">‹ Day before</button><button class="rchip" id="statNext">Day after ›</button></div>
     <div class="cards" id="statCards"></div>
-    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button></div>
+    <div class="subtabs" id="statView" role="tablist"><button role="tab" data-v="days">Day by day</button><button role="tab" data-v="sold">What I sold</button><button role="tab" data-v="spent">What I spent</button><button role="tab" data-v="unsold">What didn't sell</button></div>
     <div id="stat-days"><div id="statChart"></div><div class="tw"><table id="statDayT"><thead></thead><tbody></tbody></table></div></div>
     <div id="stat-sold"><div id="statSrc"></div><div class="tw"><table id="statSoldT"><thead></thead><tbody></tbody></table></div>
       <p class="note">Profit is an estimate, because TSM records sales and purchases but not which materials went into what. An item you've also bought is costed at the average you paid. One you can craft is costed at the average you paid for its materials, or today's price for any you never bought. Anything else counts as farmed or found, at no cost.</p></div>
+    <div id="stat-unsold"><p class="stlead" id="statUnsoldP"></p><div class="tw"><table id="statUnsoldT"><thead></thead><tbody></tbody></table></div>
+      <p class="note">Cancelling to undercut loses the deposit each time, which is a share of what a vendor pays for the item. Where that's more than a small slice of the profit, list fewer at once or leave them up. TSM doesn't record deposits, so these are worked out.</p></div>
     <div id="stat-spent"><div class="tw"><table id="statSpentT"><thead></thead><tbody></tbody></table></div></div>
   </div>
 </section>
@@ -983,7 +986,8 @@ async function loadSales(){if(salesBusy){salesAgain=true;return}const key=salesK
 // TSM: {at: when TSM saved it, region, houses: {'pvp|alliance': {chars, recipes: spell ids, stock, listed, sold: {id: {day: units}}, left,
 // money: copper now, gold: {day: copper at its end}, led: the ledger, see stats.js}}}
 let TSM=null,tsmFile=null,tsmLocked=false,tsmVol={key:null,items:{}};
-const TSM_DAYS=30,TSM_ITEMS=60;
+// a copy kept by an older desk is missing what was added since, so it's read again
+const TSM_DAYS=30,TSM_ITEMS=60,TSM_V=2;
 const tsmOn=k=>(S.tsm||{})[k]!==false;
 // a Lua table written by the game, as nested objects
 function luaTable(text,name){const m=new RegExp(`^${name}\\s*=\\s*`,'m').exec(text);if(!m)return null;let i=m.index+m[0].length;
@@ -1015,16 +1019,16 @@ function readTsm(text,at,region){const db=luaTable(text,'TradeSkillMasterDB');if
   for(const row of rows){const r=row.split(','),t=r[T_]*1000,id=tsmId(r[I]||''),h=who[r[W]+'|'+realm];if(!h||!id||!(t>from)||(what==='csvSales'&&r[A]!=='Auction'))continue;
    const to=h[what==='csvSales'?'sold':'left'],d=utcDay(t);(to[id]=to[id]||{})[d]=(to[id][d]||0)+(+r[Q]||0)}}
  // the whole ledger, a line a day for each item. Gold moved between characters isn't earned or spent
- for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
+ for(const [k,scope,realm,what] of keys){const io={csvSales:'s',csvBuys:'b',csvExpense:'x',csvIncome:'i',csvCancelled:'c',csvExpired:'e'}[what];if(scope!=='r'||!io||typeof db[k]!=='string')continue;
   const [head,...rows]=db[k].split('\n'),f=head.split(','),g=n=>f.indexOf(n),I=g('itemString'),Q=g('quantity'),C=g(I<0?'amount':'price'),W=g('player'),T_=g('time'),A=g('source'),Y=g('type');
-  for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
-   const kind=I<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
+  for(const row of rows){const r=row.split(','),t=r[T_]*1000,h=who[r[W]+'|'+realm],id=I<0?r[Y]:tsmId(r[I]||''),q=I<0?1:+r[Q],c=C<0?0:q*r[C];if(!h||!id||!(t>0)||!(q>0)||!(c>=0)||id==='Money Transfer')continue;
+   const kind=I<0||C<0?io:io+({Vendor:'v',Trade:'t'}[r[A]]||'a'),d=localDay(t),key=[r[W],realm,d,kind,id].join('|'),e=led.get(key);if(e){e[3]+=q;e[4]+=c;e[5]++}else{const n=[d,kind,id,q,c,1];led.set(key,n);h.led.push(n)}}}
  // each character's log only has a line when their gold changed, so the last one stands until the next
  for(const [h,log] of logs){const by={};for(const l of log.split('\n').slice(1)){const [m,c]=l.split(',').map(Number);if(m>0&&c>=0)by[localDay(m*60000)]=c}
   const ds=Object.keys(by).map(Number).sort((a,b)=>a-b);let c=0;for(let d=ds[0];d<=localDay(at);d+=864e5){c=by[d]??c;h.gold[d]=(h.gold[d]||0)+c}}
  for(const h of Object.values(houses))if(Object.keys(h.gold).length)h.gold[localDay(at)]=h.money;
  if(!Object.keys(houses).length)throw new Error('TSM hasn\'t saved any characters in that file yet');
- return{at,region,houses}}
+ return{v:TSM_V,at,region,houses}}
 // what TSM knows for the auction house picked above, if that part is switched on
 function tsmHere(part){if(!TSM||TSM.region!==S.region||(part&&!tsmOn(part)))return null;return TSM.houses[S.ruleset+'|'+S.faction]||null}
 
@@ -1069,7 +1073,7 @@ async function tsmTake(file){const got=readTsm(await file.text(),file.lastModifi
 // looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
 async function tsmCheck(ask){if(!tsmFile)return;
  try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';
-  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at||!Object.values(TSM.houses).every(h=>h.led))await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
+  if(!tsmLocked){const f=await tsmFile.getFile();if(!TSM||f.lastModified!==TSM.at||TSM.v!==TSM_V)await tsmTake(f);else if(ask)toast('TSM hasn\'t saved anything new. It saves when you log out or type /reload')}}
  catch(e){if(ask)toast('Couldn\'t read TSM\'s file: '+e.message)}
  tsmText()}
 async function tsmStart(){try{TSM=await idbDo('readonly',s=>s.get('tsm'))||null;tsmFile=await idbDo('readonly',s=>s.get('tsmfile'))||null}catch(e){}tsmText();await tsmCheck()}
@@ -1101,9 +1105,9 @@ setInterval(()=>tsmCheck(),10*60000);
 // ---------- My sales: what TSM's ledger says you sold, spent and kept ----------
 // Only there with TSM connected. Days are the reader's own, not UTC, and end at TSM's last save: later days aren't known, not empty.
 // A ledger row is [day, kind, item id or type of cost, units, copper, times]. Kinds: s sold, b bought (a auction house, v vendor, t trade),
-// x other costs, i other income. TSM's sale prices already have the auction house's cut taken off.
+// x other costs, i other income, c cancelled, e expired. TSM's sale prices already have the auction house's cut taken off.
 const DAY=864e5,STAT_SPANS=[7,14,30],STAT_SRC={flip:'Buying and reselling',found:'Farmed, looted or found'};
-let statSpan='7',statView='days',statSort={sold:{k:'profit',d:-1},spent:{k:'c',d:-1}};
+let statSpan='7',statView='days',statSort={sold:{k:'profit',d:-1},spent:{k:'c',d:-1},unsold:{k:'dep',d:-1}};
 const statEnd=()=>localDay(TSM.at);
 const statDay=(t,o={weekday:'short',day:'numeric',month:'short'})=>new Date(t).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
 const gold0=c=>c==null?'–':`${c<0?'−':''}${Math.abs(c)<995000?+(Math.abs(c)/1e4).toFixed(1):Math.round(Math.abs(c)/1e4).toLocaleString('en-GB')}g`;
@@ -1137,6 +1141,10 @@ function statSources(sold){const by={};for(const x of sold)for(const p of x.part
 const statName=id=>{const n=nameOf(id);if(n!=='#'+id)return n;return(nameIndex().find(x=>x.id===+id)||{}).n||TSMN[id]||'Item '+id};
 function statSpent(rows){const by={};for(const [,k,id,q,c,t] of rows){if(k[0]!=='b'&&k!=='x')continue;const x=by[id]=by[id]||{id,item:k[0]==='b',q:0,c:0,n:0,v:0,t:0};x.q+=q;x.c+=c;x.n+=t;if(k==='bv')x.v+=q;if(k==='bt')x.t+=q}
  return Object.values(by).map(x=>({...x,each:x.item?x.c/x.q:null,name:x.item?statName(x.id):x.id}))}
+// ---------- what didn't sell ----------
+// Units, not auctions, since TSM adds stacks together. A deposit comes back when an auction sells and is lost when it's cancelled or expires
+function statUnsold(rows){const by={},rate=DEP[S.listH];for(const [,k,id,q] of rows){if(!['sa','c','e'].includes(k))continue;const x=by[id]=by[id]||{id:+id,sa:0,c:0,e:0};x[k]+=q}
+ return Object.values(by).map(x=>{const lost=x.c+x.e;return{...x,name:statName(x.id),lost,rate:x.sa/(x.sa+lost),dep:rate?lost*rate*Math.min(vendorPays(x.id),askOf(x.id)||Infinity):null}})}
 // names of those, from Wowhead, kept in this browser
 let TSMN={},statNaming=false;try{TSMN=JSON.parse(localStorage.getItem('jikkynames')||'{}')}catch(e){}
 async function statNames(ids){ids=[...new Set(ids)].filter(id=>statName(id)==='Item '+id&&TSMN[id]===undefined).slice(0,60);if(statNaming||!ids.length||!meta.ts)return;statNaming=true;let next=0;
@@ -1154,7 +1162,7 @@ function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,c
 function statTable(id,cols,rows,sort,none){const T_=$(id),val=(r,k)=>r[k]??-Infinity;if(sort)rows.sort((a,b)=>sort.k==='name'?sort.d*a.name.localeCompare(b.name):sort.d*(val(a,sort.k)<val(b,sort.k)?-1:val(a,sort.k)>val(b,sort.k)?1:0));
  T_.querySelector('thead').innerHTML='<tr>'+cols.map(([k,l,,tip])=>`<th${k?` data-k="${k}"`:''}${tip?` title="${tip}"`:''}>${l}</th>`).join('')+'</tr>';
  T_.querySelector('tbody').innerHTML=rows.map(r=>'<tr>'+cols.map(c=>`<td>${c[2](r)}</td>`).join('')+'</tr>').join('')||`<tr><td colspan="${cols.length}" class="m">${none}</td></tr>`;if(sort&&rows.length)sortMark(T_,sort.k,sort.d)}
-function renderStats(){const h=tsmHere(),has=!!(h&&h.led);$('statNone').hidden=has;$('statAll').hidden=!has;
+function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hidden=has;$('statAll').hidden=!has;
  if(!has){$('statWhy').textContent=!TSM?'This tab shows what you sold, spent and made each day, read from the TradeSkillMaster addon. It\'s optional, and nothing in the file is uploaded.':h?'The desk needs to read TSM\'s file once more to fill this in.':'Nothing in your TSM file is for the auction house picked in Settings.';
   $('statLink').textContent=TSM?'TradeSkillMaster settings':'Connect TradeSkillMaster';return}
  const end=statEnd(),isNow=end===localDay(Date.now()),num=n=>n.toLocaleString('en-GB'),card=(l,v,s)=>`<div class="card stc"><div class="lbl">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
@@ -1172,14 +1180,18 @@ function renderStats(){const h=tsmHere(),has=!!(h&&h.led);$('statNone').hidden=h
  const known=sold.filter(x=>x.profit!=null),made=known.reduce((t,x)=>t+x.profit,0),best=[...known].sort((a,b)=>b.profit-a.profit)[0],a=v=>one?'':` · ${gold0(v/days)} a day`;
  $('statCards').innerHTML=card('Money in',gold0(s.inn),`${num(s.n)} auction${s.n===1?'':'s'} sold${a(s.inn)}`)+card('Money out',gold0(s.out),`${spent.length?'most on '+esc([...spent].sort((x,y)=>y.c-x.c)[0].name):'nothing spent'}${a(s.out)}`)
   +card('In minus out',`<span class="${s.net<0?'w':'g'}">${s.net>0?'+':''}${gold0(s.net)}</span>`,'only what TSM records')+card('Profit on what you sold, estimated',`<span class="${made<0?'w':'g'}">${gold0(made)}</span>`,best&&best.profit>0?`most from ${esc(best.name)}, ${gold0(best.profit)}`:'nothing sold');
- document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent'])$('stat-'+v).hidden=v!==statView;
+ document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent','unsold'])$('stat-'+v).hidden=v!==statView;
  if(statView==='days'){$('statChart').innerHTML=one?'':statBars(h,from,to);const list=[];for(let t=to;t>=from;t-=DAY)list.push({t,...statSum(rows.filter(r=>r[0]===t)),gold:h.gold[t]});
   statTable('statDayT',[['','Day',r=>`<button class="lk" data-day="${r.t}">${label(r.t)}</button>`],['','Auctions sold',r=>num(r.n)],['','Money in',r=>gold0(r.inn)],['','Money out',r=>gold0(r.out)],['','In minus out',r=>`<span class="${r.net<0?'w':r.net>0?'g':'m'}">${r.net>0?'+':''}${gold0(r.net)}</span>`],['','Gold at the end',r=>gold0(r.gold)]],list,null,'Nothing here.')}
  const item=r=>`<div class="nm">${icon(r.id,1)}<button class="lk" data-item="${+r.id}">${esc(r.name)}</button></div>`;
  if(statView==='sold'){const top=Math.max(1,...src.map(x=>Math.abs(x.v)));$('statSrc').innerHTML=src.length?`<h3>Where the profit came from</h3>${src.map(x=>`<div class="stsrc"><span>${esc(statSrc(x.s))}</span><span class="sttrack"><i class="${x.v<0?'neg':''}" style="width:${(Math.abs(x.v)/top*100).toFixed(1)}%"></i></span><b class="${x.v<0?'w':''}">${gold0(x.v)}</b></div>`).join('')}`:'';
   statTable('statSoldT',[['name','Item',item],['q','Units sold',r=>num(r.q)+(r.vend?`<small class="m" style="display:block">${r.vend===r.q?'all':num(r.vend)} to a vendor</small>`:'')],['n','Sales',r=>num(r.n)],['c','Money in',r=>coin(r.c),'After the auction house cut'],['each','Each',r=>coin(r.each)],['profit','Profit, estimated',r=>r.profit==null?'<span class="m" title="A material has no price">–</span>':coin(r.profit),'Money in, less what the units cost you to buy or make'],['','How you got it',r=>`<span class="m">${r.parts.map(p=>esc(statSrc(p.src))).join(', ')}</span>`]],sold,statSort.sold,'Nothing sold.')}
  if(statView==='spent')statTable('statSpentT',[['name','What on',r=>r.item?item(r):`<div class="nm"><span class="ico sm"></span><b>${esc(r.name)}</b></div>`],['q','Units bought',r=>r.item?num(r.q):'<span class="m">–</span>'],['c','Spent',r=>coin(r.c)],['each','Each',r=>coin(r.each)],['','From',r=>!r.item?'':`<span class="m">${[r.q>r.v+r.t?'auction house':'',r.v?'vendor':'',r.t?'trade':''].filter(Boolean).join(', ')}</span>`]],spent,statSort.spent,'Nothing spent.');
- statNames([...sold.map(x=>x.id),...spent.filter(x=>x.item).map(x=>x.id)])}
+ if(statView==='unsold'){const all=statUnsold(rows),u=all.reduce((t,x)=>({sa:t.sa+x.sa,lost:t.lost+x.lost,dep:t.dep+(x.dep||0)}),{sa:0,lost:0,dep:0}),list=all.filter(x=>x.lost);
+  $('statUnsoldP').innerHTML=!list.length?'':`Of every 100 units listed, <b>${Math.round(u.sa/(u.sa+u.lost)*100)}</b> sold and the rest were cancelled or expired. ${DEP[S.listH]?`That lost about <b>${gold0(u.dep)}</b> in deposits, if you listed for ${S.listH} hours (<b>List for</b>, in Settings).`:'Pick how long you <b>List for</b> in Settings to see what that cost in deposits.'}`;
+  const share=r=>`<span class="${r.rate<.1?'w':''}">${r.rate>0&&r.rate<.01?'under 1':Math.round(r.rate*100)}%</span>`;
+  statTable('statUnsoldT',[['name','Item',item],['sa','Units sold',r=>num(r.sa)],['c','Cancelled',r=>num(r.c)],['e','Expired',r=>num(r.e)],['rate','Sold, of units listed',share,'Relisting the same units counts them again'],['dep','Deposits lost, estimated',r=>coin(r.dep)]],list,statSort.unsold,'Nothing was cancelled or expired.')}
+ statNames([...sold.map(x=>x.id),...spent.filter(x=>x.item).map(x=>x.id),...(statView==='unsold'?statUnsold(rows).map(x=>x.id):[])])}
 $('statBase').innerHTML=STAT_SPANS.map(n=>`<option value="${n}">last ${n} days</option>`).join('');
 $('statBase').addEventListener('change',e=>{S.statBase=+e.target.value;save();renderStats()});
 $('statLink').addEventListener('click',()=>$('tsmBtn').click());

@@ -206,3 +206,4 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 #statSrc h3{margin:0 0 8px;font-size:15px}#statSrc{margin-bottom:16px;max-width:760px}.stsrc{display:grid;grid-template-columns:minmax(110px,190px) 1fr 70px;gap:10px;align-items:center;padding:3px 0;font-size:13px}.stsrc b{text-align:right}.sttrack{height:12px}.sttrack i{display:block;height:100%;min-width:2px;background:#3987e5;border-radius:0 4px 4px 0}.sttrack i.neg{background:var(--warn)}
 #t-stats .nm .lk{color:var(--ink)}#t-stats .nm .lk:hover{color:var(--gold)}
 @media (max-width:600px){#t-stats .cards{grid-template-columns:repeat(2,1fr);gap:8px}#t-stats .card{padding:10px}#t-stats .card .v{font-size:19px}}
+#statView{overflow-x:auto;overflow-y:hidden}#statView button{white-space:nowrap;flex:none}.stlead{margin:0 0 12px;max-width:110ch}

@@ -730,6 +730,8 @@ function ledgerLua() {
     '["r@PvP@internalData@csvBuys"] = ' + csv(H, [sale(12223, 100, 100, 2), sale(8172, 2, 200, 3)]),
     '["r@PvP@internalData@csvExpense"] = ' + csv("type,amount,otherPlayer,player,time", ["Repair Bill,500,Merchant,Test Er," + tsmDay(1), "Money Transfer,99999,Alt,Test Er," + tsmDay(1)]),
     '["r@PvP@internalData@csvIncome"] = ' + csv("type,amount,otherPlayer,player,time", ["Money Transfer,99999,Test Er,Alt," + tsmDay(1)]),
+    '["r@PvP@internalData@csvCancelled"] = ' + csv("itemString,stackSize,quantity,player,time", ["i:900001,30,60,Test Er," + tsmDay(1), "i:900001,30,30,Foe," + tsmDay(1)]),
+    '["r@PvP@internalData@csvExpired"] = ' + csv("itemString,stackSize,quantity,player,time", ["i:8172,5,15,Test Er," + tsmDay(2)]),
     // up 1000, nothing, then up 5000 over the three days before yesterday's end; the alt's 7000 never moves
     '["s@Test Er - Alliance - PvP@internalData@goldLog"] = ' + gold([[4, 20000], [3, 21000], [1, 26000]]), '["s@Alt - Alliance - PvP@internalData@goldLog"] = ' + gold([[5, 7000]]),
     '["s@Test Er - Alliance - PvP@internalData@money"] = 30000', '["s@Alt - Alliance - PvP@internalData@money"] = 7000', '["s@Foe - Horde - PvP@internalData@money"] = 5',
@@ -765,13 +767,20 @@ check("My sales: projections carry on your real gold, and say what TSM didn't re
 check("My sales: without a ledger it says what to do, and an older copy is read again", async open => {
   const d = await open({ saved: PLAIN, hash: "#stats" }); assert.match(await d.page.innerText("#statNone"), /optional/); await d.page.click("#statLink"); assert.equal(await d.page.locator("#tsmDlg").isVisible(), true); await d.page.click("#tsmDlg [data-close]");
   await ledgerLoad(d); assert.equal(await d.page.locator("#statAll").isVisible(), true);
-  await d.desk("for(const h of Object.values(TSM.houses))delete h.led;renderAll()"); assert.match(await d.page.innerText("#statNone"), /once more/);
+  await d.desk("for(const h of Object.values(TSM.houses))delete h.led;TSM.v=1;renderAll()"); assert.match(await d.page.innerText("#statNone"), /once more/);
   await d.page.evaluate(([a]) => { window.fakeFile = { queryPermission: async () => "granted", getFile: async () => new File([a], "TradeSkillMaster.lua", { lastModified: window.__desk("TSM.at") }) }; }, [ledgerLua()]);
   await d.desk("tsmFile=fakeFile;tsmCheck()"); assert.equal(await d.page.locator("#statAll").isVisible(), true); assert.deepEqual(d.errors, []);
 });
+check("My sales: what didn't sell, and the deposits it lost", async open => {
+  const d = await open({ saved: { ...PLAIN, listH: 24 } }); await ledgerLoad(d); await d.page.click("#statTab"); await d.page.click("#statView [data-v=unsold]");
+  const u = id => d.desk(`statUnsold(tsmHere().led).find(x=>x.id===${id})`), a = await u(900001), b = await u(8172);
+  assert.deepEqual([a.sa, a.c, a.e, a.rate], [20, 60, 0, .25]); near(a.dep, 60 * .6 * 90, "a vendor pays 90"); assert.deepEqual([b.sa, b.c, b.e], [5, 0, 15]);
+  assert.match(await d.page.innerText("#statUnsoldP"), /100 units listed, 25 sold[\s\S]*24 hours/); assert.match(await d.page.innerText("#statCards"), /2 auctions|3 auctions/);
+  await d.desk("S.listH=0;renderStats()"); assert.match(await d.page.innerText("#statUnsoldP"), /List for/); assert.deepEqual(d.errors, []);
+});
 check("My sales: fits a phone in every view", async open => {
   const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");
-  for (const v of ["days", "sold", "spent"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
+  for (const v of ["days", "sold", "spent", "unsold"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
   assert.deepEqual(d.errors, []);
 });
 check("TSM: its window fits a phone", async open => {

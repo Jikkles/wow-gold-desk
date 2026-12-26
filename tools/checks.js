@@ -852,6 +852,48 @@ check("My sales: fits a phone in every view", async open => {
   for (const v of ["days", "sold", "spent", "unsold", "vs", "when"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
   assert.deepEqual(d.errors, []);
 });
+check("What you own: into the plan, on the auction house, to a vendor or kept for a better day", async open => {
+  const d = await open({ saved: { ...PLAIN, sales: "day" } }); assert.equal(await d.page.locator("#owned").count(), 0, "nothing without TSM");
+  await d.desk("HALL={...HALL,765:HALL[765].map(()=>[200,200,200,9])};0");   // usually 200, 100 today
+  await tsmLoad(d, tsmLua({ recipes: [1009001], stock: { 12223: 500, 8172: 60, 2592: 100, 765: 20, 273127: 3, 900002: 5, 777777: 9 }, listed: { 8172: 10 } }));
+  // Wool's 33 and Golem Heart's 25000 (really 5000) both beat the auction house on paper, so Wowhead is asked first
+  await d.page.waitForFunction(() => window.__desk("VS[2592]===33&&VS[273127]===5000&&!ownChecking"));
+  const m = await d.desk("ownMoves()"), by = k => Object.fromEntries(m[k].map(x => [x.id, x])), list = by("list");
+  // the plan's crafts take 2 each. The alt's 100 count too, and the rest is held back for the week
+  const crafts = await d.desk("dayPlan.rows.find(x=>x.r.rid===9001).n"); assert.ok(crafts > 100); assert.deepEqual([by("craft")[12223].n, by("craft")[12223].have, list[12223]], [Math.min(600, crafts * 2), 600, undefined]);
+  // 100 sold a day at a 20% share is 40 over two days, less 10 already up
+  assert.equal(list[8172].n, 30); near(list[8172].v, 30 * 4999 * .95, "after the cut");
+  assert.equal(list[273127].n, 3); assert.deepEqual([list[900002].n, list[900002].slow], [1, true], "one auction of a slow seller");
+  near(by("vendor")[2592].v, 3300, "vendor"); assert.deepEqual(m.wait.map(x => [x.id, x.n, x.at, x.usual]), [[765, 20, 99, 200]]);
+  assert.ok(!Object.values(m).flat().some(x => x && x.id === 777777), "not on the auction house, so no advice"); assert.deepEqual(m.check, []);
+  const t = await d.page.innerText("#owned"); assert.match(t, /List on the auction house[\s\S]*list 30 of 60 at 49s 99c · 10 already up[\s\S]*slow to sell[\s\S]*Use in today's plan[\s\S]*for Bat Hachee[\s\S]*Sell to a vendor[\s\S]*Wool Cloth[\s\S]*Wait for a better price[\s\S]*▼ 51%/); assert.deepEqual(d.errors, []);
+});
+check("What you own: a spike isn't counted on, enough already up means no more, and you can keep things", async open => {
+  const d = await open({ saved: { ...PLAIN, sales: "day" } }); await d.desk("HALL={...HALL,8172:HALL[8172].map(()=>[2000,2000,2000,9])};0");
+  await d.desk("delete TA[2592]");   // no vendor price from tk.gg, so Wowhead is asked
+  await tsmLoad(d, tsmLua({ recipes: [1009001], stock: { 8172: 60, 14047: 50, 2592: 100 }, listed: { 14047: 9000 } }));
+  await d.page.waitForFunction(() => /Sell to a vendor[\s\S]*Wool Cloth/.test((document.getElementById("owned") || {}).innerText));
+  await d.page.waitForFunction(() => document.getElementById("owned")); const x = await d.desk("ownMoves().list"), hide = x.find(r => r.id === 8172); assert.deepEqual([hide.at, hide.count], [4999, 2000]); near(hide.v, 40 * 2000 * .95, "at the usual price");
+  assert.match(await d.page.innerText("#owned"), /usually 20s/); assert.ok(!x.some(r => r.id === 14047), "plenty up already");
+  await d.page.click('#owned [data-keep="8172"]'); assert.ok(!/Cured Thick Hide/.test(await d.page.innerText("#owned"))); assert.deepEqual(await d.desk("readBackup(backupText()).keep"), { 8172: 1 });
+  await d.page.click("#toast [data-undo]"); assert.match(await d.page.innerText("#owned"), /Cured Thick Hide/); await d.page.click('#owned [data-keep="8172"]');
+  await d.page.click("#owned [data-unkeep]"); assert.match(await d.page.innerText("#owned"), /Cured Thick Hide/); assert.deepEqual(await d.desk("S.keep"), {});
+  await d.page.click('#owned [data-item="8172"]'); assert.equal(await d.page.locator("#itemDlg").isVisible(), true); await d.desk("$('itemDlg').close()");
+  await d.page.evaluate(() => document.getElementById("tsm-stock").click()); assert.equal(await d.page.locator("#owned").count(), 0, "switched off"); assert.deepEqual(d.errors, []);
+});
+check("What you own: fits a phone", async open => {
+  const d = await open({ saved: PLAIN, size: [390, 844] }); await tsmLoad(d, tsmLua({ stock: { 8172: 60, 12223: 500, 2592: 100, 900002: 5 } })); await d.page.waitForFunction(() => document.getElementById("owned"));
+  assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("#owned .hr1")].every(r => r.scrollWidth <= r.clientWidth + 1))); assert.deepEqual(d.errors, []);
+});
+check("backup: brings back what you were worth each day, without losing days this browser has", async open => {
+  const d = await open({ saved: PLAIN }); await ledgerLoad(d); await d.desk("(async()=>{await worthQ;const l=WORTH[worthKey()],e=statEnd();l[e-3*DAY]=[100,200];l[e-2*DAY]=[300,400];await idbDo('readwrite',s=>s.put(WORTH,'tsmworth'))})()");
+  await d.page.click("#barBtn"); const [file] = await Promise.all([d.page.waitForEvent("download"), d.page.click("#bkSave")]), text = require("fs").readFileSync(await file.path(), "utf8"), days = await d.desk("[statEnd()-3*DAY,statEnd()-2*DAY]");
+  const saved = JSON.parse(text).worth["eu|pvp|alliance"]; assert.deepEqual([saved[days[0]], Object.keys(saved).length], [[100, 200], 3]);
+  await d.desk("(async()=>{await idbDo('readwrite',s=>s.put({'eu|pvp|alliance':{[statEnd()-2*DAY]:[7,8]}},'tsmworth'))})()"); d.page.on("dialog", x => x.accept());
+  await Promise.all([d.page.waitForEvent("load"), d.page.setInputFiles("#bkFile", { name: "b.json", mimeType: "application/json", buffer: Buffer.from(text) })]);
+  await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML)); const got = (await d.desk("worthNow()"))["eu|pvp|alliance"]; assert.deepEqual([got[days[0]], got[days[1]]], [[100, 200], [7, 8]]);
+  assert.deepEqual(await d.desk(`readWorth('{"worth":{"eu|pvp|horde":{"5":[1,2],"x":[1,2],"6":["<b>",2],"7":[1]},"<b>":{"5":[1,2]},"a|b|c":[1]}}')`), { "eu|pvp|horde": { 5: [1, 2] } }); assert.deepEqual(await d.desk("readWorth(backupText())"), {}); assert.deepEqual(d.errors, []);
+});
 check("TSM: its window fits a phone", async open => {
   const d = await open({ saved: { ...PLAIN, barOpen: true }, size: [390, 844] }); await tsmLoad(d, tsmLua()); await d.page.click("#tsmBtn");
   const b = await d.page.locator("#tsmDlg").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b)); assert.ok(await d.page.evaluate(() => { const x = document.getElementById("tsmDlg"); return x.scrollWidth <= x.clientWidth; }));

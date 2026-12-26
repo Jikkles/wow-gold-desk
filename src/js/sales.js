@@ -14,7 +14,7 @@ async function keptSales(){const key=salesKey();if(!key||Object.keys(WK).length)
  try{const old=await idbDo('readonly',s=>s.get(key));if(!old||key!==salesKey())return;const today=utcDay(Date.now());for(const id in old)if(today-old[id].day<=2*864e5)WK[id]=old[id]}catch(e){}}
 // what the open tab shows
 function salesIds(){const t=S.tab,made=ps=>ps.flatMap(p=>REC[p].map(x=>x.product));
- return PROFS[t]?made([t]):t==='home'?made(myProfs()):t==='herb'?[...HERBS,...HERBX].map(r=>r[0]):t==='mine'?oreRows().map(r=>r.id):t==='skin'?Object.keys(SKIN_ITEMS).map(Number)
+ return PROFS[t]?made([t]):t==='home'?[...made(myProfs()),...Object.keys(tsmStock()).map(Number)]:t==='herb'?[...HERBS,...HERBX].map(r=>r[0]):t==='mine'?oreRows().map(r=>r.id):t==='skin'?Object.keys(SKIN_ITEMS).map(Number)
   :t==='fish'?FISHI.map(x=>x[0]):t==='farm'?FARM.flatMap(a=>a.drops.map(d=>d.id)):t==='vend'&&S.vview!=='sell'?vendorBuys().filter(r=>r.unit>0).map(r=>r.id)
   :t==='flips'?flipRows().filter(r=>r.unit>0&&!r.flag).sort((a,b)=>b.psug-a.psug).slice(0,100).map(r=>r.id):[]}
 let salesBusy=false,salesAgain=false;

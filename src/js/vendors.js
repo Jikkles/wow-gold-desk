@@ -4,6 +4,9 @@
 let VS={};try{VS=JSON.parse(localStorage.getItem('jikkyvendorsell')||'{}')}catch(e){}
 function sellPriceIn(tip){const i=tip.indexOf('Sell Price');if(i<0)return 0;const s=tip.slice(i).split('</div>')[0];
  return [['gold',10000],['silver',100],['copper',1]].reduce((t,[k,m])=>{const x=new RegExp('money'+k+'"?[^>]*>([\\d,]+)').exec(s);return t+(x?+x[1].replace(/,/g,'')*m:0)},0)}
+// asks Wowhead what a vendor pays for one item, and remembers it
+async function askVendor(id){try{const w=await getJSON(`https://nether.wowhead.com/forever/tooltip/item/${id}`);if(!w.tooltip)return false;VS[id]=sellPriceIn(w.tooltip);TT[id]=TT[id]||{wh:cleanWH(w.tooltip)};
+ try{localStorage.setItem('jikkyvendorsell',JSON.stringify(VS))}catch(e){}return true}catch(e){return false}}
 const askOf=id=>(FA[id]&&FA[id].minp)||(TA[id]||{}).ask||null;
 function vendorBuys(){const cut=Math.max(0,+S.cut||0)/100;
  return [...new Set([...Object.keys(TKV),...Object.keys(VOVR)].map(Number))].map(id=>{const buy=vend(id),ask=askOf(id);if(buy==null||!ask)return null;
@@ -19,9 +22,7 @@ let vsMax=0;
 async function checkVendorSells(max){if(vsMax){vsMax=Math.max(vsMax,max);return}vsMax=max;const tried=new Set();
  const show=()=>{if(S.tab==='vend')renderVend();if(S.tab==='home')renderHome()};
  try{while(tried.size<200){const r=vendorSells().slice(0,vsMax).find(r=>!r.ok&&!tried.has(r.id));if(!r)break;tried.add(r.id);
-  try{const w=await getJSON(`https://nether.wowhead.com/forever/tooltip/item/${r.id}`);if(!w.tooltip)continue;VS[r.id]=sellPriceIn(w.tooltip);TT[r.id]=TT[r.id]||{wh:cleanWH(w.tooltip)};
-   try{localStorage.setItem('jikkyvendorsell',JSON.stringify(VS))}catch(e){}
-   show()}catch(e){}
+  if(await askVendor(r.id))show();
   await new Promise(z=>setTimeout(z,250))}}finally{vsMax=0}
  show()}
 // ---------- where to buy: every vendor has the same price, so what differs is whether you're Honored there ----------

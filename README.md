@@ -24,7 +24,7 @@ Press `/` to look up any item, with a chart of its price over the last 30 days. 
 
 ## TradeSkillMaster (optional)
 
-If you use the TSM addon, Settings can read its saved file for the recipes you know, what you own and your real share of sales. It's read in your browser and never uploaded. Everything works without it.
+If you use the TSM addon, Settings can read its saved file for the recipes you know, what you own and your real share of sales. The Dashboard then also says what to do with what's in your bags: list it, craft with it, vendor it or wait. It's read in your browser and never uploaded. Everything works without it.
 
 ## Data
 
@@ -46,4 +46,4 @@ node tools/smoke.js           # open every tab in a headless browser and check t
 | `js/*.js` | One file per tab or job, joined in the order `index.html` lists them. They share one scope. |
 | `data/*.js` | Drop rates, spawn points, herbs, veins, trainer skills, fishing catches and stack sizes |
 
-Run several `--part 1/3` style shares side by side to finish it sooner. The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push. To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.
+Run several `--part 1/3` style shares side by side to finish it sooner. The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push, and only publishes the site if it passes. To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.

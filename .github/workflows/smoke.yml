@@ -1,11 +1,20 @@
-# Opens the desk in a headless browser after every push and checks each tab and the sums
-name: Smoke test
+# Opens the desk in a headless browser after every push and checks each tab and the sums.
+# Only a version that passes is published to GitHub Pages; if one fails, the last good one stays up.
+name: Test and publish
 
 on:
   push:
     branches: [main]
     paths: ["index.html", "src/**", "tools/**", ".github/workflows/smoke.yml"]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one push at a time and in order, so an older version can't finish last and replace a newer one
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   smoke:
@@ -31,3 +40,28 @@ jobs:
         env:
           PLAYWRIGHT: ${{ runner.temp }}/pw/node_modules/playwright
         run: node tools/smoke.js
+
+      # the whole site is this one file
+      - name: Pack the site
+        if: github.ref == 'refs/heads/main'
+        run: mkdir "$RUNNER_TEMP/site" && cp index.html "$RUNNER_TEMP/site/"
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/site
+
+  publish:
+    needs: smoke
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -839,6 +839,14 @@ check("My sales: when auctions sell, once there are enough to go on", async open
   assert.equal(w.day.l, "Sunday"); near(w.day.n, 60, "over 2 Sundays"); near(w.days[0].n, 20, "over 3 Mondays"); assert.equal(w.top, 17);
   assert.match(await d.page.innerText("#stat-when"), /Sundays, and between 17:00 and 20:00, when 67%/); assert.deepEqual(d.errors, []);
 });
+check("Dashboard: what's sold since your last visit, once TSM has recorded something new", async open => {
+  const d = await open({ saved: PLAIN }); await ledgerLoad(d); await d.desk("(async()=>{await visitQ})()"); assert.equal(await d.page.locator("#soldSince").count(), 0, "first visit");
+  const kept = () => d.desk("idbDo('readonly',s=>s.get('visit:'+houseWas))"); assert.deepEqual((await kept()).cur.s[900001], [20, 22000, 2], "noted as soon as TSM is read");
+  // five hours later TSM has 5 more of 8172 and 7 of something new
+  await d.desk("(async()=>{const k='visit:'+houseWas,v=await idbDo('readonly',s=>s.get(k));v.cur.t-=5*HOUR;await idbDo('readwrite',s=>s.put(v,k));tsmHere().led.push([statEnd(),'sa',8172,5,30000,1],[statEnd(),'sa',2592,7,700,2],[statEnd(),'sv',2592,7,700,2]);await markVisit();renderHome()})()");
+  const t = await d.page.innerText("#soldSince"); assert.match(t, /3 auctions brought in 3\.1g/); assert.match(t, /Cured Thick Hide\s*5 sold[\s\S]*Wool Cloth\s*7 sold/); assert.ok(!/Hachee/.test(t));
+  await d.page.click("#soldSince [data-go]"); assert.equal(await d.page.locator("#statAll").isVisible(), true); await d.desk("goTab('home');tsmOff()"); await d.page.waitForFunction(() => !document.getElementById("soldSince")); assert.deepEqual(d.errors, []);
+});
 check("My sales: fits a phone in every view", async open => {
   const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");
   for (const v of ["days", "sold", "spent", "unsold", "vs", "when"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }

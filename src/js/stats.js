@@ -149,6 +149,14 @@ function whenHtml(h){const w=statWhen(h);if(w.n<WHEN_MIN)return`<p class="stlead
   +oneBars(w.days.map(d=>({l:d.l.slice(0,3),name:d.l,v:d.n,tip:`${f1(d.n)} sold on average<br>${gold0(d.c)} on average`})),'Auctions sold on an average day')+oneBars(w.hours.map(x=>({l:x.h%6?'':clock(x.h),name:`${clock(x.h)} to ${clock(x.h+1)}`,v:x.n,tip:`${x.n} sold<br>${Math.round(x.n/w.n*100)}% of them`})),'Auctions sold by hour')
   +'<p class="note">This is when they sold while you had things listed, so it also reflects when you usually post. If you never list on a Tuesday, nothing sells on one. TSM times a sale by when the gold reached your mailbox, which can be a little after it sold.</p>'}
 
+// ---------- sold since your last visit, for the Dashboard ----------
+// What TSM has recorded in all, kept with each visit's prices (see changes.js). The difference is what's new, whenever it sold
+function soldTotals(){const h=tsmHere();if(!h||TSM.v!==TSM_V)return null;const by={};for(const [,k,id,q,c,n] of h.led)if(k==='sa'){const x=by[id]=by[id]||[0,0,0];x[0]+=q;x[1]+=c;x[2]+=n}return by}
+function soldSince(){const now=soldTotals(),was=SINCE&&SINCE.s;if(!now||!was)return null;const rows=Object.entries(now).map(([id,x])=>{const o=was[id]||[0,0,0];return{id:+id,q:x[0]-o[0],c:x[1]-o[1],n:x[2]-o[2]}}).filter(r=>r.q>0&&r.c>0).sort((a,b)=>b.c-a.c);
+ return rows.length?{rows,c:rows.reduce((t,r)=>t+r.c,0),n:rows.reduce((t,r)=>t+r.n,0)}:null}
+function soldPanel(){const s=soldSince();if(!s)return'';const more=s.rows.slice(5);
+ return`<section class="hp" id="soldSince"><h3><button data-go="stats">Sold since your last visit ›</button></h3><p>${s.n.toLocaleString('en-GB')} auction${s.n===1?'':'s'} brought in ${gold0(s.c)}, new in TSM since ${visitTime(SINCE.t)}.</p>${s.rows.slice(0,5).map(r=>`<div class="hr1"><button class="hrow" data-item="${r.id}">${icon(r.id)}<span class="hn"><b>${esc(statName(r.id))}</b><small>${r.q.toLocaleString('en-GB')} sold</small></span><span class="hv"><b>${coin(r.c)}</b><small>${plain(r.c/r.q)} each</small></span></button><span class="nocart"></span></div>`).join('')}${more.length?`<p class="more">and ${more.length} more item${more.length===1?'':'s'}, ${gold0(more.reduce((t,r)=>t+r.c,0))}</p>`:''}</section>`}
+
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
  for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});

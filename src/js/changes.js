@@ -13,7 +13,7 @@ function markVisit(flips){const key='visit:'+houseWas,ok=visitOk;return visitQ=v
  v=v||{prev:null,cur:null};const now=Date.now();
  if(!document.hidden){if(v.cur&&now-v.cur.t>VISIT_GAP)v={prev:v.cur,cur:null};
   const p={};for(const id in P){const x=P[id];if(x.minp>0||x.mkt>0)p[id]=[x.minp,x.mkt,x.med,x.near,x.next]}
-  v.cur={t:now,p,f:flips||(v.cur&&v.cur.f)||null};
+  v.cur={t:now,p,f:flips||(v.cur&&v.cur.f)||null,s:soldTotals()};
   try{await idbDo('readwrite',s=>s.put(v,key))}catch(e){}}
  if(key==='visit:'+houseWas)SINCE=v.prev}).catch(()=>{})}
 const markFlips=()=>{const all=bestFlips();return markVisit({set:flipSet(),ids:all.map(r=>r.id),top:all.slice(0,5).map(r=>r.id)})};

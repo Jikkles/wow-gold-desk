@@ -89,7 +89,7 @@ async function loadTsmShare(){const h=tsmHere('share'),key=salesKey();if(!h||!ke
 
 // ---------- connecting the file ----------
 const tsmPut=(k,v)=>idbDo('readwrite',s=>v==null?s.delete(k):s.put(v,k)).catch(()=>{});
-async function tsmTake(file){const got=readTsm(await file.text(),file.lastModified,TSM?TSM.region:S.region);TSM=got;await tsmPut('tsm',got);tsmText();renderAll();loadTsmShare();keepWorth()}
+async function tsmTake(file){const got=readTsm(await file.text(),file.lastModified,TSM?TSM.region:S.region);TSM=got;await tsmPut('tsm',got);tsmText();renderAll();loadTsmShare();keepWorth();if(visitOk)markVisit()}
 // looks for a newer save. Browsers may want a click first (ask), so without one the last copy is used and a button offers it
 async function tsmCheck(ask){if(!tsmFile)return;
  try{let p=await tsmFile.queryPermission({mode:'read'});if(p!=='granted'&&ask)p=await tsmFile.requestPermission({mode:'read'});tsmLocked=p!=='granted';

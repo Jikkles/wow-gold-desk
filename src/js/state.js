@@ -22,5 +22,5 @@ if(!S.list)S.list={};
 if(!S.v5){S.hideOut=Object.fromEntries(Object.keys(PROFS).map(p=>[p,true]));for(const p in PROFS)if(S.sort[p].k===(p==='cooking'?'p100':'p0')&&S.sort[p].d===-1)S.sort[p]={k:'inc',d:-1};if(!S.farmSort||S.farmSort.k==='gph')S.farmSort={k:'steady',d:-1};S.v5=1}
 if(!S.v2){for(const p in S.view)if(S.view[p]==='mine')S.view[p]='all';S.v2=1}
 const save=()=>{try{localStorage.setItem('jikkygolddesk',JSON.stringify(S))}catch(e){}};
-let HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
+let HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),RECX={},PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
 

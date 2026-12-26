@@ -7,5 +7,3 @@ const HERBX=[[2452,"Swiftthistle",50,"20-40% chance",[785,2450]],[8153,"Wildvine
  [249399,"Frilled Lichen",15,"scarce bonus",[2449,785,3820,2450,2453,3355,3356]],[249424,"Rosecap",150,"scarce bonus",[3357,3818,3821,3358,3819,4625,8831]],
  [249274,"Stranglevine",230,"scarce bonus",[8838,8839,8845,8846,13464,13463,13465,13466,13467,248821,248823]],
  [248822,"Death Lotus",270,"needs Enchant Gloves - Lotus Claw",[13463,13465,248821,248823]]];
-// Highest skill at which a trainer is known to teach these (from the steps in two published 1-300 guides). The recipe feed has no learning skill for trainer recipes, so any other one is only used from the skill where it turns yellow, when it can certainly be learned
-const ALCH_LEARN={"Elixir of Minor Force":1,"Elixir of Minor Defense":11,"Minor Mana Potion":56,"Elixir of Wisdom":90,"Lesser Mana Potion":120,"Fire Oil":130,"Elixir of Fire Power":150,"Mana Potion":166,"Elixir of Greater Intellect":235,"Elixir of Greater Agility":240};

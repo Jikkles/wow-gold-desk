@@ -11,7 +11,7 @@ function initStars(prof){if(!S.jik){S.stars[prof]=S.stars[prof]||[];return}if(pr
 if(prof==='cooking'&&S.stars.cooking&&!S.favV6){const ids=REC.cooking.filter(x=>x.name==='Flank au Poivre').map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];if(S.cross.cooking)S.cross.cooking=S.cross.cooking.filter(r=>!ids.includes(r));S.favV6=1;save()}
 if(prof==='cooking'&&S.stars.cooking&&!S.favV5){const ids=REC.cooking.filter(x=>FAVC.has(x.name)).map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];S.favV5=1;save()}if(S.stars[prof])return;S.stars[prof]=REC[prof].filter(x=>(FAV[prof]||[]).includes(x.name)).map(x=>x.recipe);save()}
 async function loadStatic(){
- if(Object.values(REC).some(a=>!a.length)){for(const prof in PROFS){if(REC[prof].length)continue;const r=await kept('recipes:'+prof,24*HOUR,()=>getJSON(`${API}/recipes?profession=${prof}`));const seen=new Set();REC[prof]=r.recipes.filter(x=>x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));initStars(prof)}}
+ if(Object.values(REC).some(a=>!a.length)){for(const prof in PROFS){if(REC[prof].length)continue;const r=await kept('recipes:'+prof,24*HOUR,()=>getJSON(`${API}/recipes?profession=${prof}`));const seen=new Set();REC[prof]=r.recipes.filter(x=>x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));if(prof==='enchanting')RECX[prof]=r.recipes.filter(x=>!x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));initStars(prof)}}
  if(!Object.keys(TKI).length){try{const t=await kept('items',24*HOUR,()=>getJSON(`${TK}/api/recipes`));TKI=t.items||{};TKV=t.vendor||{}}catch(e){}}
 }
 // one refresh at a time: asking again during one (changing realm, say) runs another straight after
@@ -24,7 +24,7 @@ async function loadOnce(){
  if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};T={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
  const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';const warn=[],src=[];
  try{await loadStatic()}catch(e){warn.push('Recipes: '+e.message)}
- const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of REC[p]){want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
+ const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of [...REC[p],...(RECX[p]||[])]){if(x.product)want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
  try{
   // always asked for, but the kept copy still says which house is which if Umbral is down
   const hs=await kept('houses:'+S.region,0,()=>getJSON(`${API}/houses?region=${S.region}`));const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);if(!set)throw new Error('no '+S.ruleset+' house');

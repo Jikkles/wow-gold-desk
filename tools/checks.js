@@ -264,20 +264,41 @@ check("backup: comes back the same, and rejects anything else", async open => {
   for (const bad of ["nope", "[]", '{"app":"x","settings":{}}']) assert.equal(await d.desk(`(()=>{try{readBackup(${JSON.stringify(bad)});return 0}catch(e){return 1}})()`), 1, bad);
   assert.deepEqual(await d.desk(`(s=>[s.have,s.stars,s.plan,s.view])(readBackup('{"app":"jikkygolddesk","settings":{"have":["x","cooking"],"stars":{"y":[1],"cooking":["9","<b>"]},"plan":{"x:1":2,"cooking:<i>":3},"view":"hm"}}'))`), [["cooking"], { cooking: [9] }, {}, null].map((x, i) => i === 3 ? undefined : x));
 });
-check("herbs: worth a day, maps, and the cheapest way to level Alchemy", async open => {
-  const d = await open({ saved: { ...PLAIN, tab: "herb", lvTo: 21 } });
+check("herbs: worth a day, and maps", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "herb" } });
   near(await d.desk("herbRows({}).find(r=>r.id===765).day"), 900 * .2 * 95, "Silverleaf a day");
   await d.page.click('[data-h="765"]'); assert.ok(await d.page.locator("#herbT .mapbox i").count() > 100);
   assert.equal(await d.page.locator('#herbT tr[data-h]').count(), 36); assert.ok(await d.desk("HERBX.every(x=>x[4].every(i=>HERBS.some(h=>h[0]===i)))"));
   await d.page.click('[data-h="248822"]'); assert.match(await d.page.innerText('#herbT tr.det'), /Lotus Claw[\s\S]*Demonsage · Mount Hyjal/);
   await d.desk("itemPanel(249274)"); assert.match(await d.page.innerText('#itemDlg'), /Pick it\s+with Sungrass/); await d.page.keyboard.press('Escape');
-  const plan = () => d.desk("(L=>({cost:L.cost,rec:L.recipes,mats:L.mats,steps:L.steps.map(s=>[s.c.r.name,s.from,s.to,s.n])}))(levelPlan())");
+  assert.deepEqual(d.errors, []);
+});
+const planOf = (d, p) => d.desk(`(L=>({cost:L.cost,rec:L.recipes,mats:L.mats,steps:L.steps.map(s=>s.c?[s.c.x.name,s.from,s.to,s.n]:["gap",s.from,s.to])}))(levelPlan("${p}"))`);
+check("levelling: the cheapest recipes, buying one when it pays", async open => {
+  // an Alchemy range typed in before there was a Levelling tab carries over
+  const d = await open({ saved: { ...PLAIN, tab: "level", lvProf: "alchemy", lvFrom: "1", lvTo: "21" } });
   // Force: 100 a craft, certain to 10. Brew: 10 a craft from 5, once its 300 recipe is bought
-  let p = await plan(); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 5, 4], ["Bargain Brew", 5, 21, 16]]); near(p.cost, 560, "materials"); near(p.rec, 300, "recipe"); assert.deepEqual(p.mats, { 765: 4, 2449: 16 });
+  let p = await planOf(d, "alchemy"); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 5, 4], ["Bargain Brew", 5, 21, 16]]); near(p.cost, 560, "materials"); near(p.rec, 300, "recipe"); assert.deepEqual(p.mats, { 765: 4, 2449: 16 });
+  await d.page.click("#lvAdd"); assert.deepEqual(await d.desk("S.list"), { "765:auto": 4, "2449:auto": 16 });
   await d.desk("toggle('cross','alchemy',9312);renderAll()");
-  // without it: 9 + 5/.75 of Force, then Tonic from 15, where it's yellow: 5/.75 + 1/.25
-  p = await plan(); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 15, 16], ["Test Tonic", 15, 21, 11]]); near(p.cost, 2150, "materials without it");
-  await d.page.click('#herbView [data-v="level"]'); await d.page.click("#lvAdd"); assert.deepEqual(await d.desk("S.plan"), { "alchemy:9310": 16, "alchemy:9311": 11 });
+  // without it: 9 + 5/.75 of Force, then Tonic, which trainers teach at 15: 5/.75 + 1/.25
+  p = await planOf(d, "alchemy"); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 15, 16], ["Test Tonic", 15, 21, 11]]); near(p.cost, 2150, "materials without it");
+  // a recipe with no trainer on record only counts once you star it
+  await d.desk("delete LEARN.alchemy[1832];renderAll()"); assert.equal((await planOf(d, "alchemy")).steps.length, 1);
+  await d.desk("toggle('stars','alchemy',1832);renderAll()"); assert.equal((await planOf(d, "alchemy")).steps[1][0], "Test Tonic");
+  assert.deepEqual(d.errors, []);
+});
+check("levelling: every profession, enchants that make no item, and crafts used up later", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "level", have: ["tailoring"] } });
+  assert.equal(await d.page.getAttribute('#lvPick [data-v="tailoring"]', "aria-selected"), "true", "starts on your profession");
+  await d.page.fill("#lvTo", "20");
+  // 9 bolts at 200 to reach 10, then 10 cloaks: 9 use those bolts, one more is bought for 500, plus 10 each
+  let p = await planOf(d, "tailoring"); assert.deepEqual(p.steps, [["Test Bolt", 1, 10, 9], ["Test Cloak", 10, 20, 10]]); near(p.cost, 1800 + 500 + 100, "bolts bought once"); assert.deepEqual(p.mats, { 765: 18, 2449: 10, 900030: 1 });
+  await d.page.click('#lvPick [data-v="enchanting"]'); assert.equal(await d.page.inputValue("#lvTo"), "300", "each profession keeps its own range");
+  assert.match(await d.page.innerText("#lvT"), /1 to 25\s+Enchant Bracer - Inferior Stamina[\s\S]*25 to \d+\s+No recipe/);
+  assert.equal(await d.desk("calc('enchanting').some(r=>!r.product)"), false, "enchants stay off the Craft tab");
+  for (const k of await d.desk("Object.keys(PROFS)")) { await d.page.click(`#lvPick [data-v="${k}"]`); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-level")), k); assert.ok(await d.desk(`Object.values(LEARN.${k}).length>5`), k); }
+  await d.desk("S.lv=5;S.lvProf='nope';save()"); await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
   assert.deepEqual(d.errors, []);
 });
 

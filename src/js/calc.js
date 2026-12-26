@@ -1,8 +1,9 @@
 // ---------- maths ----------
-function calc(prof){
+// list: other recipes to work out, such as enchants that make no item
+function calc(prof,list=REC[prof]){
  const mc=PROFS[prof].mc?Math.max(0,+S.mc||0)/100:0,cut=Math.max(0,+S.cut||0)/100,share=Math.max(1,+S.share||20)/100;
  const mk=makeCosts(prof);
- return REC[prof].map(x=>{
+ return list.map(x=>{
   let cost=0,buyCost=0,costAvg=0,miss=false,noBuy=false;const parts=x.reagents.map(([r,q])=>{const buy=priceOf(r,prof),u=mk.get(r),made=!!mk.how[r];if(u==null)miss=true;if(buy==null)noBuy=true;cost+=(u||0)*q;buyCost+=(buy||0)*q;const isV=(prof==='leatherworking'&&S.ownSalt&&r===REFINED)||srcOf(r)==='vendor';const a=isV?buy:(avg7(r)??buy);costAvg+=(a||0)*q;return{r,q,u,isV,buy,made}});
   let bwCost=0,bwMiss=false;for(const [r,q] of x.reagents){const u=bwBuy(r,prof);if(u==null)bwMiss=true;bwCost+=(u||0)*q}
   const qty=x.qty||1,nomc=NO_MC.has(x.recipe),rmc=nomc?0:mc,yld=qty*(1+rmc),sell=ahOf(x.product),a=avg7(x.product);

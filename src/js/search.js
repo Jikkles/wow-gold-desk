@@ -29,4 +29,4 @@ function itemPanel(id){
  f.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},150));
  box.addEventListener('mousedown',e=>{const li=e.target.closest('[data-id]');if(li){e.preventDefault();pick(+li.dataset.id)}});
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();f.focus()}});
- $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbView='routes';S.herbSkill='';$('herbSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}
+ $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbSkill='';$('herbSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}

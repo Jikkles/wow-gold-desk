@@ -133,7 +133,7 @@ tr.det td{background:#0c1224;text-align:left;white-space:normal}
 .hrow{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid #1c2542;border-radius:0;padding:7px 6px;font-weight:400}
 .hrow:hover{background:#151f3b}.hrow .ico{width:32px;height:32px}.hrow small{display:block;color:var(--mute);font-size:12px}
 .hr1{display:flex;align-items:center;border-top:1px solid #1c2542}.hr1 .hrow{border-top:0;flex:1}.hr1 .cart{padding:10px 8px}.nocart{width:33px;flex:none}
-#shopT td input[type=number]{width:64px}#shopT tr.done td{opacity:.45}#shopT tr.done .nm a{text-decoration:line-through}#t-herb h3{margin:16px 0 6px;font-size:16px;color:var(--gold)}
+#shopT td input[type=number]{width:64px}#shopT tr.done td{opacity:.45}#shopT tr.done .nm a{text-decoration:line-through}#lvPick{flex-wrap:wrap}#t-level h3{margin:16px 0 6px;font-size:16px;color:var(--gold)}
 th[data-k]:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 .hn{flex:1}.hn b{font-weight:600}.hv{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
@@ -246,6 +246,7 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
     <button role="tab" data-t="fish"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/trade_fishing.jpg" alt="" onerror="this.remove()">Fishing</button>
   </div>
   <div class="tg" role="presentation"><span class="tgl">Plan</span>
+    <button role="tab" data-t="level"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_book_11.jpg" alt="" onerror="this.remove()">Levelling</button>
     <button role="tab" data-t="mats"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_bag_08.jpg" alt="" onerror="this.remove()">Materials</button>
     <button role="tab" data-t="shop"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_note_01.jpg" alt="" onerror="this.remove()">Shopping list <span class="cnt" id="cartN" hidden></span></button>
     <button role="tab" data-t="how"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_book_09.jpg" alt="" onerror="this.remove()">How it works</button>
@@ -302,27 +303,28 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 </section>
 
 <section class="tab" id="t-herb">
-  <div class="subtabs" id="herbView" role="tablist"><button role="tab" data-v="routes">Herb routes</button><button role="tab" data-v="level">Level Alchemy</button></div>
-  <div id="herbRoutes">
     <div class="filters">
       <input type="search" id="herbQ" placeholder="Search herbs or zones" aria-label="Search herbs">
       <label title="Hides herbs you can't pick yet">My Herbalism skill <input type="number" id="herbSkill" min="1" max="300" placeholder="all"></label>
       <span class="sorthint" id="hintHerb"></span>
     </div>
-    <div class="tw"><table id="herbT"><thead><tr><th data-k="name">Herb</th><th data-k="price">Price</th><th data-k="pct">vs 7 days</th><th data-k="skill">Skill</th><th data-k="zone">Best zone, or found with</th><th data-k="spots" title="Spawn points recorded in that zone">Spawn points</th><th data-k="sold">Sold / day</th><th data-k="day" title="Your share of a day's sales, after the AH cut">Most you could sell / day</th><th data-k="need" title="How many your Level Alchemy plan uses">To level Alchemy</th></tr></thead><tbody></tbody></table></div>
+    <div class="tw"><table id="herbT"><thead><tr><th data-k="name">Herb</th><th data-k="price">Price</th><th data-k="pct">vs 7 days</th><th data-k="skill">Skill</th><th data-k="zone">Best zone, or found with</th><th data-k="spots" title="Spawn points recorded in that zone">Spawn points</th><th data-k="sold">Sold / day</th><th data-k="day" title="Your share of a day's sales, after the AH cut">Most you could sell / day</th><th data-k="need" title="How many your Alchemy plan on the Levelling tab uses">To level Alchemy</th></tr></thead><tbody></tbody></table></div>
     <p class="note">Click a herb for its map. <b>Most you could sell / day</b> is what your share of a day's sales would bring in if you picked that many. It isn't gold an hour, because nobody records how fast herbs respawn or how contested they are.</p>
-  </div>
-  <div id="herbLevel" hidden>
+</section>
+
+<section class="tab" id="t-level">
+  <div class="subtabs" id="lvPick" role="tablist" aria-label="Profession to level"></div>
     <div class="cards" id="lvCards"></div>
     <div class="filters">
       <label>From skill <input type="number" id="lvFrom" min="1" max="299"></label><label>to <input type="number" id="lvTo" min="2" max="300"></label>
       <label title="Picks the recipes that cost least after selling what you make"><input type="checkbox" id="lvSell"> I'll sell what I make</label>
-      <button id="lvAdd">🛒 Add it all to my shopping list</button>
+      <button id="lvAdd">🛒 Add the materials to my shopping list</button>
     </div>
     <div class="tw"><table id="lvT"><thead><tr><th>Skill</th><th style="text-align:left">Make</th><th title="Expected crafts, counting the ones that don't give a point">Crafts</th><th>Learn from</th><th>Materials</th><th>Cost a point</th><th>Sells for</th></tr></thead><tbody></tbody></table></div>
-    <h3>Everything it needs</h3><div class="chips" id="lvMats"></div>
-    <p class="note">The cheapest route at today's prices from what trainers teach, your ★ recipes, and recipes on your auction house that save more than they cost. It's an estimate: skill-ups are taken as certain on orange recipes, 75% on yellow and 25% on green, so buy in batches. The feed doesn't say when a trainer teaches a recipe, so unless a published guide does, it's used only from the skill where it turns yellow. Transmutes are left out because of their cooldown. You also need the next rank from a trainer: Journeyman (level 10, 5s) by 75, Expert (level 20, 50s) by 150 and Artisan (level 35, 5g) by 225.</p>
-  </div>
+    <h3>Everything to buy</h3><div class="chips" id="lvMats"></div>
+    <div id="lvMake"></div>
+    <p class="note">The cheapest route at today's prices from what trainers teach, your ★ recipes, and recipes on your auction house that save more than they cost. Recipes you've crossed out are left out, and anything an early step makes is used in later ones. It's an estimate: skill-ups are taken as certain on orange recipes, 75% on yellow and 25% on green, so buy in batches. <span id="lvRank"></span></p>
+    <p class="note">The feed doesn't say when a trainer teaches a recipe, so those skills come from Classic, which Forever mostly kept. If your trainer won't teach one yet, stay on the step before. Not included: cooldown recipes, ones only a specialist can learn, and recipes sold by vendors or given by quests, unless you've starred them.</p>
 </section>
 
 <section class="tab" id="t-fish">
@@ -399,7 +401,8 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
   <p><b>Vendors.</b> "Vendor → auction house" lists goods vendors sell that go for more on your AH, after your discount and the cut. "Auction house → vendor" lists things on your AH for less than a vendor pays. tk.gg supplies the vendor prices, but it quotes some items for a stack of 5, so each one is confirmed on Wowhead before it's shown.</p>
   <p><b>Mob farming.</b> Lists farming areas (groups of the same mobs spawning close together) with their level, spawn points, notable drops and an estimated gold per hour. Drop chances are Wowhead's per-kill figures, averaged across the mobs in an area by how many of each spawn. Exceptions: elemental reagents (Elemental, Essence, Globe, Breath, Heart and Core items, Heart of the Wild, Living Essence, Demonic Rune) use MetaForge rates, averaged with Timesaver's where it has one, wherever Wowhead Forever's figure was at least 1.5 times higher, because Wowhead's look inflated. Rare and event mobs with very few recorded kills (the Deadwind Pass ghosts, Watery and Blazing Invaders, Hive'Zora Wasps) use MetaForge rates too. Every crafting material a mob drops is listed (cloth, meat, leather, hides, herbs, gems, elemental and other trade goods), however rare, with which professions use it. Gold per hour counts those plus recipes and green-or-better drops that have a price on your AH, after the AH cut; tick "Crafting reagents only" to count just the materials. It leaves out coin, grey and vendor items, and assumes gear sells at its market value, which can take a while for rarely bought greens. Kills per hour is a guess by mob level (120 at level 40, 105 to 47, 90 to 52, 75 to 56, then 60); set your own in the box. Tick "I skin" to add skinned leather, hides and scales to each kill. Skinning costs time, so kills per hour drop: each kill takes 3600 ÷ kills per hour seconds, plus the seconds per skin (3 unless you change it) on every skinnable corpse, and the kill rate is worked out again from that. The kills-per-hour cell shows "skinning" when this applies; hover it for the rate without skinning. Skinning chances come from MetaForge's Forever database (Classic data) and assume your skill is high enough; Forever-only mobs have no skinning table yet. The data was collected from Wowhead Forever on 8–10 Dec 2026 and covers Badlands, Blasted Lands, Swamp of Sorrows, Dustwallow Marsh, Tanaris, Burning Steppes, Felwood, Winterspring, Eastern Plaguelands, Un'Goro Crater, Searing Gorge, Silithus, Deadwind Pass, Azshara, Feralas, The Hinterlands, Western Plaguelands, Stranglethorn Vale (level 40+ areas), Riverglades and Mount Hyjal (normal mobs only: Hyjal's elites and named quest mobs are left out).</p>
   <p><b>Fishing.</b> The Fishing tab has three views. <b>Fishing areas</b> splits each zone into its coast and its lakes and rivers. Wowhead Forever only records catches per zone, so each catch is given to the water it comes from: sea fish, trunks, crates and wreckage loot to the coast; trout, redgill, salmon, catfish and other river fish inland. Shared loot (ore, leather, potions, recipes) is split by how much of the zone's fishing is coast. That makes area rates estimates. <b>Mithril Bound Trunks</b> lists the coasts trunks come from (Stranglethorn, Tanaris, Riverglades, Feralas and Azshara) with a hand-drawn route along each shoreline; trunks per hour is your Trunks / hour box (40 by default, for Floating Wreckage pools with Luremaster), because Wowhead Forever has no wreckage-pool data or locations yet. <b>By catch</b> lists every catch and which areas it comes from. Zones: the Classic 205 tier (Azshara, Felwood, Feralas, Moonglade, Tanaris, The Hinterlands, Un'Goro Crater, Western Plaguelands), the 330 tier (Burning Steppes, Deadwind Pass, Eastern Plaguelands, Silithus, Winterspring), plus Stranglethorn Vale, Riverglades and Mount Hyjal. Per hour = catch rate × average stack × your catches per hour (240 by default, about one every 15 seconds). Value: fish and materials use your AH price after the cut, or the vendor price if that's higher; recipes always use the AH price; trunks, crates, chests and bloated fish use the average value of their contents plus coin, with green gear inside at its vendor price. Locked chests need a rogue to open. Iron Bound Trunk, Bloated Rockscale Cod, Bloated Glossy Mightfish and a few others have no contents recorded on Wowhead Forever yet. Burning Steppes, Silithus and Un'Goro have very few recorded casts, so their rates are rough. Data collected from Wowhead Forever on 11 Dec 2026.</p>
-  <p><b>Herbalism.</b> Skill needed and spawn points come from Wowhead Forever, collected on 26 Dec 2026, for the one zone where each herb has the most. Swiftthistle, Wildvine, Frilled Lichen, Rosecap, Stranglevine and Death Lotus have no nodes: they're bonuses from other herbs, listed as warcraft.wiki.gg has them. Level Alchemy's notes are on its tab.</p>
+  <p><b>Herbalism.</b> Skill needed and spawn points come from Wowhead Forever, collected on 26 Dec 2026, for the one zone where each herb has the most. Swiftthistle, Wildvine, Frilled Lichen, Rosecap, Stranglevine and Death Lotus have no nodes: they're bonuses from other herbs, listed as warcraft.wiki.gg has them. </p>
+  <p><b>Levelling.</b> Works out the cheapest route to 300 for any of the eight crafting professions. Yellow and grey points come from Umbral Market's recipe feed. Trainers' learning skills come from Classic 1.12 (the open CMaNGOS database), or the point where Forever turns the recipe yellow if that's lower: Forever moved many Leatherworking, Tailoring and Blacksmithing recipes down, and almost none up. Enchants that go straight onto gear are included here. More notes are on the tab.</p>
   <p><b>Backup.</b> Everything you set is kept only in this browser. Settings → Backup saves it to a file you can restore here or on another computer.</p>
   <p><b>Outliers.</b> A recipe is flagged ⚠ Outlier, greyed out and left out of every recommendation (it still sorts in its normal place by whichever column you've picked) when its margin is over 300% and fewer than 20 are listed or sold a day, its sell price is 60%+ away from its 7-day average, or fewer than 3 are listed. Those are almost always thin or mispriced markets, like a fish with one cheap listing. They're hidden by default; untick "Hide outliers" to see them.</p>
   <p><b>Learn from.</b> Trainer, or the pattern's lowest AH price if one is listed, so you can spot a cheap pattern worth buying.</p>
@@ -478,7 +481,7 @@ if(!S.list)S.list={};
 if(!S.v5){S.hideOut=Object.fromEntries(Object.keys(PROFS).map(p=>[p,true]));for(const p in PROFS)if(S.sort[p].k===(p==='cooking'?'p100':'p0')&&S.sort[p].d===-1)S.sort[p]={k:'inc',d:-1};if(!S.farmSort||S.farmSort.k==='gph')S.farmSort={k:'steady',d:-1};S.v5=1}
 if(!S.v2){for(const p in S.view)if(S.view[p]==='mine')S.view[p]='all';S.v2=1}
 const save=()=>{try{localStorage.setItem('jikkygolddesk',JSON.stringify(S))}catch(e){}};
-let HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
+let HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),RECX={},PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
 
 // ---------- helpers ----------
 function coin(c){if(c==null||!isFinite(c))return '<span class="m">–</span>';const neg=c<0;c=Math.round(Math.abs(c));const g=Math.floor(c/10000),s=Math.floor(c%10000/100),cc=c%100;let o=[];if(g)o.push(`<span class="gc">${g.toLocaleString('en-GB')}g</span>`);if(s||g)o.push(`<span class="sc">${s}s</span>`);if(g<100)o.push(`<span class="cc">${cc}c</span>`);return `<span class="coin${neg?' b':''}">${neg?'−':''}${o.join(' ')}</span>`}
@@ -557,10 +560,11 @@ function expandMats(prof,needs){
 // "2× Thick Leather + 1× Salt" for a material worth making
 function makeText(id,prof){const h=makeCosts(prof).how[id];return h?h.x.reagents.map(([r,q])=>`${q}× ${esc(nameOf(r))}${makeCosts(prof).how[r]?' ⚒':''}`).join(' + ')+(h.y>1?` makes ${+h.y.toFixed(2)}`:''):''}
 // ---------- maths ----------
-function calc(prof){
+// list: other recipes to work out, such as enchants that make no item
+function calc(prof,list=REC[prof]){
  const mc=PROFS[prof].mc?Math.max(0,+S.mc||0)/100:0,cut=Math.max(0,+S.cut||0)/100,share=Math.max(1,+S.share||20)/100;
  const mk=makeCosts(prof);
- return REC[prof].map(x=>{
+ return list.map(x=>{
   let cost=0,buyCost=0,costAvg=0,miss=false,noBuy=false;const parts=x.reagents.map(([r,q])=>{const buy=priceOf(r,prof),u=mk.get(r),made=!!mk.how[r];if(u==null)miss=true;if(buy==null)noBuy=true;cost+=(u||0)*q;buyCost+=(buy||0)*q;const isV=(prof==='leatherworking'&&S.ownSalt&&r===REFINED)||srcOf(r)==='vendor';const a=isV?buy:(avg7(r)??buy);costAvg+=(a||0)*q;return{r,q,u,isV,buy,made}});
   let bwCost=0,bwMiss=false;for(const [r,q] of x.reagents){const u=bwBuy(r,prof);if(u==null)bwMiss=true;bwCost+=(u||0)*q}
   const qty=x.qty||1,nomc=NO_MC.has(x.recipe),rmc=nomc?0:mc,yld=qty*(1+rmc),sell=ahOf(x.product),a=avg7(x.product);
@@ -680,7 +684,7 @@ function renderMats(){
  $('hintM').innerHTML=idx>=0?`Sorted by <b>${esc(sortedBy)}</b> (${d<0?'highest':'lowest'} first)`:'';
 }
 function renderAll(){_mk={};$('discOut').textContent=Math.round(disc()*1000)/10+'% off';barText();renderTab();if(S.tab!=='mats')renderMats();if(S.tab!=='shop')renderShop()}
-function renderTab(){const t=S.tab;if(PROFS[t])renderProf(t);else({home:renderHome,vend:renderVend,farm:renderFarm,fish:renderFish,herb:renderHerb,mats:renderMats,shop:renderShop}[t]||(()=>{}))()}
+function renderTab(){const t=S.tab;if(PROFS[t])renderProf(t);else({home:renderHome,vend:renderVend,farm:renderFarm,fish:renderFish,herb:renderHerb,level:renderLevel,mats:renderMats,shop:renderShop}[t]||(()=>{}))()}
 
 // ---------- flips: buy on Blackwater, sell on your own faction's AH ----------
 async function loadFlips(){if(!meta.bwHouse||S.faction==='neutral'){$('flipT').querySelector('tbody').innerHTML='<tr><td colspan="12" class="more">Flips need your faction\'s auction house: pick Alliance or Horde in the bar.</td></tr>';return}
@@ -754,7 +758,7 @@ function initStars(prof){if(!S.jik){S.stars[prof]=S.stars[prof]||[];return}if(pr
 if(prof==='cooking'&&S.stars.cooking&&!S.favV6){const ids=REC.cooking.filter(x=>x.name==='Flank au Poivre').map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];if(S.cross.cooking)S.cross.cooking=S.cross.cooking.filter(r=>!ids.includes(r));S.favV6=1;save()}
 if(prof==='cooking'&&S.stars.cooking&&!S.favV5){const ids=REC.cooking.filter(x=>FAVC.has(x.name)).map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];S.favV5=1;save()}if(S.stars[prof])return;S.stars[prof]=REC[prof].filter(x=>(FAV[prof]||[]).includes(x.name)).map(x=>x.recipe);save()}
 async function loadStatic(){
- if(Object.values(REC).some(a=>!a.length)){for(const prof in PROFS){if(REC[prof].length)continue;const r=await kept('recipes:'+prof,24*HOUR,()=>getJSON(`${API}/recipes?profession=${prof}`));const seen=new Set();REC[prof]=r.recipes.filter(x=>x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));initStars(prof)}}
+ if(Object.values(REC).some(a=>!a.length)){for(const prof in PROFS){if(REC[prof].length)continue;const r=await kept('recipes:'+prof,24*HOUR,()=>getJSON(`${API}/recipes?profession=${prof}`));const seen=new Set();REC[prof]=r.recipes.filter(x=>x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));if(prof==='enchanting')RECX[prof]=r.recipes.filter(x=>!x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));initStars(prof)}}
  if(!Object.keys(TKI).length){try{const t=await kept('items',24*HOUR,()=>getJSON(`${TK}/api/recipes`));TKI=t.items||{};TKV=t.vendor||{}}catch(e){}}
 }
 // one refresh at a time: asking again during one (changing realm, say) runs another straight after
@@ -767,7 +771,7 @@ async function loadOnce(){
  if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};T={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
  const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';const warn=[],src=[];
  try{await loadStatic()}catch(e){warn.push('Recipes: '+e.message)}
- const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of REC[p]){want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
+ const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of [...REC[p],...(RECX[p]||[])]){if(x.product)want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
  try{
   // always asked for, but the kept copy still says which house is which if Umbral is down
   const hs=await kept('houses:'+S.region,0,()=>getJSON(`${API}/houses?region=${S.region}`));const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);if(!set)throw new Error('no '+S.ruleset+' house');
@@ -1152,9 +1156,7 @@ const HERBX=[[2452,"Swiftthistle",50,"20-40% chance",[785,2450]],[8153,"Wildvine
  [249399,"Frilled Lichen",15,"scarce bonus",[2449,785,3820,2450,2453,3355,3356]],[249424,"Rosecap",150,"scarce bonus",[3357,3818,3821,3358,3819,4625,8831]],
  [249274,"Stranglevine",230,"scarce bonus",[8838,8839,8845,8846,13464,13463,13465,13466,13467,248821,248823]],
  [248822,"Death Lotus",270,"needs Enchant Gloves - Lotus Claw",[13463,13465,248821,248823]]];
-// Highest skill at which a trainer is known to teach these (from the steps in two published 1-300 guides). The recipe feed has no learning skill for trainer recipes, so any other one is only used from the skill where it turns yellow, when it can certainly be learned
-const ALCH_LEARN={"Elixir of Minor Force":1,"Elixir of Minor Defense":11,"Minor Mana Potion":56,"Elixir of Wisdom":90,"Lesser Mana Potion":120,"Fire Oil":130,"Elixir of Fire Power":150,"Mana Potion":166,"Elixir of Greater Intellect":235,"Elixir of Greater Agility":240};
-// ---------- herbs, and the cheapest way to level Alchemy ----------
+// ---------- herbs ----------
 const herbNames=ids=>{const n=ids.map(i=>HERBS.find(h=>h[0]===i)[1]);return n.length>4?`${n.slice(0,3).join(', ')} and ${n.length-3} more`:n.join(n.length===2?' or ':', ')};
 // where to pick an item: its best zone, or the herbs it comes with
 function herbWhere(id){const h=HERBS.find(x=>x[0]===id),x=HERBX.find(x=>x[0]===id);return h?{name:h[1],text:HERBZ[h[3]],skill:h[2]}:x?{name:x[1],text:'with '+herbNames(x[4]),skill:x[2]}:null}
@@ -1162,22 +1164,41 @@ function herbRows(need){const cut=Math.max(0,+S.cut||0)/100;
  return [...HERBS,...HERBX.map(([id,name,skill,how,from])=>[id,name,skill,null,[],how,from])].map(([id,name,skill,z,pts,how,from])=>{const price=farmPrice(id),a7=avg7All(id),sold=soldDay(id),net=price==null?null:Math.max(0,price*(1-cut)-depLoss(id));
   return{id,name,skill,z,how,from,zone:z?HERBZ[z]:'With '+herbNames(from),pts,spots:z?pts.length:null,price,pct:price&&a7?(price-a7)/a7:null,sold,day:net==null?null:net*sold*shareOf(),need:need[id]||0}})}
 const herbOpen=new Set();
-function renderHerb(){const view=S.herbView||'routes';document.querySelectorAll('#herbView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
- $('herbRoutes').hidden=view!=='routes';$('herbLevel').hidden=view!=='level';view==='level'?renderLevel():renderRoutes()}
-function renderRoutes(){const q=(S.herbQ||'').toLowerCase().trim(),max=+S.herbSkill>0?+S.herbSkill:300,{k,d}=S.herbSort||{k:'price',d:-1};
- const rows=herbRows(levelPlan().mats).filter(r=>r.skill<=max&&(!q||(r.name+' '+r.zone).toLowerCase().includes(q))).sort((a,b)=>k==='name'||k==='zone'?d*a[k].localeCompare(b[k]):d*((a[k]??-1e15)-(b[k]??-1e15)));
+function renderHerb(){const q=(S.herbQ||'').toLowerCase().trim(),max=+S.herbSkill>0?+S.herbSkill:300,{k,d}=S.herbSort||{k:'price',d:-1};
+ const rows=herbRows(levelPlan('alchemy').mats).filter(r=>r.skill<=max&&(!q||(r.name+' '+r.zone).toLowerCase().includes(q))).sort((a,b)=>k==='name'||k==='zone'?d*a[k].localeCompare(b[k]):d*((a[k]??-1e15)-(b[k]??-1e15)));
  $('herbT').querySelector('tbody').innerHTML=rows.map(r=>{const o=herbOpen.has(r.id);
   return `<tr class="farmrow" data-h="${r.id}" style="cursor:pointer"><td><div class="nm"><span class="caret">${o?'▾':'▸'}</span>${icon(r.id)}<div>${link(r.id,r.name)}</div></div></td><td><b>${coin(r.price)}</b></td><td>${pct(r.pct)}</td><td>${r.skill}</td><td class="src">${esc(r.zone)}${r.how?`<small class="m" style="display:block">${esc(r.how)}</small>`:''}</td><td>${r.spots??'<span class="m">–</span>'}</td><td>${few(r.sold)}</td><td>${coin(r.day)}</td><td>${r.need?few(r.need):'<span class="m">–</span>'}</td></tr>`
   +(o?`<tr class="det"><td colspan="9">${r.from?`<p style="margin:4px 0">${esc(r.name)} has no nodes of its own. You get it as a bonus (${esc(r.how)}) when you pick:</p><div class="chips">${r.from.map(i=>HERBS.find(h=>h[0]===i)).map(h=>`<span class="chip" data-tt="${h[0]}">${esc(h[1])} · ${esc(HERBZ[h[3]])} · skill ${h[2]}</span>`).join('')}</div>`:`<div class="farmmap" style="max-width:620px"><div class="mapbox"><img src="https://wow.zamimg.com/images/wow/classicplus/maps/enus/zoom/${r.z}.jpg" alt="Map of ${esc(r.zone)}" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('nomap')">${r.pts.map(p=>`<i style="left:${p[0]}%;top:${p[1]}%"></i>`).join('')}</div><p class="m" style="font-size:12px;margin:4px 0 0">Every spawn point recorded for ${esc(r.name)} in ${esc(r.zone)}, the zone with the most. Only some are up at once.</p></div>`}</td></tr>`:'')}).join('')||'<tr><td colspan="9" class="more">No herbs match.</td></tr>';
  const m=sortMark($('herbT'),k,d,'tbody tr.farmrow');$('hintHerb').innerHTML=`${rows.length} herbs · sorted by <b>${esc(m.name)}</b> (${d<0?'highest':'lowest'} first)`}
 
+{for(const k of ['herbQ','herbSkill']){$(k).value=S[k]??'';$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderHerb()})}
+ $('herbT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const s=S.herbSort||{k:'price',d:-1};S.herbSort={k,d:s.k===k?-s.d:['name','zone','skill'].includes(k)?1:-1};save();renderHerb()});
+ $('herbT').querySelector('tbody').addEventListener('click',e=>{if(e.target.closest('a'))return;const tr=e.target.closest('[data-h]');if(!tr)return;const id=+tr.dataset.h;herbOpen.has(id)?herbOpen.delete(id):herbOpen.add(id);renderHerb()});}
+
+// ---------- what trainers teach, and from what skill: {recipe id: skill} ----------
+// The recipe feed has no learning skill for trainer recipes. These are the trainers' requirements in Classic 1.12 (CMaNGOS classic-db, matched by spell, collected 26 Dec 2026), with 1 for the recipes a new crafter already knows.
+// Where Forever turns a recipe yellow before Classic taught it, the yellow point is used instead: on recipe items, where the feed gives both, Forever lowered plenty of Leatherworking, Tailoring and Blacksmithing skills, raised only two recipes, and hardly touched the rest.
+// Recipes only a specialist can learn (Dragonscale, Goblin and so on), and Forever's new ones with no known source, are left out: they join a plan only once starred.
+const LEARN={
+ cooking:{1535:1,1536:10,1537:1,1538:50,1543:75,1545:80,3963:125,3964:50,7181:175,11997:200},
+ first_aid:{1838:1,1839:40,1840:80,1841:115,4414:150,4417:80,5768:240,10488:260,10489:290},
+ leatherworking:{1353:1,1355:15,1356:1,1360:70,1362:40,1363:55,1364:60,1367:90,1368:120,1369:100,1370:110,1708:1,2162:25,2164:55,2167:75,2168:145,2170:85,2172:80,2173:145,2175:125,2177:130,2179:135,2183:155,2185:175,2195:35,2196:90,2197:135,2199:145,4010:185,4156:1,4159:115,4160:155,4163:170,4165:185,4987:1,4988:1,4989:30,4990:30,4992:70,4993:95,4996:120,5026:125,5047:145,5048:145,5050:170,5052:175,5053:180,5055:190,5666:175,5667:195,5669:200,5670:200,5672:205,5674:205,5685:225,5687:225,5690:230,5691:230,8056:220,8057:220,10756:225,10757:225,11756:75,11757:125,11758:175,12196:225},
+ alchemy:{1378:1,1379:25,1380:40,1814:90,1816:120,1819:125,1820:130,1832:15,1931:165,1935:160,4176:90,4178:1,4393:80,4394:130,4395:100,4396:140,5997:185,5998:195,5999:205,6000:205,6008:230,6009:235,6011:235,6013:240,6019:250,6848:200,8596:230,9936:250,12322:215,54210:1,54211:1},
+ tailoring:{2359:1,2360:1,2361:10,2363:65,2364:40,2365:1,2366:40,2367:60,2368:65,2369:65,2370:70,2371:75,2372:85,2373:95,2375:90,2376:110,2377:145,2378:35,2379:60,2380:70,2381:85,2383:80,2385:110,2387:110,2389:125,2391:125,2395:145,2397:170,2401:110,2405:145,2408:30,2409:1,3973:90,4001:30,4002:75,4003:145,4021:130,4302:30,4303:30,4708:40,4709:110,4714:150,4715:135,4848:10,4849:135,4850:130,4851:135,4852:155,4853:160,4854:175,4855:160,4856:165,4872:170,4876:180,4878:190,6576:1,6577:20,6578:75,6580:185,6581:185,6582:190,6583:190,6584:195,6585:195,6589:185,6596:205,6598:205,6600:205,6601:205,6602:205,6603:205,6604:205,6605:205,6607:210,6608:200,6610:210,6613:215,6619:215,6623:220,10396:210,10397:225},
+ blacksmithing:{1631:1,1632:35,1633:1,1634:1,1635:90,1636:40,1637:70,1639:105,1640:105,1642:120,1644:100,1645:145,1646:15,1649:110,1650:115,1651:20,1652:25,1653:120,1798:1,1799:100,1800:40,1849:90,1850:35,1851:70,1853:130,1855:20,1856:25,1858:40,1859:45,1861:50,1862:110,1864:130,1865:135,1868:100,1984:100,1993:165,1994:170,1998:155,2000:180,3972:110,4206:185,4285:65,4389:95,4390:80,4847:125,4910:30,5311:200,5312:175,5313:175,5314:175,5315:200,5316:200,5317:205,5319:210,5328:225,5329:225,5332:230,5338:30,5339:125,5340:130,5341:135,5342:210,5345:230,5346:235,5348:245,5350:250,5352:260,6636:1,7836:130,7837:180,8636:180,9156:230,9157:230,9158:230,11183:75,11184:125,11185:175,11186:250,11480:250,54212:1},
+ engineering:{2413:1,2414:1,2415:1,2417:30,2418:30,2419:50,2420:50,2421:60,2422:90,2423:65,2425:75,2426:75,2427:75,2428:85,2430:100,2431:105,2432:105,2433:105,2435:110,2438:120,2439:125,2441:125,2442:125,2443:125,2444:130,2445:140,2447:145,2449:150,2450:150,2452:160,2455:170,2456:175,2457:175,2460:185,2462:190,3945:135,4294:50,4606:100,5067:150,6857:150,6858:175,6859:175,6861:175,6862:195,6863:200,6864:205,6865:205,6866:210,6868:215,6869:215,6875:230,6876:235,6878:245,6879:245,8196:200,11031:250,11228:250,12424:250},
+ enchanting:{4289:1,4290:15,4291:1,4292:40,4293:20,4300:45,4301:50,4352:60,4364:80,4367:90,4368:100,4370:100,4399:120,4401:125,7356:105,7377:115,7422:130,7425:130,7426:140,7437:145,7457:140,7496:145,7500:150,7501:150,7502:150,7503:155,7504:155,7505:160,7506:160,7507:165,7508:170,7510:170,7513:175,7521:180,7522:180,7523:185,7529:195,7530:200,7532:200,7533:200,7657:205,7658:205,7659:210,7661:210,7662:215,7665:220,7668:225,7669:225,7671:230,7673:230,7678:235,7679:240,7680:240,7681:245,7682:245,7685:250,7999:10,8000:70,8001:155,8002:175,9597:250,9598:250,54213:1,54214:1},
+};
+// ---------- the cheapest way to level a profession ----------
+if(!S.lv||typeof S.lv!=='object')S.lv=S.lvFrom||S.lvTo?{alchemy:{from:S.lvFrom,to:S.lvTo}}:{};
+const lvProf=()=>PROFS[S.lvProf]?S.lvProf:(S.have||[]).find(p=>PROFS[p])||'alchemy';
 // Chance of a skill point: certain while orange, then about 75% yellow, 25% green, none once grey
 const lvChance=(x,s)=>s<x.yellow?1:s<(x.yellow+x.grey)/2?.75:s<x.grey?.25:0;
-function levelPlan(){const from=Math.min(299,Math.max(1,Math.round(+S.lvFrom)||1)),to=Math.min(300,Math.max(from+1,Math.round(+S.lvTo)||300)),cut=Math.max(0,+S.cut||0)/100,raw=new Map(REC.alchemy.map(x=>[x.recipe,x]));
- const all=calc('alchemy').filter(r=>!r.cross&&r.cost!=null&&r.cdh==null).map(r=>{const x=raw.get(r.rid);if(x.yellow==null||x.grey==null)return null;
-  const learn=x.skill??ALCH_LEARN[x.name]??x.yellow,low=(P[r.product]||{}).minp||r.sell,back=r.solid&&low?Math.max(0,Math.min(low,r.sell)*(1-cut)-r.dep)*r.qty:0;
-  const net=r.cost-(S.lvSell?back:0),at=s=>{const c=s<learn?0:lvChance(x,s);return c?(net>0?net/c:net):Infinity};
-  return{r,x,learn,back,at,known:r.trainer||r.star,buy:r.trainer||r.star?0:r.patAH?r.patAH.p:null}}).filter(Boolean);
+function levelPlan(prof){const o=S.lv[prof]||{},from=Math.min(299,Math.max(1,Math.round(+o.from)||1)),to=Math.min(300,Math.max(from+1,Math.round(+o.to)||300)),cut=Math.max(0,+S.cut||0)/100,list=[...REC[prof],...(RECX[prof]||[])],raw=new Map(list.map(x=>[x.recipe,x])),taught=LEARN[prof],mk=makeCosts(prof);
+ const all=calc(prof,list).filter(r=>!r.cross&&r.cost!=null&&r.cdh==null).map(r=>{const x=raw.get(r.rid);if(x.yellow==null||x.grey==null)return null;
+  const learn=x.skill??taught[x.recipe]??x.yellow,low=(P[r.product]||{}).minp||r.sell,back=r.solid&&low?Math.max(0,Math.min(low,r.sell)*(1-cut)-r.dep)*r.qty:0;
+  const net=r.cost-(S.lvSell?back:0),at=s=>{const c=s<learn?0:lvChance(x,s);return c?(net>0?net/c:net):Infinity},trainer=taught[x.recipe]!=null;
+  return{r,x,learn,back,at,trainer,known:trainer||r.star,buy:trainer||r.star?0:r.patAH?r.patAH.p:null}}).filter(Boolean);
  // start with what trainers teach and ★ recipes, then add recipes from the AH while each saves more than it costs
  const N=to-from,best=Array(N).fill(1e9),use=all.filter(c=>c.known);let extra=all.filter(c=>!c.known&&c.buy!=null);
  const fold=c=>{for(let i=0;i<N;i++)best[i]=Math.min(best[i],c.at(from+i))};use.forEach(fold);
@@ -1186,22 +1207,34 @@ function levelPlan(){const from=Math.min(299,Math.max(1,Math.round(+S.lvFrom)||1
  for(let i=0;i<N;i++){const s=from+i;let pick=use.reduce((a,c)=>c.at(s)<(a?a.at(s):Infinity)?c:a,null);
   if(cur&&cur.c&&pick&&cur.c.at(s)<=pick.at(s)+Math.abs(pick.at(s))*.1)pick=cur.c; // stay on a recipe unless switching saves 10%
   if(!cur||cur.c!==pick)steps.push(cur={c:pick,from:s,to:s,n:0});cur.to=s+1;if(pick)cur.n+=1/lvChance(pick.x,s)}
- let cost=0,back=0;const needs={},bought=new Set();
- for(const st of steps){if(!st.c)continue;st.n=Math.ceil(st.n-1e-9);st.cost=st.c.r.cost*st.n;st.back=st.c.back*st.n;cost+=st.cost;back+=st.back;if(!st.c.known)bought.add(st.c);for(const [id,q] of st.c.x.reagents)needs[id]=(needs[id]||0)+q*st.n}
- return{from,to,steps,cost,back,recipes:[...bought].reduce((t,c)=>t+c.buy,0),mats:expandMats('alchemy',needs).buy}}
-function renderLevel(){const L=levelPlan(),card=(l,v,s)=>`<div class="card"><div class="lbl">${l}</div><span></span><div><div class="v">${v}</div><div class="s">${s}</div></div></div>`;
- const gaps=L.steps.some(s=>!s.c);
+ // what earlier steps made (bolts, leather, rods) goes into later ones, so it isn't bought or sold
+ let cost=0,back=0;const needs={},made={},bought=new Set();
+ for(const st of steps){if(!st.c)continue;const {r,x}=st.c;st.n=Math.ceil(st.n-1e-9);st.cost=0;
+  for(const [id,q] of x.reagents){let n=q*st.n;for(const m of made[id]||[]){const u=Math.min(n,m.left);m.left-=u;n-=u}if(n){needs[id]=(needs[id]||0)+n;st.cost+=n*mk.get(id)}}
+  if(r.product)(made[r.product]=made[r.product]||[]).push(st.out={left:r.qty*st.n});
+  cost+=st.cost;if(!st.c.known)bought.add(st.c)}
+ for(const st of steps)if(st.c)back+=st.back=st.out?st.c.back*st.out.left/st.c.r.qty:0;
+ return{from,to,steps,cost,back,recipes:[...bought].reduce((t,c)=>t+c.buy,0),...(({buy,make})=>({mats:buy,make}))(expandMats(prof,needs))}}
+const RANKS='You need the next rank from a trainer before 75, 150 and 225: Journeyman (level 10, 5s), Expert (level 20, 50s) and Artisan (level 35, 5g).',
+ RANKS2='You need the next rank before 75, 150 and 225. In Classic, Journeyman came from a trainer, Expert from a book and Artisan from a quest, so ask a trainer in game.';
+const LVNOTE={cooking:RANKS2,first_aid:RANKS2,enchanting:RANKS+' Enchants need the right runed rod in your bags. Rods aren\'t counted unless the route makes one.',engineering:RANKS+' Some recipes need a tool such as an Arclight Spanner, which isn\'t counted.'};
+const matNeeds=m=>Object.entries(m).map(([id,q])=>[+id,Math.ceil(q-1e-9)]);
+function renderLevel(){const prof=lvProf(),L=levelPlan(prof),o=S.lv[prof]||{},card=(l,v,s)=>`<div class="card"><div class="lbl">${l}</div><span></span><div><div class="v">${v}</div><div class="s">${s}</div></div></div>`;
+ document.querySelectorAll('#lvPick button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===prof));
+ for(const [id,v] of [['lvFrom',o.from??1],['lvTo',o.to??300]])if(document.activeElement!==$(id))$(id).value=v;
+ const gaps=L.steps.some(s=>!s.c),name=x=>x.product?link(x.product,x.name):`<a href="https://www.wowhead.com/forever/spell=${x.spell}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
  $('lvCards').innerHTML=card(`Materials, ${L.from} to ${L.to}`,coin(L.cost),gaps?'not counting the gaps below':'if you buy everything')+card('Recipes to buy',coin(L.recipes),'from your auction house')+card('What you make sells for',coin(L.back),'at the lowest listing, for ones that sell');
- $('lvT').querySelector('tbody').innerHTML=L.steps.map(s=>s.c?`<tr><td><b>${s.from} to ${s.to}</b></td><td style="text-align:left"><div class="nm">${icon(s.c.r.product)}<div>${link(s.c.r.product,s.c.r.name)}<small>${s.c.x.reagents.map(([id,q])=>`${q}× ${esc(nameOf(id))}`).join(' + ')}</small></div></div></td><td>${s.n}</td><td class="src">${s.c.r.trainer?'Trainer':s.c.known?'★ You have it':`On the AH, ${plain(s.c.buy)}`}</td><td>${coin(s.cost)}</td><td>${coin(s.cost/(s.to-s.from))}</td><td>${s.back?coin(s.back):'<span class="m">–</span>'}</td></tr>`
-  :`<tr><td><b>${s.from} to ${s.to}</b></td><td colspan="6" class="more" style="text-align:left">No recipe with a known price and starting skill. Ask your trainer what's orange here.</td></tr>`).join('');
- const mats=Object.entries(L.mats).map(([id,q])=>({id:+id,q,u:priceOf(+id,'alchemy')})).sort((a,b)=>(b.u||0)*b.q-(a.u||0)*a.q);
- $('lvMats').innerHTML=mats.map(m=>{const h=herbWhere(m.id);return `<span class="chip" data-tt="${m.id}">${Math.ceil(m.q-1e-9)}× ${esc(nameOf(m.id))} ${m.u==null?'':coin(m.u*m.q)}${h?` · ${esc(h.text)}`:''}</span>`}).join('')}
-{$('herbView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.herbView=b.dataset.v;save();renderHerb()});
- for(const [id,k] of [['herbQ','herbQ'],['herbSkill','herbSkill'],['lvFrom','lvFrom'],['lvTo','lvTo']]){$(id).value=S[k]??(k==='lvFrom'?1:k==='lvTo'?300:'');$(id).addEventListener('input',e=>{S[k]=e.target.value;save();renderHerb()})}
- $('lvSell').checked=!!S.lvSell;$('lvSell').addEventListener('change',e=>{S.lvSell=e.target.checked;save();renderHerb()});
- $('herbT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const s=S.herbSort||{k:'price',d:-1};S.herbSort={k,d:s.k===k?-s.d:['name','zone','skill'].includes(k)?1:-1};save();renderHerb()});
- $('herbT').querySelector('tbody').addEventListener('click',e=>{if(e.target.closest('a'))return;const tr=e.target.closest('[data-h]');if(!tr)return;const id=+tr.dataset.h;herbOpen.has(id)?herbOpen.delete(id):herbOpen.add(id);renderHerb()});
- $('lvAdd').addEventListener('click',()=>{const undo=cartState(),L=levelPlan();for(const s of L.steps)if(s.c){const k='alchemy:'+s.c.r.rid;S.plan[k]=(+S.plan[k]||0)+s.n}save();renderShop();toast(`Added the crafts from ${L.from} to ${L.to} to your shopping list`,undo)})}
+ $('lvT').querySelector('tbody').innerHTML=L.steps.map(s=>s.c?`<tr><td><b>${s.from} to ${s.to}</b></td><td style="text-align:left"><div class="nm">${s.c.x.product?icon(s.c.x.product):`<img class="ico" src="https://wow.zamimg.com/images/wow/icons/medium/${PROFS[prof].ico}.jpg" alt="" onerror="this.style.visibility='hidden'">`}<div>${name(s.c.x)}<small>${s.c.x.reagents.map(([id,q])=>`${q}× ${esc(nameOf(id))}`).join(' + ')}</small></div></div></td><td>${s.n}</td><td class="src">${s.c.trainer?'Trainer':s.c.known?'★ You have it':`On the AH, ${plain(s.c.buy)}`}</td><td>${coin(s.cost)}</td><td>${coin(s.cost/(s.to-s.from))}</td><td>${s.back?coin(s.back):'<span class="m">–</span>'}</td></tr>`
+  :`<tr><td><b>${s.from} to ${s.to}</b></td><td colspan="6" class="more" style="text-align:left">No recipe with a known price and starting skill. Ask your trainer what's orange here, or look for recipes from vendors and quests.</td></tr>`).join('');
+ const mats=matNeeds(L.mats).map(([id,q])=>({id,q,u:priceOf(id,prof)})).sort((a,b)=>(b.u||0)*b.q-(a.u||0)*a.q);
+ $('lvMats').innerHTML=mats.map(m=>{const h=herbWhere(m.id),b=srcOf(m.id)==='vendor'?null:buyable(m.id);return `<span class="chip" data-tt="${m.id}">${m.q.toLocaleString('en-GB')}× ${esc(nameOf(m.id))} ${m.u==null?'':coin(m.u*m.q)}${srcOf(m.id)==='vendor'?' · vendor':h?` · ${esc(h.text)}`:''}${b!=null&&b<m.q?` <span class="w" title="Past that you'll pay more">· ~${b.toLocaleString('en-GB')} near this price</span>`:''}</span>`}).join('');
+ $('lvMake').innerHTML=L.make.length?`<h3>Make these along the way</h3><div class="chips">${L.make.map(m=>`<span class="chip mk" data-tt="${m.id}">⚒ ${Math.ceil(m.n-1e-9)}× ${esc(nameOf(m.id))} · ${PROFS[m.prof].label}</span>`).join('')}</div>`:'';
+ $('lvRank').textContent=LVNOTE[prof]||RANKS}
+{$('lvPick').innerHTML=Object.entries(PROFS).map(([k,v])=>`<button role="tab" data-v="${k}">${v.label}</button>`).join('');
+ $('lvPick').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.lvProf=b.dataset.v;save();renderLevel()});
+ for(const [id,k] of [['lvFrom','from'],['lvTo','to']])$(id).addEventListener('input',e=>{const p=lvProf();S.lv[p]={...S.lv[p],[k]:e.target.value};save();renderLevel()});
+ $('lvSell').checked=!!S.lvSell;$('lvSell').addEventListener('change',e=>{S.lvSell=e.target.checked;save();renderLevel()});
+ $('lvAdd').addEventListener('click',()=>{const undo=cartState(),p=lvProf(),L=levelPlan(p);for(const [id,q] of matNeeds(L.mats)){const k=id+':auto';S.list[k]=(S.list[k]||0)+q}save();renderShop();toast(`Added the materials for ${PROFS[p].label} ${L.from} to ${L.to} to your shopping list`,undo)})}
 // ---------- item search and the item panel ----------
 let _names=null,_namesFor=null;
 function nameIndex(){if(_names&&_namesFor===FA)return _names;const m=new Map();
@@ -1233,7 +1266,7 @@ function itemPanel(id){
  f.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},150));
  box.addEventListener('mousedown',e=>{const li=e.target.closest('[data-id]');if(li){e.preventDefault();pick(+li.dataset.id)}});
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();f.focus()}});
- $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbView='routes';S.herbSkill='';$('herbSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}
+ $('itemDlg').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('itemDlg').close();if(b.dataset.go==='fish')S.fishView='area';if(b.dataset.go==='herb'){S.herbSkill='';$('herbSkill').value=''}goTab(b.dataset.go,b.dataset.q)}else if(e.target===$('itemDlg')||e.target.closest('[data-close]'))$('itemDlg').close()})}
 // ---------- dashboard: the best of every tab ----------
 const myProfs=()=>S.have&&S.have.length?S.have:Object.keys(PROFS);
 function bestCrafts(){return myProfs().flatMap(prof=>calc(prof).filter(r=>!r.cross&&!r.out&&!r.xm&&r.inc>0&&r.days!=null&&r.days<=7&&!(prof==='cooking'&&S.hideOven&&r.oven)).map(r=>({...r,prof}))).sort((a,b)=>b.inc-a.inc)}
@@ -1316,10 +1349,12 @@ const TOUR=[
   p:'<b>Vendor → auction house</b> lists vendor goods that sell for more on the auction house. <b>Auction house → vendor</b> lists auctions going for less than a vendor pays: buy them, sell them to any vendor, and there\'s no waiting for a buyer.'},
  {h:'Mob farming: where to kill things',tab:'farm',at:()=>$('farmQ').closest('.filters'),
   p:'Areas ranked by <b>Steady gold / hour</b>, which leaves out rare lucky drops. Tick <b>I skin</b> if you do, and type your own <b>Kills / hour</b> once you\'ve timed yourself, because the starting number is a guess. Click an area for its map and drops.'},
- {h:'Herbalism: what to pick, and levelling Alchemy',tab:'herb',at:()=>$('herbView'),
-  p:'<b>Herb routes</b> shows which herbs sell, the best zone for each, and its spawn points on a map. <b>Level Alchemy</b> works out the cheapest recipes from your skill to 300 at today\'s prices, and can put the lot on your shopping list.'},
+ {h:'Herbalism: what to pick',tab:'herb',at:()=>$('herbQ').closest('.filters'),
+  p:'Which herbs sell, the best zone for each, and its spawn points on a map: click a herb to see it. Put your Herbalism skill in the box to hide the ones you can\'t pick yet.'},
  {h:'Fishing: where to cast',tab:'fish',at:()=>$('fishView'),
   p:'<b>Fishing areas</b> ranks each zone\'s coast and inland water by gold an hour. <b>Mithril Bound Trunks</b> has routes along the coasts where they come up. <b>By catch</b> works the other way round: pick a fish and see where to get it.'},
+ {h:'Levelling: the cheapest way to 300',tab:'level',at:()=>$('lvPick'),
+  p:'Pick a profession and type your skill. It works out the cheapest recipes to make at today\'s prices, what to buy for them, and can put all the materials on your shopping list.'},
  {h:'Materials: when to stock up',tab:'mats',at:()=>$('matT').closest('.tw'),
   p:'Everything your ★ recipes need, compared with its 7-day average. Buy when the <b>Buy?</b> column says so, and wait when it\'s pricey. It\'s empty until you star some recipes.'},
  {h:'Shopping list: go and buy it',tab:'shop',at:()=>$('shopPick'),

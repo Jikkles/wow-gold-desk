@@ -1,7 +1,7 @@
 // ---------- what trainers teach, and from what skill: {recipe id: skill} ----------
 // The recipe feed has no learning skill for trainer recipes. These are the trainers' requirements in Classic 1.12 (CMaNGOS classic-db, matched by spell, collected 26 Dec 2026), with 1 for the recipes a new crafter already knows.
 // Where Forever turns a recipe yellow before Classic taught it, the yellow point is used instead: on recipe items, where the feed gives both, Forever lowered plenty of Leatherworking, Tailoring and Blacksmithing skills, raised only two recipes, and hardly touched the rest.
-// Recipes only a specialist can learn (Dragonscale, Goblin and so on), and Forever's new ones with no known source, are left out: they join a plan only once starred.
+// Recipes only a specialist can learn (Dragonscale, Goblin and so on), and Forever's new ones with no known source, are left out: they join a plan only once marked as yours.
 const LEARN={
  cooking:{1535:1,1536:10,1537:1,1538:50,1543:75,1545:80,3963:125,3964:50,7181:175,11997:200},
  first_aid:{1838:1,1839:40,1840:80,1841:115,4414:150,4417:80,5768:240,10488:260,10489:290},

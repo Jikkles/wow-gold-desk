@@ -4,11 +4,12 @@ const lvProf=()=>PROFS[S.lvProf]?S.lvProf:(S.have||[]).find(p=>PROFS[p])||'alche
 // Chance of a skill point: certain while orange, then about 75% yellow, 25% green, none once grey
 const lvChance=(x,s)=>s<x.yellow?1:s<(x.yellow+x.grey)/2?.75:s<x.grey?.25:0;
 function levelPlan(prof){const o=S.lv[prof]||{},from=Math.min(299,Math.max(1,Math.round(+o.from)||1)),to=Math.min(300,Math.max(from+1,Math.round(+o.to)||300)),cut=Math.max(0,+S.cut||0)/100,list=[...REC[prof],...(RECX[prof]||[])],raw=new Map(list.map(x=>[x.recipe,x])),taught=LEARN[prof],mk=makeCosts(prof);
- const all=calc(prof,list).filter(r=>!r.cross&&r.cost!=null&&r.cdh==null).map(r=>{const x=raw.get(r.rid);if(x.yellow==null||x.grey==null)return null;
+ // a trainer recipe counts even if you haven't learned it: you can on the way. Crossing out any other leaves it out
+ const all=calc(prof,list).filter(r=>(r.trainer||!r.cross)&&r.cost!=null&&r.cdh==null).map(r=>{const x=raw.get(r.rid);if(x.yellow==null||x.grey==null)return null;
   const learn=x.skill??taught[x.recipe]??x.yellow,low=(P[r.product]||{}).minp||r.sell,back=r.solid&&low?Math.max(0,Math.min(low,r.sell)*(1-cut)-r.dep)*r.qty:0;
-  const net=r.cost-(S.lvSell?back:0),at=s=>{const c=s<learn?0:lvChance(x,s);return c?(net>0?net/c:net):Infinity},trainer=taught[x.recipe]!=null;
+  const net=r.cost-(S.lvSell?back:0),at=s=>{const c=s<learn?0:lvChance(x,s);return c?(net>0?net/c:net):Infinity},trainer=r.trainer;
   return{r,x,learn,back,at,trainer,known:trainer||r.learnt,buy:trainer||r.learnt?0:r.patAH?r.patAH.p:null}}).filter(Boolean);
- // start with what trainers teach and ★ recipes, then add recipes from the AH while each saves more than it costs
+ // start with what trainers teach and recipes you have, then add recipes from the AH while each saves more than it costs
  const N=to-from,best=Array(N).fill(1e9),use=all.filter(c=>c.known);let extra=all.filter(c=>!c.known&&c.buy!=null);
  const fold=c=>{for(let i=0;i<N;i++)best[i]=Math.min(best[i],c.at(from+i))};use.forEach(fold);
  for(;;){let top=null,gain=0;for(const c of extra){let g=-c.buy;for(let i=0;i<N;i++)g+=Math.max(0,best[i]-c.at(from+i));if(g>gain){gain=g;top=c}}if(!top)break;use.push(top);fold(top);extra=extra.filter(c=>c!==top)}

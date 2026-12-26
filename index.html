@@ -388,8 +388,8 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
     <div class="tw"><table id="lvT"><thead><tr><th>Skill</th><th style="text-align:left">Make</th><th title="Expected crafts, counting the ones that don't give a point">Crafts</th><th>Learn from</th><th>Materials</th><th>Cost a point</th><th>Sells for</th></tr></thead><tbody></tbody></table></div>
     <h3>Everything to buy</h3><div class="chips" id="lvMats"></div>
     <div id="lvMake"></div>
-    <p class="note">The cheapest route at today's prices from what trainers teach, your ★ recipes, and recipes on your auction house that save more than they cost. Recipes you've crossed out are left out, and anything an early step makes is used in later ones. It's an estimate: skill-ups are taken as certain on orange recipes, 75% on yellow and 25% on green, so buy in batches. <span id="lvRank"></span></p>
-    <p class="note">The feed doesn't say when a trainer teaches a recipe, so those skills come from Classic, which Forever mostly kept. If your trainer won't teach one yet, stay on the step before. Not included: cooldown recipes, ones only a specialist can learn, and recipes sold by vendors or given by quests, unless you've starred them.</p>
+    <p class="note">The cheapest route at today's prices from what trainers teach, recipes you've marked <b>I have this recipe</b> or starred, and recipes on your auction house that save more than they cost. Trainer recipes count even if you haven't learned them yet, because you can on the way. Any other recipe you've crossed out is left out, and anything an early step makes is used in later ones. It's an estimate: skill-ups are taken as certain on orange recipes, 75% on yellow and 25% on green, so buy in batches. <span id="lvRank"></span></p>
+    <p class="note">The feed doesn't say when a trainer teaches a recipe, so those skills come from Classic, which Forever mostly kept. If your trainer won't teach one yet, stay on the step before. Not included: cooldown recipes, ones only a specialist can learn, and recipes sold by vendors or given by quests, unless you've marked them as yours.</p>
 </section>
 
 <section class="tab" id="t-fish">
@@ -1548,7 +1548,7 @@ if(S.skinSkill==null)S.skinSkill=300;
 // ---------- what trainers teach, and from what skill: {recipe id: skill} ----------
 // The recipe feed has no learning skill for trainer recipes. These are the trainers' requirements in Classic 1.12 (CMaNGOS classic-db, matched by spell, collected 26 Dec 2026), with 1 for the recipes a new crafter already knows.
 // Where Forever turns a recipe yellow before Classic taught it, the yellow point is used instead: on recipe items, where the feed gives both, Forever lowered plenty of Leatherworking, Tailoring and Blacksmithing skills, raised only two recipes, and hardly touched the rest.
-// Recipes only a specialist can learn (Dragonscale, Goblin and so on), and Forever's new ones with no known source, are left out: they join a plan only once starred.
+// Recipes only a specialist can learn (Dragonscale, Goblin and so on), and Forever's new ones with no known source, are left out: they join a plan only once marked as yours.
 const LEARN={
  cooking:{1535:1,1536:10,1537:1,1538:50,1543:75,1545:80,3963:125,3964:50,7181:175,11997:200},
  first_aid:{1838:1,1839:40,1840:80,1841:115,4414:150,4417:80,5768:240,10488:260,10489:290},
@@ -1565,11 +1565,12 @@ const lvProf=()=>PROFS[S.lvProf]?S.lvProf:(S.have||[]).find(p=>PROFS[p])||'alche
 // Chance of a skill point: certain while orange, then about 75% yellow, 25% green, none once grey
 const lvChance=(x,s)=>s<x.yellow?1:s<(x.yellow+x.grey)/2?.75:s<x.grey?.25:0;
 function levelPlan(prof){const o=S.lv[prof]||{},from=Math.min(299,Math.max(1,Math.round(+o.from)||1)),to=Math.min(300,Math.max(from+1,Math.round(+o.to)||300)),cut=Math.max(0,+S.cut||0)/100,list=[...REC[prof],...(RECX[prof]||[])],raw=new Map(list.map(x=>[x.recipe,x])),taught=LEARN[prof],mk=makeCosts(prof);
- const all=calc(prof,list).filter(r=>!r.cross&&r.cost!=null&&r.cdh==null).map(r=>{const x=raw.get(r.rid);if(x.yellow==null||x.grey==null)return null;
+ // a trainer recipe counts even if you haven't learned it: you can on the way. Crossing out any other leaves it out
+ const all=calc(prof,list).filter(r=>(r.trainer||!r.cross)&&r.cost!=null&&r.cdh==null).map(r=>{const x=raw.get(r.rid);if(x.yellow==null||x.grey==null)return null;
   const learn=x.skill??taught[x.recipe]??x.yellow,low=(P[r.product]||{}).minp||r.sell,back=r.solid&&low?Math.max(0,Math.min(low,r.sell)*(1-cut)-r.dep)*r.qty:0;
-  const net=r.cost-(S.lvSell?back:0),at=s=>{const c=s<learn?0:lvChance(x,s);return c?(net>0?net/c:net):Infinity},trainer=taught[x.recipe]!=null;
+  const net=r.cost-(S.lvSell?back:0),at=s=>{const c=s<learn?0:lvChance(x,s);return c?(net>0?net/c:net):Infinity},trainer=r.trainer;
   return{r,x,learn,back,at,trainer,known:trainer||r.learnt,buy:trainer||r.learnt?0:r.patAH?r.patAH.p:null}}).filter(Boolean);
- // start with what trainers teach and ★ recipes, then add recipes from the AH while each saves more than it costs
+ // start with what trainers teach and recipes you have, then add recipes from the AH while each saves more than it costs
  const N=to-from,best=Array(N).fill(1e9),use=all.filter(c=>c.known);let extra=all.filter(c=>!c.known&&c.buy!=null);
  const fold=c=>{for(let i=0;i<N;i++)best[i]=Math.min(best[i],c.at(from+i))};use.forEach(fold);
  for(;;){let top=null,gain=0;for(const c of extra){let g=-c.buy;for(let i=0;i<N;i++)g+=Math.max(0,best[i]-c.at(from+i));if(g>gain){gain=g;top=c}}if(!top)break;use.push(top);fold(top);extra=extra.filter(c=>c!==top)}

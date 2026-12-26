@@ -431,9 +431,11 @@ check("levelling: the cheapest recipes, buying one when it pays", async open => 
   await d.desk("toggle('cross','alchemy',9312);renderAll()");
   // without it: 9 + 5/.75 of Force, then Tonic, which trainers teach at 15: 5/.75 + 1/.25
   p = await planOf(d, "alchemy"); assert.deepEqual(p.steps, [["Elixir of Minor Force", 1, 15, 16], ["Test Tonic", 15, 21, 11]]); near(p.cost, 2150, "materials without it");
-  // a recipe with no trainer on record only counts once you star it
-  await d.desk("delete LEARN.alchemy[1832];renderAll()"); assert.equal((await planOf(d, "alchemy")).steps.length, 1);
-  await d.desk("toggle('stars','alchemy',1832);renderAll()"); assert.equal((await planOf(d, "alchemy")).steps[1][0], "Test Tonic");
+  // not having learned a trainer's recipe yet doesn't rule it out: you can on the way
+  await d.desk("setHave('alchemy',54211,false);renderAll()"); assert.equal(await d.desk("crossed('alchemy',54211)"), true); assert.deepEqual((await planOf(d, "alchemy")).steps, p.steps); await d.desk("setHave('alchemy',54211,true);renderAll()");
+  // a recipe with no trainer on record only counts once you say you have it
+  await d.desk("delete LEARN.alchemy[1832];REC.alchemy.find(x=>x.recipe===1832).yellow=21;renderAll()"); assert.equal((await planOf(d, "alchemy")).steps.length, 1);
+  await d.desk("setHave('alchemy',1832,true);S.lv.alchemy={from:1,to:25};renderAll()"); assert.equal((await planOf(d, "alchemy")).steps.at(-1)[0], "Test Tonic");
   assert.deepEqual(d.errors, []);
 });
 check("levelling: every profession, enchants that make no item, and crafts used up later", async open => {

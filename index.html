@@ -243,7 +243,6 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
     <label><input type="checkbox" id="hon"> Honored</label>
     <label><input type="checkbox" id="pvp3"> PvP rank 3</label>
     <label>Bartering <select id="bart"><option value="0">none</option><option value="5">rank 1</option><option value="10">rank 2</option></select></label>
-    <label>Stack <select id="stack"><option value="add">added</option><option value="mul">multiplied</option></select></label>
     <b id="discOut"></b></span>
   <span class="grp" title="Cost a material at what it takes to make when one of your professions can make it at least 5% cheaper than buying it"><label><input type="checkbox" id="sub"> Craft materials when cheaper</label></span>
   <span class="grp" title="Settings, stars, crossed-out recipes and your shopping list are only kept in this browser. A backup moves them to another, or gets them back">Backup: <button id="bkSave">Save to a file</button> <button id="bkLoad">Restore…</button><input type="file" id="bkFile" accept=".json,application/json" hidden></span>
@@ -460,7 +459,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <p><b>Profit per day.</b> Your share of daily sales × profit each. The range under it goes from selling at the lowest listing up to yesterday's confirmed sales repeating. "Mats for ~N" means the listings near today's price only cover N crafts; the dearer ones after that are counted in the profit. Each figure assumes you make only that recipe, so don't add them up: Today's plan does that properly. Recommendations you haven't starred need at least 2 sales a day and 3 listed.</p>
   <p><b>Verdict.</b> Make = 20%+ margin. Thin = 0–20%. Skip = a loss.</p>
   <p><b>Blackwater.</b> All profits use your own faction's AH (and vendor) prices. With "Show Blackwater prices" ticked, the neutral Blackwater AH price is shown alongside for comparison: "Mats via Blackwater" in the row you click open on each recipe (what the materials would cost bought there, with the saving or extra), "· BW ±%" on material chips when Blackwater differs by 5% or more, Blackwater price and "Cheapest at" on the Materials tab, and the other auction house's price on the Shopping list. Vendor-bought items are the same either way.</p>
-  <p><b>Vendor discount.</b> Honored, PvP rank 3 and Bartering rank 2 are 10% each and are added together by default (30%). Honored only counts at a faction you're Honored with, and PvP rank only at your own faction's NPCs.</p>
+  <p><b>Vendor discount.</b> Honored, PvP rank 3 and Bartering rank 2 are 10% each and multiply, so all three make 27.1%. Honored only counts at a faction you're Honored with, and PvP rank only at your own faction's NPCs. Prices on the desk assume a vendor where everything you've ticked counts. Click a vendor item on the Dashboard, or "Where to buy" on the Vendors tab, to see who sells it and what you'd pay there. Every vendor has the same price before discounts. The vendor list is Wowhead Classic's, collected on 26 Dec 2026, so vendors new to WoW Forever are missing.</p>
   <p><b>Leatherworking salt.</b> By default Cured Rugged Hide is costed with Refined Deeprock Salt at its AH price, because that's what the salt is worth even if you made it (you could sell it instead). Tick "Use my Salt Shaker" to cost it at one Deeprock Salt; the page then limits it to one craft every 71 hours (the Salt Shaker cooldown), so Profit / day stays realistic and no "per 100 crafts" figure is shown.</p>
   <p><b>Iron Oven on cooldown?</b> Tick "Hide Iron Oven recipes" on the Cooking tab to see only what you can cook at any fire; the recommendation cards follow the same filter.</p>
   <p><b>Tailoring.</b> Mooncloth is limited by its cooldown (95 hours, about 4 days), like transmutes and the Salt Shaker.</p>
@@ -536,7 +535,7 @@ const stackOf=id=>STK[id]||1;
 const REFINED=15409,DEEPROCK=8150,SALT_CD_H=71;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEF={region:'eu',ruleset:'pvp',faction:'alliance',basis:'mkt',sales:'sure',share:20,cap:500,cut:5,listH:24,mc:50,ownSalt:false,useBW:true,hon:true,pvp3:true,bart:10,stack:'add',auto:false,tab:'home',
+const DEF={region:'eu',ruleset:'pvp',faction:'alliance',basis:'mkt',sales:'sure',share:20,cap:500,cut:5,listH:24,mc:50,ownSalt:false,useBW:true,hon:true,pvp3:true,bart:10,auto:false,tab:'home',
  sub:true,have:null,stars:{},cross:{},know:{},plan:{},view:{cooking:'all',leatherworking:'all',alchemy:'all'},sellable:{cooking:true,leatherworking:true,alchemy:true},q:{cooking:'',leatherworking:'',alchemy:''},
  sort:{cooking:{k:'p100',d:-1},leatherworking:{k:'p0',d:-1},alchemy:{k:'p0',d:-1}},sortM:{k:'pct',d:1}};
 const FRESH=(()=>{try{return !localStorage.getItem('jikkygolddesk')}catch(e){return false}})();
@@ -551,6 +550,7 @@ if(FRESH)Object.assign(S,{hon:false,pvp3:false,bart:0,mc:0});
 else if(!S.setup){S.setup=1;S.jik=1;if(!S.have)S.have=['cooking','first_aid','leatherworking'];if(S.farmSkin==null)S.farmSkin=true}
 if(!S.list)S.list={};
 if(!S.v5){S.hideOut=Object.fromEntries(Object.keys(PROFS).map(p=>[p,true]));for(const p in PROFS)if(S.sort[p].k===(p==='cooking'?'p100':'p0')&&S.sort[p].d===-1)S.sort[p]={k:'inc',d:-1};if(!S.farmSort||S.farmSort.k==='gph')S.farmSort={k:'steady',d:-1};S.v5=1}
+if(!S.v7){for(const p in PROFS)S.sort[p]={k:'p100',d:-1};S.v7=1}
 if(!S.v2){for(const p in S.view)if(S.view[p]==='mine')S.view[p]='all';S.v2=1}
 const save=()=>{try{localStorage.setItem('jikkygolddesk',JSON.stringify(S))}catch(e){}};
 let HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),RECX={},PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
@@ -565,7 +565,9 @@ function icon(id,sm){const c='ico'+(sm?' sm':'');if(ICO[id]&&!(P[id]&&P[id].icon
 const QS={POOR:0,COMMON:1,UNCOMMON:2,RARE:3,EPIC:4,LEGENDARY:5};
 function qOf(id){for(const src of [P,FA,PB]){const x=src[id];if(x&&x.q!=null&&!isNaN(+x.q))return +x.q}const t=TB[id]||TKI[id];if(t&&t.q!=null)return isNaN(+t.q)?(QS[String(t.q).toUpperCase()]??1):+t.q;return 1}
 const link=(id,n)=>`<a class="qa${qOf(id)}" data-tt="${id}" href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">${esc(n)}</a>`;
-function disc(){const parts=[S.hon?10:0,S.pvp3?10:0,+S.bart||0].filter(x=>x>0);return S.stack==='mul'?1-parts.reduce((a,x)=>a*(1-x/100),1):Math.min(1,parts.reduce((a,x)=>a+x,0)/100)}
+// each discount comes off what the last one left, so three of 10% make 27.1%, not 30%
+function disc(hon=S.hon,pvp=S.pvp3){return 1-(hon?.9:1)*(pvp?.9:1)*(1-(+S.bart||0)/100)}
+const discPct=()=>Math.round(disc()*1000)/10+'%';
 function baseVendor(id){return VOVR[id]!=null?VOVR[id]:(TKV[id]!=null?TKV[id]:null)}
 function vend(id){const b=baseVendor(id);return b==null?null:Math.round(b*(1-disc()))}
 function ahOf(id){const p=P[id];if(p&&p[S.basis]>0)return p[S.basis];if(p&&p.minp>0)return p.minp;const t=T[id];return t&&t.ask>0?t.ask:null}
@@ -622,7 +624,7 @@ const learnt=(prof,rid)=>starred(prof,rid)||(S.know[prof]||[]).includes(rid);
 function setHave(prof,rid,has){const without=k=>{S[k][prof]=(S[k][prof]||[]).filter(x=>x!==rid)};const x=REC[prof].find(x=>x.recipe===rid),t=!!x&&fromTrainer(prof,x);without('know');without('cross');if(!has){without('stars');if(t)S.cross[prof].push(rid)}else if(!t)S.know[prof].push(rid);save()}
 function toggle(key,prof,rid){const a=S[key][prof]||[];S[key][prof]=a.includes(rid)?a.filter(x=>x!==rid):[...a,rid];save()}
 function sigBadge(id){const s=sig(id);return s==null?'<span class="badge norm">No history</span>':s<=-.1?'<span class="badge buy">Good time to buy</span>':s>=.1?'<span class="badge wait">Pricey, wait</span>':'<span class="badge norm">Normal</span>'}
-function vbadge(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return '<span class="badge vend">Your salt</span>';const s=srcOf(id);if(s==='vendor')return `<span class="badge vend" title="Vendor ${plain(baseVendor(id))} minus your ${Math.round(disc()*100)}% discount">Vendor −${Math.round(disc()*100)}%</span>`;if(s==='ahcheap')return `<span class="badge buy" title="Cheaper on the AH than your discounted vendor price of ${plain(vend(id))}">AH beats vendor</span>`;return sigBadge(id)}
+function vbadge(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return '<span class="badge vend">Your salt</span>';const s=srcOf(id);if(s==='vendor')return `<span class="badge vend" title="Vendor ${plain(baseVendor(id))} minus your ${discPct()} discount">Vendor −${discPct()}</span>`;if(s==='ahcheap')return `<span class="badge buy" title="Cheaper on the AH than your discounted vendor price of ${plain(vend(id))}">AH beats vendor</span>`;return sigBadge(id)}
 function madeChip(id){return `<span class="chip mk" data-tt="${id}">⚒ ${esc(nameOf(id))}</span>`}
 function chip(id){const s=sig(id);const c=s==null?'n':s<=-.1?'up':s>=.1?'dn':'n';const t=s==null?'no history':(s>0?'+':'')+Math.round(s*100)+'%';return `<span class="chip ${c}" data-tt="${id}">${c==='up'?'▼':c==='dn'?'▲':'●'} ${esc(nameOf(id))} ${t}${bwTag(id)}</span>`}
 function stIcon(rid){const o=OVEN.has(rid);return `<span class="stn ${o?'oven':'fire'}" title="${o?'Needs an Iron Oven at your camp':'Cooks at any Cooking Fire'}"><img src="https://wow.zamimg.com/images/wow/icons/small/${o?'achievement_cooking_masteroftheoven':'spell_fire_fire'}.jpg" alt="" onerror="this.remove()">${o?'Iron Oven':'Any fire'}</span>`}
@@ -704,8 +706,8 @@ const short=c=>{const a=Math.abs(c),s=c<0?'−':'';return s+(a>=1e5?Math.round(a
 const rangeText=r=>rangeOf(r)?`<small class="m" style="display:block" title="Low: you sell at the lowest listing. High: yesterday's sales repeat.">${rangeOf(r)}</small>`:'';
 const supplyText=r=>r.supply?`<small class="w" style="display:block;white-space:normal" title="You'd need ${r.supply.need.toLocaleString('en-GB')} ${esc(nameOf(r.supply.id))} a day; about ${r.supply.have.toLocaleString('en-GB')} are listed near this price. The dearer ones after that are counted in the profit">mats for ~${r.supply.crafts}</small>`:'';
 // everything the table can be sorted by; the ones without a column are in the row you click open
-const sortKeys=prof=>{const mc=PROFS[prof].mc,n=prof==='cooking'?'100 crafts':'a stack';return{inc:'Profit / day',p1:mc?'Profit / craft':0,p0:mc?'Profit / craft without Master Chef':'Profit / craft',margin:'Margin',sell:'Sells for',spd:'Sold / day',cost:'Mats / craft',verdict:'Verdict',name:'Name',
- p100:'Profit on '+n,c100:'Cost of '+n,days:'Days to sell '+n,sellSig:'Price vs 7 days',matSig:'Mats vs 7 days',bwSave:'Saving on Blackwater mats',learn:'Cost to learn'}};
+const sortKeys=prof=>{const mc=PROFS[prof].mc,n=prof==='cooking'?'100 crafts':'a stack';return{p100:mc?'Profit / 100 crafts + MC':'Profit / stack',inc:'Profit / day',p1:mc?'Profit / craft':0,p0:mc?'Profit / craft without Master Chef':'Profit / craft',margin:'Margin',sell:'Sells for',spd:'Sold / day',cost:'Mats / craft',verdict:'Verdict',name:'Name',
+ c100:'Cost of '+n,days:'Days to sell '+n,sellSig:'Price vs 7 days',matSig:'Mats vs 7 days',bwSave:'Saving on Blackwater mats',learn:'Cost to learn'}};
 const sortDir=k=>['name','days','cost','c100','matSig','learn'].includes(k)?1:-1;
 function buildTab(prof){
  const mc=PROFS[prof].mc;
@@ -722,7 +724,7 @@ function buildTab(prof){
   <span class="sorthint" id="hint-${prof}"></span>
  </div>
  <div class="tw"><table id="tbl-${prof}"><thead><tr>
-  <th data-k="name">Recipe</th><th data-k="inc" title="Profit per day at your share of daily sales. Underneath: from selling at the lowest listing, up to yesterday's sales repeating">Profit / day</th><th data-k="sell" title="What you'd list it at: 1c under the lowest listing, ignoring a stray cheap one">Sells for</th><th data-k="spd" title="Units sold per day">Sold / day</th>
+  <th data-k="name">Recipe</th><th data-k="p100" title="${mc?'Profit on 100 crafts, with your Master Chef bonus':'Profit on one full stack; one item for gear and other things that don\'t stack'}. Recipes on a long cooldown have none">${mc?'Profit / 100 + MC':'Profit / stack'}</th><th data-k="inc" title="Profit per day at your share of daily sales. Underneath: from selling at the lowest listing, up to yesterday's sales repeating">Profit / day</th><th data-k="sell" title="What you'd list it at: 1c under the lowest listing, ignoring a stray cheap one">Sells for</th><th data-k="spd" title="Units sold per day">Sold / day</th>
   <th data-k="cost">Mats / craft</th><th data-k="${mc?'p1':'p0'}"${mc?' title="With your Master Chef bonus"':''}>Profit / craft</th><th data-k="margin">Margin</th><th data-k="verdict">Verdict</th>
  </tr></thead><tbody></tbody></table></div>
  <p class="note">✕ crosses out a recipe you don't have, ★ stars one you make regularly, <b>I have this recipe</b> marks one you've learned (trainer recipes start marked), 🛒 adds a batch to your shopping list. Chips under a recipe are its auction house materials: <b class="g">▼ green</b> = 10%+ under its 7-day average (good time to buy), <b class="w">▲ amber</b> = 10%+ over, <b class="mkc">⚒</b> = cheaper to make yourself. Click a row for each material's price, days to sell, 7-day trends and where to learn it.${mc?' Profit / craft includes Master Chef bonus dishes (never on making the Iron Oven, Cookie\'s Feast, Journeyman Campfire or Expert Campfire).':''}</p>`;
@@ -747,7 +749,7 @@ function recFacts(prof,r){const f=(l,v,t='')=>v==null?'':`<div${t?` title="${esc
  return `<div class="dfacts">${f('Price vs 7 days',r.sellSig==null?null:pct(r.sellSig))}${f('Mats vs 7 days',mats)}
   ${f('Mats via Blackwater',r.bwSave==null?null:`${coin(r.bwCost)} <span class="${r.bwSave>=1?'g':r.bwSave<=-1?'w':'m'}">${Math.abs(r.bwSave)<1?'same':(r.bwSave>0?'saves ':'costs ')+plain(Math.abs(r.bwSave))}</span>`)}
   ${PROFS[prof].mc&&!r.nomc&&+S.mc>0?f('Profit without Master Chef',coin(r.p0)):''}
-  ${r.cd?f(r.salt?'Salt Shaker':'Cooldown','1 craft / '+fmtH(r.cdh)):f('Cost of '+n,r.c100==null?null:coin(r.c100),unk)+f('Profit on '+n,r.p100==null?null:coin(r.p100),unk)+f('Days to sell '+n,r.days==null?null:`<span class="${r.days>3?'w':''}">${r.days<1?'under 1':r.days.toFixed(1)}</span>`)}
+  ${r.cd?f(r.salt?'Salt Shaker':'Cooldown','1 craft / '+fmtH(r.cdh)):f('Cost of '+n,r.c100==null?null:coin(r.c100),unk)+f('Days to sell '+n,r.days==null?null:`<span class="${r.days>3?'w':''}">${r.days<1?'under 1':r.days.toFixed(1)}</span>`)}
   ${f('Listed now',q==null?null:q.toLocaleString('en-GB'))}${f('Learn from',r.trainer?'Trainer':r.patAH?`Pattern on AH ${coin(r.patAH.p)}`:r.pattern?'Recipe item':'Quest, reputation or other')}</div>`}
 function renderProf(prof){
  const mc=PROFS[prof].mc,all=calc(prof),view=S.view[prof],q=(S.q[prof]||'').toLowerCase().trim();
@@ -764,12 +766,13 @@ function renderProf(prof){
  rows.sort((a,b)=>{if(k==='name')return d*a.name.localeCompare(b.name);let x=val(a),y=val(b);x=x??(d>0?1e15:-1e15);y=y??(d>0?1e15:-1e15);return d*(x-y)});
  const total=rows.length,LIM=200;rows=rows.slice(0,LIM);
  const V={cook:'<span class="badge cook">Make</span>',thin:'<span class="badge thin">Thin</span>',skip:'<span class="badge skip">Skip</span>',none:'<span class="m">No price</span>',out:'<span class="badge wait">⚠ Outlier</span>'};
- const cols=8;
+ const cols=9;
  const tb=$('tbl-'+prof).querySelector('tbody');
  tb.innerHTML=rows.map(r=>{const q2=P[r.product]?P[r.product].q:(TKI[r.product]?({UNCOMMON:2,RARE:3,EPIC:4}[TKI[r.product].q]||1):1);const sub=[(prof==='cooking'&&COOK[r.name]?COOK[r.name][0]:BUFF[r.product])||(r.skill?'Skill '+r.skill:''),r.qty>1?'makes '+r.qty:''].filter(Boolean).join(' · ');
   return `<tr data-rid="${r.rid}" class="${r.cross?'crossed':''}${r.out?' outlier':''}" ${r.out?`title="Ignored as an outlier: ${esc(r.outWhy)}"`:''} style="cursor:pointer">
   <td><div class="nm"><span class="caret">${open.has(prof+r.rid)?'▾':'▸'}</span>${icon(r.product)}<div class="q${q2}">${link(r.product,r.name)} <button class="ib${r.star?' on':''}" data-act="stars" data-rid="${r.rid}" title="${r.star?'Unstar':'Star: I make this regularly'}" aria-pressed="${r.star}">★</button><button class="ib x" data-act="cross" data-rid="${r.rid}" title="${r.cross?'I have this recipe again':'Cross out: I don\'t have this recipe'}">${r.cross?'↺':'✕'}</button>${cartBtn(`craft:${prof}:${r.rid}:${batchOf(r)}`,`Add ${batchOf(r)} craft${batchOf(r)===1?'':'s'} to your shopping list`)}
    <small>${`<button class="have" data-act="know" data-rid="${r.rid}" aria-pressed="${r.known}" title="${r.known?(r.trainer?'A trainer teaches this, so it starts as yours':'You have this recipe')+'. Press if you don\'t':'Press if you\'ve learned this recipe, so the desk can recommend it'}">${r.known?'✓ I have this':'I have this recipe'}</button> `}${esc(sub)}${r.cdh!=null?` · <span class="w">${r.salt?'1 per 3 days (Salt Shaker)':(r.cd?'1 per '+fmtH(r.cdh):fmtH(r.cdh)+' cooldown')+(r.xm?' · shared with all transmutes':'')}</span>`:''}${r.out?` · <span class="w">⚠ ${esc(r.outWhy)}</span>`:''}${prof==='cooking'?' '+stIcon(r.rid):''}</small><div class="chips">${r.parts.filter(p=>p.made||!p.isV).map(p=>p.made?madeChip(p.r):chip(p.r)).join('')}</div></div></div></td>
+  <td><b>${coin(r.p100)}</b>${r.stk&&r.p100!=null?`<small class="m" style="display:block"${r.stkUnk?' title="Stack size not found in the game data, so costed as 1"':''}>${r.stk>1?'stack of '+r.stk:'one item'}</small>`:''}</td>
   <td><b>${coin(r.inc)}</b>${rangeText(r)}${r.makes?`<small class="m" style="display:block">~${few(r.makes*r.yld)} sold</small>`:''}${supplyText(r)}</td>
   <td>${coin(r.sell)}</td><td>${r.spd!=null?Math.round(r.spd).toLocaleString('en-GB')+(r.est?' <small class="m">est.</small>':''):'–'}${crowdText(r.product)}</td>
   <td>${coin(r.cost)}${r.nMade?`<small class="mkt" title="Making ${r.nMade} of the materials yourself instead of buying">⚒ ${r.subSave>0?'saves '+plain(r.subSave):'crafted'}</small>`:''}</td>
@@ -800,7 +803,7 @@ function renderMats(){
  const {idx,name:sortedBy}=sortMark($('matT'),k,d);
  $('hintM').innerHTML=idx>=0?`Sorted by <b>${esc(sortedBy)}</b> (${d<0?'highest':'lowest'} first)`:'';
 }
-function renderAll(){_mk={};$('discOut').textContent=Math.round(disc()*1000)/10+'% off';barText();renderTab();if(S.tab!=='mats')renderMats();if(S.tab!=='shop')renderShop()}
+function renderAll(){_mk={};$('discOut').textContent=discPct()+' off';barText();renderTab();if(S.tab!=='mats')renderMats();if(S.tab!=='shop')renderShop()}
 function renderTab(){const t=S.tab;if(PROFS[t])renderProf(t);else({home:renderHome,vend:renderVend,farm:renderFarm,fish:renderFish,herb:renderHerb,mine:renderMine,skin:renderSkin,level:renderLevel,mats:renderMats,shop:renderShop}[t]||(()=>{}))()}
 
 // ---------- flips: buy on Blackwater, sell on your own faction's AH ----------
@@ -1015,6 +1018,431 @@ async function loadOnce(){visitOk=false;
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);
 }
 
+// Who sells the vendor goods the desk uses, from Wowhead Classic's "Sold by" lists, collected on 26 Dec 2026.
+// Left out: battlegrounds, dungeons, seasonal and event vendors. Wowhead lists a price for each vendor too, but it's the same few
+// ratios (0.89 to 1.12) of the real price on nearly everything a vendor has: players' own discounts, not cheaper vendors. So it isn't kept.
+const VZONE={1:"Dun Morogh",3:"Badlands",4:"Blasted Lands",8:"Swamp of Sorrows",10:"Duskwood",11:"Wetlands",12:"Elwynn Forest",14:"Durotar",15:"Dustwallow Marsh",16:"Azshara",17:"The Barrens",28:"Western Plaguelands",33:"Stranglethorn Vale",36:"Alterac Mountains",38:"Loch Modan",40:"Westfall",44:"Redridge Mountains",45:"Arathi Highlands",46:"Burning Steppes",47:"The Hinterlands",51:"Searing Gorge",85:"Tirisfal Glades",130:"Silverpine Forest",139:"Eastern Plaguelands",141:"Teldrassil",148:"Darkshore",215:"Mulgore",267:"Hillsbrad Foothills",331:"Ashenvale",357:"Feralas",361:"Felwood",400:"Thousand Needles",405:"Desolace",406:"Stonetalon Mountains",440:"Tanaris",490:"Un'Goro Crater",493:"Moonglade",618:"Winterspring",1377:"Silithus",1497:"Undercity",1519:"Stormwind City",1537:"Ironforge",1637:"Orgrimmar",1638:"Thunder Bluff",1657:"Darnassus"};
+// vendor id: [name, zones, side (A Alliance, H Horde, N neutral)]
+const VNPC={
+ 66:["Tharynn Bouden",[12],"A"],
+ 151:["Brog Hamfist",[12],"A"],
+ 152:["Brother Danil",[12],"A"],
+ 227:["Mabel Solaj",[10],"A"],
+ 258:["Joshua Maclure",[12],"A"],
+ 274:["Barkeep Hann",[10],"A"],
+ 277:["Roberto Pupellyverbos",[1519],"A"],
+ 295:["Innkeeper Farley",[12],"A"],
+ 372:["Karm Ironquill",[38],"A"],
+ 465:["Barkeep Dobbins",[12],"A"],
+ 491:["Quartermaster Lewis",[40],"A"],
+ 734:["Corporal Bluth",[33],"A"],
+ 777:["Amy Davenport",[44],"A"],
+ 790:["Karen Taylor",[44],"A"],
+ 791:["Lindsay Ashlock",[44],"A"],
+ 829:["Adlin Pridedrift",[1],"A"],
+ 843:["Gina MacGregor",[40],"A"],
+ 844:["Antonio Perelli",[10,12,44],"A"],
+ 955:["Sergeant De Vries",[12],"A"],
+ 958:["Dawn Brightstar",[12],"A"],
+ 960:["Gunder Thornbush",[10],"A"],
+ 982:["Thultash",[8],"H"],
+ 983:["Thultazor",[8],"H"],
+ 989:["Banalash",[8],"H"],
+ 1148:["Nerrist",[33],"H"],
+ 1149:["Uthok",[33],"H"],
+ 1237:["Kazan Mogosh",[1],"A"],
+ 1247:["Innkeeper Belm",[1],"A"],
+ 1250:["Drake Lindgren",[12],"A"],
+ 1257:["Keldric Boucher",[1519],"A"],
+ 1285:["Thurman Mullby",[1519],"A"],
+ 1286:["Edna Mullby",[1519],"A"],
+ 1301:["Julia Gallina",[1519],"A"],
+ 1305:["Jarel Moor",[1519],"A"],
+ 1311:["Joachim Brenlow",[1519],"A"],
+ 1313:["Maria Lumere",[1519],"A"],
+ 1318:["Jessara Cordell",[1519],"A"],
+ 1325:["Jasper Fel",[1519],"A"],
+ 1326:["Sloan McCoy",[1519],"A"],
+ 1328:["Elly Langston",[1519],"A"],
+ 1347:["Alexandra Bolero",[1519],"A"],
+ 1448:["Neal Allen",[11],"A"],
+ 1452:["Gruham Rumdnul",[11],"A"],
+ 1453:["Dewin Shimmerdawn",[11],"A"],
+ 1454:["Jennabink Powerseam",[11],"A"],
+ 1456:["Kersok Prond",[11],"A"],
+ 1457:["Samor Festivus",[11],"A"],
+ 1464:["Innkeeper Helbrek",[11],"A"],
+ 1465:["Drac Roughcut",[38],"A"],
+ 1474:["Rann Flamespinner",[38],"A"],
+ 1650:["Terry Palin",[12],"A"],
+ 1672:["Lohgan Eva",[10],"A"],
+ 1682:["Yanni Stoutheart",[38],"A"],
+ 1685:["Xandar Goodbeard",[38],"A"],
+ 1690:["Thrawn Boltar",[1],"A"],
+ 1691:["Kreg Bilmn",[1],"A"],
+ 1692:["Golorn Frostbeard",[1],"A"],
+ 1694:["Loslor Rudge",[1],"A"],
+ 1697:["Keeg Gibn",[1],"A"],
+ 2084:["Natheril Raincaller",[618],"A"],
+ 2115:["Joshua Kien",[85],"H"],
+ 2118:["Abigail Shiel",[85],"H"],
+ 2134:["Mrs. Winters",[85],"H"],
+ 2140:["Edwin Harly",[130],"H"],
+ 2303:["Lyranne Feathersong",[618],"A"],
+ 2352:["Innkeeper Anderson",[267],"A"],
+ 2364:["Neema",[267],"A"],
+ 2366:["Barkeep Kelly",[267],"A"],
+ 2380:["Nandar Branson",[267],"A"],
+ 2381:["Micha Yance",[267],"A"],
+ 2388:["Innkeeper Shay",[267],"H"],
+ 2393:["Christoph Jeffcoat",[267],"H"],
+ 2394:["Mallen Swain",[267],"H"],
+ 2397:["Derak Nightfall",[267],"H"],
+ 2401:["Kayren Soothallow",[267],"H"],
+ 2480:["Bro'kin",[36],"N"],
+ 2481:["Bliztik",[10],"N"],
+ 2622:["Sly Garrett",[33],"N"],
+ 2664:["Kelsey Yance",[33],"N"],
+ 2668:["Danielle Zipstitch",[10],"A"],
+ 2669:["Sheri Zipstitch",[10],"A"],
+ 2670:["Xizk Goodstitch",[33],"N"],
+ 2672:["Cowardly Crosby",[33],"N"],
+ 2682:["Fradd Swiftgear",[11],"A"],
+ 2684:["Rizz Loosebolt",[36],"N"],
+ 2685:["Mazk Snipeshot",[33],"N"],
+ 2687:["Gnaz Blunderflame",[33],"N"],
+ 2688:["Ruppo Zipcoil",[47],"N"],
+ 2697:["Clyde Ranthal",[44],"A"],
+ 2698:["George Candarte",[267],"H"],
+ 2699:["Rikqiz",[33],"N"],
+ 2803:["Malygen",[361],"A"],
+ 2806:["Bale",[361],"H"],
+ 2808:["Vikki Lonsav",[45],"A"],
+ 2810:["Hammon Karwn",[45],"A"],
+ 2812:["Drovnar Strongbrew",[45],"A"],
+ 2816:["Androd Fadran",[45],"A"],
+ 2819:["Tunkk",[45],"H"],
+ 2820:["Graud",[45],"H"],
+ 2821:["Keena",[45],"H"],
+ 2832:["Nixxrax Fillamug",[33],"N"],
+ 2844:["Hurklor",[33],"N"],
+ 2846:["Blixrez Goodstitch",[33],"N"],
+ 2847:["Jansen Underwood",[33],"N"],
+ 2848:["Glyx Brewright",[33],"N"],
+ 2908:["Grawl",[3],"H"],
+ 2999:["Taur Stonehoof",[1638],"H"],
+ 3002:["Kurm Stonehoof",[1638],"H"],
+ 3005:["Mahu",[1638],"H"],
+ 3010:["Mani Winterhoof",[1638],"H"],
+ 3012:["Nata Dawnstrider",[1638],"H"],
+ 3014:["Nida Winterhoof",[1638],"H"],
+ 3027:["Naal Mistrunner",[1638],"H"],
+ 3072:["Kawnie Softbreeze",[215],"H"],
+ 3076:["Moorat Longstride",[215],"H"],
+ 3081:["Wunna Darkmane",[215],"H"],
+ 3085:["Gloria Femmel",[44],"A"],
+ 3086:["Gretchen Vogel",[44],"A"],
+ 3090:["Gerald Crawley",[44],"A"],
+ 3091:["Franklin Hamar",[44],"A"],
+ 3096:["Captured Servant of Azora",[44],"N"],
+ 3133:["Herble Baubbletump",[10],"A"],
+ 3135:["Malissa",[10],"A"],
+ 3158:["Duokna",[14],"H"],
+ 3164:["Jark",[14],"H"],
+ 3167:["Wuark",[14],"H"],
+ 3168:["Flakk",[14],"H"],
+ 3186:["K'waii",[14],"H"],
+ 3187:["Tai'tasi",[14],"H"],
+ 3298:["Gabrielle Chase",[46],"A"],
+ 3313:["Trak'gen",[1637],"H"],
+ 3334:["Rekkul",[1637],"H"],
+ 3346:["Kithas",[1637],"H"],
+ 3348:["Kor'geld",[1637],"H"],
+ 3350:["Asoran",[1637],"H"],
+ 3356:["Sumi",[1637],"H"],
+ 3358:["Gorina",[1637],"H"],
+ 3364:["Borya",[1637],"H"],
+ 3366:["Tamar",[1637],"H"],
+ 3367:["Felika",[1637],"H"],
+ 3400:["Xen'to",[1637],"H"],
+ 3405:["Zeal'aya",[1637],"H"],
+ 3411:["Denni'ka",[406],"H"],
+ 3413:["Sovik",[1637],"H"],
+ 3477:["Hraq",[17],"H"],
+ 3481:["Barg",[17],"H"],
+ 3482:["Tari'qa",[17],"H"],
+ 3485:["Wrahk",[17],"H"],
+ 3490:["Hula'mahi",[17],"H"],
+ 3495:["Gagsprocket",[17],"N"],
+ 3498:["Jazzik",[17],"N"],
+ 3499:["Ranik",[17],"N"],
+ 3541:["Sarah Raycroft",[267],"A"],
+ 3542:["Jaysin Lanyda",[267],"A"],
+ 3546:["Bernie Heisten",[4],"A"],
+ 3548:["Selina Weston",[85],"H"],
+ 3551:["Patrice Dwyer",[130],"H"],
+ 3556:["Andrew Hilbert",[130],"H"],
+ 3561:["Kyrai",[1657],"A"],
+ 3577:["Dalaran Brewmaster",[130],"A"],
+ 3578:["Dalaran Miner",[130],"A"],
+ 3587:["Lyrai",[141],"A"],
+ 3608:["Aldia",[141],"A"],
+ 3614:["Narret Shadowgrove",[141],"A"],
+ 3621:["Kurll",[16],"H"],
+ 3689:["Laer Stepperunner",[400],"H"],
+ 3708:["Gruna",[46],"H"],
+ 3779:["Syurana",[618],"A"],
+ 3881:["Grimtak",[14],"H"],
+ 3882:["Zlagk",[14],"H"],
+ 3883:["Moodan Sungrain",[215],"H"],
+ 3884:["Jhawna Oatwind",[215],"H"],
+ 3934:["Innkeeper Boorand Plainswind",[17],"H"],
+ 3937:["Kira Songshine",[12],"A"],
+ 3954:["Dalria",[331],"A"],
+ 3955:["Shandrina",[331],"A"],
+ 3956:["Harklan Moongrove",[331],"A"],
+ 3958:["Lardan",[331],"A"],
+ 3959:["Nantar",[331],"A"],
+ 3961:["Maliynn",[331],"A"],
+ 3962:["Haljan Oakheart",[331],"A"],
+ 3969:["Fahran Silentblade",[331],"A"],
+ 4082:["Grawnal",[406],"H"],
+ 4084:["Chylina",[406],"A"],
+ 4167:["Dendrythis",[1657],"A"],
+ 4168:["Elynna",[1657],"A"],
+ 4169:["Jaeana",[1657],"A"],
+ 4170:["Ellandrieth",[1657],"A"],
+ 4181:["Fyrenna",[1657],"A"],
+ 4182:["Dalmond",[148],"A"],
+ 4189:["Valdaron",[148],"A"],
+ 4190:["Kyndri",[148],"A"],
+ 4191:["Allyndia",[148],"A"],
+ 4192:["Taldan",[148],"A"],
+ 4194:["Ullanna",[148],"A"],
+ 4195:["Tiyani",[148],"A"],
+ 4216:["Chardryn",[1657],"A"],
+ 4223:["Fyldan",[1657],"A"],
+ 4225:["Saenorion",[1657],"A"],
+ 4226:["Ulthir",[1657],"A"],
+ 4228:["Vaean",[1657],"A"],
+ 4229:["Mythrin'dir",[1657],"A"],
+ 4241:["Mydrannul",[1657],"A"],
+ 4256:["Golnir Bouldertoe",[1537],"A"],
+ 4259:["Thurgrum Deepforge",[1537],"A"],
+ 4265:["Nyoma",[141],"A"],
+ 4266:["Danlyia",[141],"A"],
+ 4553:["Ronald Burch",[1497],"H"],
+ 4554:["Tawny Grisette",[1497],"H"],
+ 4555:["Eleanor Rusk",[1497],"H"],
+ 4561:["Daniel Bartlett",[1497],"H"],
+ 4571:["Morley Bates",[1497],"H"],
+ 4577:["Millie Gregorian",[1497],"H"],
+ 4585:["Ezekiel Graves",[1497],"H"],
+ 4587:["Elizabeth Van Talen",[1497],"H"],
+ 4589:["Joseph Moore",[1497],"H"],
+ 4597:["Samuel Van Brunt",[1497],"H"],
+ 4599:["Sarah Killian",[1497],"H"],
+ 4610:["Algernon",[1497],"H"],
+ 4615:["Katrina Alliestar",[1497],"H"],
+ 4617:["Thaddeus Webb",[1497],"H"],
+ 4775:["Felicia Doan",[1497],"H"],
+ 4782:["Truk Wildbeard",[47],"A"],
+ 4875:["Turhaw",[400],"H"],
+ 4876:["Jawn Highmesa",[400],"H"],
+ 4877:["Jandia",[400],"H"],
+ 4879:["Ogg'marr",[15],"H"],
+ 4893:["Bartender Lillian",[15],"A"],
+ 4896:["Charity Mipsy",[15],"A"],
+ 4897:["Helenia Olden",[15],"A"],
+ 4899:["Uma Bartulm",[15],"A"],
+ 4981:["Ben Trias",[1519],"A"],
+ 5100:["Fillius Fizzlespinner",[1537],"A"],
+ 5101:["Bryllia Ironbrand",[1537],"A"],
+ 5111:["Innkeeper Firebrew",[1537],"A"],
+ 5112:["Gwenna Firebrew",[1537],"A"],
+ 5128:["Bombus Finespindle",[1537],"A"],
+ 5138:["Gwina Stonebranch",[1537],"A"],
+ 5140:["Edris Barleybeard",[1537],"A"],
+ 5154:["Poranna Snowbraid",[1537],"A"],
+ 5158:["Tilli Thistlefuzz",[1537],"A"],
+ 5160:["Emrul Riknussun",[1537],"A"],
+ 5163:["Burbik Gearspanner",[1537],"A"],
+ 5169:["Tynnus Venomsprout",[1537],"A"],
+ 5175:["Gearcutter Cogspinner",[1537],"A"],
+ 5178:["Soolie Berryfizz",[1537],"A"],
+ 5411:["Krinkle Goodsteel",[440],"N"],
+ 5483:["Erika Tate",[1519],"A"],
+ 5503:["Eldraeith",[1519],"A"],
+ 5512:["Kaita Deepforge",[1519],"A"],
+ 5514:["Brooke Stonebraid",[1519],"A"],
+ 5519:["Billibub Cogspinner",[1519],"A"],
+ 5565:["Jillian Tanner",[1519],"A"],
+ 5570:["Bruuk Barleybeard",[1537],"A"],
+ 5594:["Alchemist Pestlezugg",[440],"N"],
+ 5611:["Barkeep Morag",[1637],"H"],
+ 5620:["Bartender Wental",[44],"A"],
+ 5688:["Innkeeper Renee",[85],"H"],
+ 5757:["Lilly",[130],"H"],
+ 5758:["Leo Sarn",[130],"H"],
+ 5814:["Innkeeper Thulbek",[33],"H"],
+ 5817:["Shimra",[1637],"H"],
+ 5871:["Larhka",[17],"H"],
+ 5944:["Yonada",[17],"H"],
+ 6091:["Dellylah",[141],"A"],
+ 6272:["Innkeeper Janene",[15],"A"],
+ 6298:["Thelgrum Stonehammer",[148],"A"],
+ 6300:["Elisa Steelhand",[148],"A"],
+ 6301:["Gorbold Steelhand",[148],"A"],
+ 6495:["Riznek",[400],"N"],
+ 6567:["Ghok'kah",[15],"H"],
+ 6568:["Vizzklick",[440],"N"],
+ 6574:["Jun'ha",[45],"H"],
+ 6576:["Brienna Starglow",[357],"A"],
+ 6727:["Innkeeper Brianna",[44],"A"],
+ 6730:["Jinky Twizzlefixxit",[400],"N"],
+ 6731:["Harlown Darkweave",[331],"A"],
+ 6734:["Innkeeper Hearthstove",[38],"A"],
+ 6735:["Innkeeper Saelienne",[1657],"A"],
+ 6736:["Innkeeper Keldamyr",[141],"A"],
+ 6737:["Innkeeper Shaussiy",[148],"A"],
+ 6738:["Innkeeper Kimlya",[331],"A"],
+ 6739:["Innkeeper Bates",[130],"H"],
+ 6740:["Innkeeper Allison",[1519],"A"],
+ 6741:["Innkeeper Norman",[1497],"H"],
+ 6746:["Innkeeper Pala",[1638],"H"],
+ 6747:["Innkeeper Kauth",[215],"H"],
+ 6777:["Zan Shivsproket",[36],"N"],
+ 6779:["Smudge Thunderwood",[36],"N"],
+ 6790:["Innkeeper Trelayne",[10],"A"],
+ 6791:["Innkeeper Wiley",[17],"N"],
+ 6807:["Innkeeper Skindle",[33],"N"],
+ 6928:["Innkeeper Grosk",[14],"H"],
+ 6929:["Innkeeper Gryshka",[1637],"H"],
+ 6930:["Innkeeper Karakul",[8],"H"],
+ 7485:["Nargatt",[33],"H"],
+ 7714:["Innkeeper Byula",[17],"H"],
+ 7731:["Innkeeper Jayka",[406],"H"],
+ 7733:["Innkeeper Fizzgrimble",[440],"N"],
+ 7736:["Innkeeper Shyria",[357],"A"],
+ 7737:["Innkeeper Greul",[357],"H"],
+ 7744:["Innkeeper Thulfram",[47],"A"],
+ 7852:["Pratt McGrubben",[357],"A"],
+ 7854:["Jangdor Swiftstrider",[357],"H"],
+ 7940:["Darnall",[493],"N"],
+ 7941:["Mardrack Greenwell",[357],"A"],
+ 7942:["Faralorn",[357],"A"],
+ 7943:["Harklane",[357],"A"],
+ 7947:["Vivianna",[357],"A"],
+ 8125:["Dirge Quikcleave",[440],"N"],
+ 8137:["Gikkix",[440],"N"],
+ 8139:["Jabbey",[440],"N"],
+ 8143:["Loorana",[357],"H"],
+ 8145:["Sheendra Tallgrass",[357],"H"],
+ 8150:["Janet Hommers",[405],"A"],
+ 8152:["Harnor",[405],"H"],
+ 8157:["Logannas",[357],"A"],
+ 8158:["Bronk",[357],"H"],
+ 8160:["Nioma",[47],"A"],
+ 8161:["Harggan",[47],"A"],
+ 8176:["Gharash",[8],"H"],
+ 8177:["Rartar",[8],"H"],
+ 8178:["Nina Lightbrew",[4],"A"],
+ 8305:["Kixxle",[11],"N"],
+ 8307:["Tarban Hearthgrain",[17],"H"],
+ 8362:["Kuruk",[1638],"H"],
+ 8363:["Shadi Mistrunner",[1638],"H"],
+ 8678:["Jubie Gadgetspring",[16],"N"],
+ 8679:["Knaz Blunderflame",[33],"N"],
+ 8681:["Outfitter Eric",[1537],"A"],
+ 8931:["Innkeeper Heather",[40],"A"],
+ 8934:["Christopher Hewen",[40],"A"],
+ 9179:["Jazzrik",[3],"N"],
+ 9356:["Innkeeper Shul'kar",[3],"H"],
+ 9501:["Innkeeper Adegwa",[45],"H"],
+ 9544:["Yuka Screwspigot",[46],"N"],
+ 9636:["Kireena",[405],"H"],
+ 11038:["Caretaker Alen",[139],"N"],
+ 11103:["Innkeeper Lyshaerya",[405],"A"],
+ 11106:["Innkeeper Sikewa",[405],"H"],
+ 11116:["Innkeeper Abeqwa",[400],"H"],
+ 11118:["Innkeeper Vizzie",[618],"N"],
+ 11185:["Xizzer Fizzbolt",[618],"N"],
+ 11186:["Lunnix Sprocketslip",[618],"N"],
+ 11187:["Himmik",[618],"N"],
+ 11188:["Evie Whirlbrew",[618],"N"],
+ 11189:["Qia",[618],"N"],
+ 11287:["Baker Masterson",[28],"N"],
+ 11557:["Meilosh",[361],"N"],
+ 11874:["Masat T'andr",[8],"N"],
+ 12019:["Dargon",[493],"N"],
+ 12021:["Daeolyn Summerleaf",[493],"N"],
+ 12022:["Lorelae Wintersong",[493],"N"],
+ 12026:["My'lanna",[493],"N"],
+ 12027:["Tukk",[405],"H"],
+ 12028:["Lah'Mawhani",[405],"H"],
+ 12033:["Wulan",[405],"H"],
+ 12043:["Kulwia",[406],"H"],
+ 12196:["Innkeeper Kaylisk",[331],"H"],
+ 12245:["Vendor-Tron 1000",[405],"N"],
+ 12246:["Super-Seller 680",[405],"N"],
+ 12941:["Jase Farlane",[139],"N"],
+ 12942:["Leonard Porter",[28],"A"],
+ 12943:["Werg Thickblade",[85],"H"],
+ 12956:["Zannok Hidepiercer",[1377],"N"],
+ 12957:["Blimo Gadgetspring",[16],"N"],
+ 12958:["Gigget Zipcoil",[47],"N"],
+ 12959:["Nergal",[490],"N"],
+ 12960:["Christi Galvanis",[405],"A"],
+ 14624:["Master Smith Burninate",[51],"N"],
+ 14637:["Zorbin Fandazzle",[357],"N"],
+ 14731:["Lard",[47],"H"],
+ 14737:["Smith Slagtree",[47],"H"],
+ 14738:["Otho Moji'ko",[47],"H"],
+ 15174:["Calandrath",[1377],"N"],
+ 15175:["Khur Hornstriker",[1377],"N"],
+ 15176:["Vargus",[1377],"N"],
+ 15179:["Mishta",[1377],"N"],
+ 15419:["Kania",[1377],"N"],
+ 16256:["Jessica Chambers",[139],"N"],
+ 16376:["Craftsman Wilhelm",[139],"N"],
+ 16458:["Innkeeper Faralia",[406],"A"]
+};
+// item id: vendor ids
+const SOLDBY={
+ 159:[151,152,227,258,274,295,465,491,734,791,829,955,982,1149,1237,1247,1250,1285,1328,1448,1452,1464,1682,1685,1691,1697,2084,2115,2134,2140,2303,2352,2364,2366,2381,2388,2397,2401,2664,2803,2806,2808,2820,2832,2908,3027,3072,3076,3085,3086,3158,3164,3186,3298,3313,3350,3400,3411,3481,3498,3541,3546,3577,3587,3608,3621,3689,3708,3881,3882,3883,3884,3934,3937,3959,3961,3962,4082,4084,4167,4169,4170,4181,4182,4190,4191,4192,4195,4223,4241,4265,4266,4553,4554,4555,4571,4782,4875,4876,4879,4893,4896,4981,5101,5111,5112,5140,5160,5483,5611,5620,5688,5814,5871,6091,6272,6495,6727,6734,6735,6736,6737,6738,6739,6740,6741,6746,6747,6790,6791,6807,6928,6929,6930,7485,7714,7731,7733,7736,7737,7744,7941,7942,7943,8125,8137,8139,8143,8150,8152,8307,8362,8931,9356,9501,11038,11103,11106,11116,11118,11187,11287,12019,12021,12026,12027,12033,12196,12246,12959,12960,14624,14731,14738,15174,16256,16458],
+ 1179:[227,258,274,295,465,491,734,791,955,982,1237,1247,1285,1328,1448,1452,1464,1682,1685,1697,2140,2303,2352,2364,2366,2388,2401,2803,2806,2832,3086,3298,3313,3411,3481,3498,3541,3546,3577,3621,3689,3708,3881,3882,3883,3884,3934,3937,3959,3961,3962,4082,4084,4167,4169,4170,4181,4182,4190,4191,4192,4195,4241,4266,4554,4555,4571,4782,4875,4876,4879,4893,4981,5111,5112,5140,5611,5620,5688,5814,5871,6091,6272,6495,6727,6734,6735,6736,6737,6738,6739,6740,6741,6746,6747,6790,6791,6807,6928,6929,6930,7485,7714,7731,7733,7736,7737,7744,7941,7942,7943,8125,8137,8139,8143,8150,8152,8362,8931,9356,9501,11038,11103,11106,11116,11118,11187,11287,12019,12021,12026,12027,12196,12959,12960,14624,14731,15174,16256,16458],
+ 2320:[66,777,843,960,989,1148,1250,1286,1347,1454,1456,1465,1474,1672,1692,2118,2381,2393,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3081,3091,3096,3168,3187,3364,3366,3367,3482,3485,3499,3556,3614,3779,3954,3955,3958,4168,4189,4194,4225,4229,4561,4577,4589,4775,4877,4897,5100,5128,5154,5163,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12043,12245,12941,12942,12943,12956,12957,12958,15179],
+ 2321:[777,843,960,989,1148,1286,1347,1454,1456,1465,1474,1672,2381,2393,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3091,3096,3364,3366,3367,3482,3485,3499,3556,3779,3954,3955,3958,4168,4189,4194,4225,4229,4561,4577,4589,4775,4877,4897,5100,5128,5154,5163,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12043,12245,12941,12942,12943,12956,12957,12958,15179],
+ 2324:[66,777,843,960,989,1250,1286,1347,1454,1456,1465,1474,1672,1692,2118,2381,2393,2394,2668,2669,2670,2672,3005,3081,3091,3096,3168,3187,3364,3367,3482,3485,3499,3556,3614,4168,4189,4194,4229,4561,4577,4775,4877,5100,5154,5163,5817,5944,6301,6567,6568,6574,6576,7940,7947,8145,8363,8681,8934,9636,11557,12022,12028,12043],
+ 2325:[989,1148,1286,1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3091,3096,3364,3366,3367,3485,3779,3954,3955,3958,4168,4189,4225,4229,4561,4577,4589,4897,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12245,12941,12942,12943,12956,12957,12958,15179],
+ 2594:[258,277,465,955,1301,1305,1311,1328,1464,1697,2832,5111,5112,5140,5570,5611],
+ 2604:[66,843,989,1148,1250,1286,1347,1454,1465,1474,1672,1692,2118,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3081,3091,3096,3168,3187,3364,3366,3367,3482,3485,3614,3779,3954,3955,3958,4168,4189,4194,4225,4229,4561,4577,4589,4775,4897,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12245,12941,12942,12943,12956,12957,12958,15179],
+ 2605:[843,1286,1347,1454,1465,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2816,2819,2846,3005,3091,3096,3364,3366,3367,3482,3485,3958,4168,4189,4194,4225,4229,4561,4577,4589,4775,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,8160,8363,8681,8934,11557,11874,12942,12943,12956],
+ 2678:[66,777,843,960,989,1148,1250,1286,1456,1465,1692,2118,2381,2393,2397,2664,2810,2821,3027,3081,3085,3168,3187,3367,3400,3482,3499,3556,3614,3779,3954,3955,4194,4223,4229,4265,4553,4561,4775,4877,4897,5100,5160,5163,5483,5817,6301,7947,8145,8307,8363,8934,9636,11189,12022,12028,12033,12043,12245,12941,12957,12958,14738,15179],
+ 2692:[777,843,960,989,1148,1286,1456,1465,2381,2393,2397,2664,2810,2821,3027,3085,3367,3400,3482,3499,3556,3779,3954,3955,4194,4223,4229,4265,4553,4561,4775,4877,4897,5100,5160,5163,5483,5817,6301,7947,8145,8307,8363,8934,9636,11189,12022,12028,12033,12043,12245,12941,12957,12958,14738,15179],
+ 2880:[66,372,777,790,843,960,989,1148,1250,1286,1448,1456,1465,1690,1692,1694,2118,2381,2393,2682,2684,2685,2687,2688,2810,2821,2844,2847,2999,3002,3081,3133,3167,3168,3187,3356,3358,3367,3413,3477,3482,3495,3499,3556,3578,3614,3779,3954,3955,4194,4229,4256,4259,4561,4587,4597,4599,4775,4877,4897,5100,5163,5175,5411,5512,5514,5519,5817,6298,6300,6301,6730,6777,7947,8145,8161,8176,8363,8678,8679,8934,9179,9544,9636,11185,11186,11189,12022,12028,12043,12245,12941,12957,12958,14624,14637,14737,15176,15179,16376],
+ 3371:[66,777,843,844,958,960,983,989,1148,1250,1257,1286,1313,1325,1326,1453,1456,1457,1465,1692,2118,2380,2381,2393,2480,2481,2622,2810,2812,2821,2848,3010,3014,3081,3090,3135,3168,3187,3334,3348,3367,3405,3482,3490,3499,3542,3548,3551,3556,3561,3614,3779,3954,3955,3956,3969,4194,4216,4226,4229,4561,4585,4610,4615,4775,4877,4897,4899,5100,5138,5163,5169,5178,5503,5594,5817,6301,6779,7947,8145,8157,8158,8177,8178,8305,8363,8934,9636,11188,11189,12022,12028,12043,12245,12941,12957,12958,15175,15179],
+ 3372:[777,844,958,960,983,989,1148,1257,1286,1313,1325,1326,1453,1456,1457,2380,2381,2393,2480,2481,2622,2810,2812,2821,2848,3010,3014,3090,3135,3334,3348,3367,3405,3490,3499,3542,3548,3551,3556,3561,3779,3954,3955,3956,3969,4216,4226,4229,4561,4585,4610,4615,4775,4877,4897,4899,5100,5138,5163,5169,5178,5503,5594,5817,6301,6779,7947,8145,8157,8158,8177,8178,8305,8363,8934,9636,11188,11189,12022,12028,12043,12245,12941,12957,12958,15175,15179],
+ 3466:[372,790,960,989,1148,1286,1448,1456,1690,1694,2381,2393,2682,2684,2685,2687,2688,2810,2821,2844,2847,2999,3002,3133,3167,3356,3358,3367,3413,3477,3495,3578,3779,3954,3955,4229,4256,4259,4561,4587,4597,4599,4775,4877,4897,5100,5163,5175,5411,5512,5514,5519,5817,6298,6300,6301,6730,6777,7947,8145,8161,8176,8363,8678,8679,8934,9179,9544,9636,11185,11186,11189,12022,12028,12245,12941,12957,12958,14624,14637,14737,15176,15179,16376],
+ 3713:[960,989,1148,1286,1456,2381,2393,2397,2664,2810,2821,3027,3085,3367,3400,3779,3954,3955,4223,4229,4265,4553,4561,4775,4877,4897,5100,5160,5163,5483,5817,6301,7947,8145,8307,8363,8934,9636,11189,12022,12028,12033,12245,12941,12957,12958,14738,15179],
+ 4289:[66,777,843,960,989,1148,1250,1286,1456,1465,1692,2118,2381,2393,2697,2698,2699,2810,2816,2819,2821,2846,3005,3081,3168,3187,3366,3367,3482,3499,3556,3614,3779,3954,3955,3958,4194,4225,4229,4561,4589,4775,4877,4897,5100,5128,5163,5565,5817,5944,6301,6731,7852,7854,7947,8145,8160,8363,8934,9636,11189,11874,12022,12028,12043,12245,12941,12942,12943,12956,12957,12958,15179],
+ 4291:[960,989,1148,1286,1347,1454,1456,1474,1672,2381,2393,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3091,3096,3364,3366,3367,3485,3779,3954,3955,3958,4168,4189,4225,4229,4561,4577,4589,4775,4877,4897,5100,5128,5154,5163,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12245,12941,12942,12943,12956,12957,12958,15179],
+ 4340:[989,1148,1286,1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3091,3096,3364,3366,3367,3485,3779,3954,3955,3958,4168,4189,4225,4229,4561,4577,4589,4897,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12245,12941,12942,12943,12956,12957,12958,15179],
+ 4341:[989,1148,1286,1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3091,3096,3364,3366,3367,3485,3779,3954,3955,3958,4168,4189,4225,4229,4561,4577,4589,4897,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12245,12941,12942,12943,12956,12957,12958,15179],
+ 4342:[989,1148,1286,1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3091,3096,3364,3366,3367,3485,3779,3954,3955,3958,4168,4189,4225,4229,4561,4577,4589,4897,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12245,12941,12942,12943,12956,12957,12958,15179],
+ 4399:[960,989,1148,1286,1448,1456,1694,2381,2393,2682,2684,2685,2687,2688,2810,2821,3133,3367,3413,3495,3779,3954,3955,4229,4561,4587,4775,4877,4897,5100,5163,5175,5519,5817,6301,6730,6777,7947,8145,8363,8678,8679,8934,9544,9636,11185,11189,12022,12028,12245,12941,12957,12958,14637,15179],
+ 4470:[151,227,491,734,791,1149,1250,1285,1318,1448,1452,1650,1682,1685,1691,2084,2134,2140,2401,2803,2806,2808,2820,2908,3012,3076,3164,3186,3313,3346,3350,3481,3498,3541,3608,3962,4082,4084,4170,4182,4228,4241,4555,4617,4876,4896,5101,5158,5757,5758,7942,8139,8362,11038,12021,12027,12246,12959,12960,14624,15174,15419],
+ 6217:[66,777,843,960,989,1148,1250,1286,1318,1456,1465,1692,2118,2381,2393,2810,2821,3012,3081,3168,3187,3346,3367,3482,3499,3556,3614,3779,3954,3955,4194,4228,4229,4561,4617,4775,4877,4897,5100,5158,5163,5757,5758,5817,6301,7947,8145,8363,8934,9636,11189,12022,12028,12043,12245,12941,12957,12958,15179,15419],
+ 6260:[66,843,1250,1286,1347,1454,1465,1474,1672,1692,2118,2394,2668,2669,2670,2672,2697,2698,2699,2816,2819,2846,3005,3081,3091,3096,3168,3187,3364,3366,3367,3482,3485,3614,3958,4168,4189,4194,4225,4229,4561,4577,4589,4775,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,8160,8363,8681,8934,11557,11874,12942,12943,12956],
+ 6261:[1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2816,2819,2846,3005,3091,3096,3364,3366,3485,3958,4168,4189,4225,4577,4589,5128,5154,5565,5944,6567,6568,6574,6576,6731,7852,7854,7940,8160,8681,11557,11874,12942,12943,12956],
+ 8343:[989,1148,1286,1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2810,2816,2819,2821,2846,3005,3091,3096,3364,3366,3367,3485,3779,3954,3955,3958,4168,4189,4225,4229,4561,4577,4589,4897,5128,5154,5565,5817,5944,6301,6567,6568,6574,6576,6731,7852,7854,7940,7947,8145,8160,8363,8681,8934,9636,11189,11557,11874,12022,12028,12245,12941,12942,12943,12956,12957,12958,15179],
+ 8766:[258,274,295,465,734,955,982,1237,1247,1328,1464,1697,2303,2352,2364,2366,2388,2832,3086,3298,3411,3546,3577,3621,3689,3708,3881,3882,3883,3884,3934,3937,3959,3961,4167,4169,4181,4190,4191,4192,4195,4266,4554,4555,4571,4782,4875,4879,4893,4981,5111,5112,5140,5611,5620,5688,5814,5871,6091,6272,6495,6727,6734,6735,6736,6737,6738,6739,6740,6741,6746,6747,6790,6791,6807,6928,6929,6930,7485,7714,7731,7733,7736,7737,7744,7941,7943,8125,8137,8143,8150,8152,8931,9356,9501,11038,11103,11106,11116,11118,11187,11287,12019,12026,12196,12959,14624,14731,15174,16256,16458],
+ 8925:[844,958,960,983,989,1148,1257,1286,1313,1325,1326,1453,1456,1457,2380,2381,2393,2480,2481,2622,2810,2812,2821,2848,3010,3014,3090,3135,3334,3348,3367,3405,3490,3542,3548,3551,3561,3779,3954,3955,3956,3969,4216,4226,4229,4561,4585,4610,4615,4775,4877,4897,4899,5100,5138,5163,5169,5178,5503,5594,5817,6301,6779,7947,8145,8157,8158,8177,8178,8305,8363,8934,9636,11188,11189,12022,12028,12245,12941,12957,12958,15175,15179],
+ 10290:[1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2816,2819,2846,3005,3091,3096,3364,3366,3485,3958,4168,4189,4225,4577,4589,5128,5154,5565,5944,6567,6568,6574,6576,6731,7852,7854,7940,8160,8681,11557,11874,12942,12943,12956],
+ 14341:[1347,1454,1474,1672,2394,2668,2669,2670,2672,2697,2698,2699,2816,2819,2846,3005,3091,3096,3364,3366,3485,3958,4168,4189,4225,4577,4589,5128,5154,5565,5944,6567,6568,6574,6576,6731,7852,7854,7940,8160,8681,11557,11874,12942,12943,12956],
+ 17194:[],
+ 18256:[844,958,983,1257,1313,1453,2380,2480,2481,2812,2848,3010,3014,3348,3548,3956,4226,4610,4899,5178,5594,8157,8158,8177,8178,8305,11188]
+};
 // ---------- vendors: buy from a vendor and list on the AH, or buy on the AH and sell to a vendor ----------
 // What a vendor pays, confirmed on Wowhead. tk.gg quotes some items for a stack of 5, so its figure
 // alone would show profits that aren't there. Vendor prices don't change, so each item is asked for once.
@@ -1043,6 +1471,15 @@ async function checkVendorSells(max){if(vsMax){vsMax=Math.max(vsMax,max);return}
    show()}catch(e){}
   await new Promise(z=>setTimeout(z,250))}}finally{vsMax=0}
  show()}
+// ---------- where to buy: every vendor has the same price, so what differs is which of your discounts count there ----------
+const CITIES=new Set([1519,1537,1657,1637,1638,1497]);
+function whereToBuy(id){const base=baseVendor(id),who=SOLDBY[id];if(base==null||!who)return '';
+ const mine=S.faction==='neutral'?null:S.faction==='horde'?'H':'A',at=(hon,pvp)=>`<b>${coin(base*(1-disc(hon,pvp)))}</b>`;
+ const zones=side=>{const z=new Map();for(const v of who){const [name,zs,s]=VNPC[v];if(s===side)for(const k of zs)z.set(k,[...(z.get(k)||[]),name])}
+  return[...z].sort((a,b)=>CITIES.has(b[0])-CITIES.has(a[0])||VZONE[a[0]].localeCompare(VZONE[b[0]])).map(([k,n])=>`<li><b>${VZONE[k]}</b> <span class="m">${n.map(esc).join(', ')}</span></li>`).join('')};
+ const group=(title,side,pvp)=>{const l=zones(side);return l&&`<p>${title}: ${at(S.hon,pvp)}${S.hon?` where you're Honored, ${at(false,pvp)} where you aren't`:''}</p><ul>${l}</ul>`};
+ return `<div id="whereBuy"><h4>Where to buy it</h4><p class="m">Every vendor has the same price, ${plain(base)} each before discounts. What changes is which of your discounts count.</p>
+ ${mine?group(houseName()+' vendors',mine,S.pvp3):''}${group('Neutral vendors'+(S.pvp3?' (PvP rank doesn\'t count)':''),'N',false)}</div>`}
 function renderVend(){
  const view=S.vview||'buy',q=(S.vq||'').toLowerCase().trim(),T_=$('vendT'),buy=view==='buy';
  document.querySelectorAll('#vview button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
@@ -1051,13 +1488,14 @@ function renderVend(){
  const sk=S.sortV&&S.sortV[view]||{k:buy?'day':'total',d:-1},all=buy?vendorBuys().filter(r=>r.unit>0||q):vendorSells(),waiting=buy?0:all.slice(0,60).filter(r=>!r.ok).length;
  const rows=all.filter(r=>(buy||r.ok)&&(!q||r.name.toLowerCase().includes(q))).sort((a,b)=>sk.k==='name'?sk.d*a.name.localeCompare(b.name):sk.d*((a[sk.k]??-1e15)-(b[sk.k]??-1e15)));
  T_.querySelector('thead').innerHTML=`<tr>${cols.map(([k,l,t])=>`<th data-k="${k}"${t?` title="${esc(t)}"`:''}>${l}</th>`).join('')}</tr>`;
- const n=v=>v==null?'–':v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString('en-GB'),cell=(k,r)=>k==='name'?`<div class="nm">${icon(r.id)}<div>${link(r.id,r.name)} ${cartBtn(`item:${r.id}:${Math.max(1,Math.round(buy?r.mine:r.near))}:${buy?'vendor':'ah'}`,`Add ${Math.max(1,Math.round(buy?r.mine:r.near))} to your shopping list`)}</div></div>`:k==='roi'?`<span class="${r.roi>=.2?'g':r.roi>0?'w':'b'}">${Math.round(r.roi*100)}%</span>`:['avg','near','qty'].includes(k)?n(r[k]):k==='day'||k==='total'||k==='unit'?`<b>${coin(r[k])}</b>`:coin(r[k]);
+ const n=v=>v==null?'–':v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString('en-GB'),cell=(k,r)=>k==='name'?`<div class="nm">${icon(r.id)}<div>${link(r.id,r.name)} ${cartBtn(`item:${r.id}:${Math.max(1,Math.round(buy?r.mine:r.near))}:${buy?'vendor':'ah'}`,`Add ${Math.max(1,Math.round(buy?r.mine:r.near))} to your shopping list`)}${buy&&SOLDBY[r.id]?`<br><button class="lk" data-where="${r.id}">Where to buy</button>`:''}</div></div>`:k==='roi'?`<span class="${r.roi>=.2?'g':r.roi>0?'w':'b'}">${Math.round(r.roi*100)}%</span>`:['avg','near','qty'].includes(k)?n(r[k]):k==='day'||k==='total'||k==='unit'?`<b>${coin(r[k])}</b>`:coin(r[k]);
  T_.querySelector('tbody').innerHTML=rows.map(r=>`<tr>${cols.map(([k])=>`<td>${cell(k,r)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="more">${waiting&&vsMax?'Checking vendor prices on Wowhead…':'Nothing makes a profit right now.'}</td></tr>`;
  sortMark(T_,sk.k,sk.d);
  $('hintV').textContent=waiting?(vsMax?`Checking ${waiting} more vendor price${waiting===1?'':'s'} on Wowhead…`:`${rows.length} item${rows.length===1?'':'s'} · ${waiting} more couldn't be checked on Wowhead; tried again at the next refresh`):`${rows.length} item${rows.length===1?'':'s'}`;
  $('vnote').textContent=buy?'Buy from a vendor, list on your AH. Vendor prices never move, so these are repeatable; a few vendors only carry a handful at a time. Profits are after your vendor discount and the AH cut.':'Listed on your AH for less than a vendor pays you, so there\'s no selling risk: buy it and take it to any vendor. Every vendor price shown has been confirmed on Wowhead. Listings go quickly, so check the price in game before you buy.';
 }
-{$('vview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vview=b.dataset.v;save();renderVend();if(S.vview==='sell')checkVendorSells(60)});
+{$('vendT').addEventListener('click',e=>{const b=e.target.closest('[data-where]');if(b)itemPanel(+b.dataset.where)});
+ $('vview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vview=b.dataset.v;save();renderVend();if(S.vview==='sell')checkVendorSells(60)});
  $('vq').value=S.vq||'';$('vq').addEventListener('input',()=>{S.vq=$('vq').value;save();renderVend()});
  $('vendT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const v=S.vview||'buy',s=S.sortV&&S.sortV[v]||{k:v==='buy'?'day':'total',d:-1};S.sortV={...S.sortV,[v]:{k,d:s.k===k?-s.d:k==='name'?1:-1}};save();renderVend()})}
 // ---------- tooltips ----------
@@ -1151,7 +1589,7 @@ setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},50000);
 ['region','ruleset','faction','basis','sales'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.value;save();(k==='basis'||k==='sales')?renderAll():load()})});
 ['mc','cut','share','cap'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderAll()})});
 ['hon','pvp3','ownSalt','useBW','sub'].forEach(k=>{$(k).checked=!!S[k];$(k).addEventListener('change',e=>{S[k]=e.target.checked;save();k==='useBW'&&S.useBW&&!Object.keys(PB).length?load():renderAll()})});
-['bart','stack','listH'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=k==='bart'?+e.target.value:e.target.value;save();renderAll()})});
+['bart','listH'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=k==='bart'?+e.target.value:e.target.value;save();renderAll()})});
 $('refresh').addEventListener('click',load);
 const EVERY=2*60000;let next=0,checking=false,lastCheck=null;const auto=$('auto');if(S.autoV2==null){S.auto=true;S.autoV2=1;save()}auto.checked=!!S.auto;auto.addEventListener('change',()=>{S.auto=auto.checked;next=Date.now()+EVERY;save()});
 async function checkFeeds(){if(checking)return;checking=true;let newer=[];
@@ -1624,6 +2062,7 @@ function itemPanel(id){
  $('itemBody').innerHTML=`<div class="nm">${icon(id)}<div><h3>${esc(nameOf(id)==='#'+id?(nameIndex().find(x=>x.id===id)||{}).n||'Item '+id:nameOf(id))}</h3><small><a href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">Umbral</a> · <a href="https://www.wowhead.com/forever/item=${id}" target="_blank" rel="noopener">Wowhead</a></small></div></div>
  <table class="facts">${line(houseName()+' AH, lowest',ask?coin(ask):'<span class="m">not listed</span>')}${line('7-day average',a7?coin(a7):null)}${line('Blackwater, lowest',bw?coin(bw):null)}${line('Vendor sells it for',v!=null?coin(v)+' <small class="m">after your discount</small>':null)}${line('Vendor pays',pays?coin(pays):null)}${line('Sold a day',ask?Math.round(soldDay(id)).toLocaleString('en-GB'):null)}</table>
  <p>${cartBtn(`item:${id}:20:auto`,'Add 20 to your shopping list')} Add 20 to your shopping list</p>
+ ${whereToBuy(id)}
  ${HALL[id]?`<h4>Price by day</h4>${priceChart(id)}`:''}
  ${sec('Made with',made.slice(0,4).map(([p,x])=>{const r=calc(p).find(z=>z.rid===x.recipe);return `${go(p,x.name,PROFS[p].label)}${r&&r.p1!=null?` · ${coin(r.p1)} profit a craft`:''}`}))}
  ${sec('Used in',used.slice(0,8).map(([p,x])=>`${go(p,x.name,esc(x.name))} <span class="m">${PROFS[p].label}</span>`).concat(used.length>8?[`<span class="m">and ${used.length-8} more</span>`]:[]))}
@@ -1669,7 +2108,7 @@ function planBody(all){const p=dayPlan=planCrafts(all);if(!p.rows.length)return 
 function bestFlips(){return flipTs?flipRows().filter(r=>!r.flag&&r.risk<2&&r.roi>=.05&&r.sugg>=1).sort((a,b)=>b.psug-a.psug):[]}
 function bestFarms(){const seen=new Set();return farmCalc().sort((a,b)=>b.steady-a.steady).filter(a=>{const k=a.title+a.z;return a.steady>0&&!seen.has(k)&&seen.add(k)})}
 function renderHome(){
- const row=(go,q,ic,name,sub,val,unit,cart)=>`<div class="hr1"><button class="hrow" data-go="${go}" data-q="${esc(q)}">${ic}<span class="hn"><b>${esc(name)}</b><small>${sub}</small></span><span class="hv"><b>${coin(val)}</b><small>${unit}</small></span></button>${cart||'<span class="nocart"></span>'}</div>`;
+ const row=(go,q,ic,name,sub,val,unit,cart)=>`<div class="hr1"><button class="hrow" ${go==='item'?`data-item="${q}"`:`data-go="${go}" data-q="${esc(q)}"`}>${ic}<span class="hn"><b>${esc(name)}</b><small>${sub}</small></span><span class="hv"><b>${coin(val)}</b><small>${unit}</small></span></button>${cart||'<span class="nocart"></span>'}</div>`;
  const perDay=r=>Math.max(1,Math.round(r.makes)),pace=r=>r.makes<.75?`make 1 every ~${Math.round(1/r.makes)} days`:`make ~${few(r.makes)} a day`,craftRow=(r,sub)=>row(r.prof,r.name,icon(r.product),r.name,sub,r.inc,(rangeOf(r)?rangeOf(r)+' ':'')+'a day',cartBtn(`craft:${r.prof}:${r.rid}:${perDay(r)}`,`Add ${perDay(r)} craft${perDay(r)===1?'':'s'} to your shopping list`)),itemCart=(id,n,w)=>cartBtn(`item:${id}:${Math.max(1,Math.round(n))}:${w}`,`Add ${Math.max(1,Math.round(n)).toLocaleString('en-GB')} to your shopping list`);
  const panel=(go,title,note,rows,none)=>`<section class="hp"><h3><button data-go="${go}">${title} ›</button></h3><p>${note}</p>${rows.join('')||`<p class="more">${none}</p>`}</section>`;
  const all=bestCrafts(),crafts=all.filter(knownCraft).slice(0,8),learn=all.filter(r=>!r.known&&r.solid).slice(0,5),flips=bestFlips().slice(0,5),buys=vendorBuys().filter(r=>r.day>0).sort((a,b)=>b.day-a.day).slice(0,3),sells=vendorSells().filter(r=>r.ok).slice(0,3),farms=bestFarms().slice(0,5);
@@ -1679,7 +2118,7 @@ function renderHome(){
  $('homeP').innerHTML=(SINCE?changes:'')+`<section class="hp" id="plan"><h3>Today's plan</h3><p>Recipes you have that you can do together: they share materials and your ${Math.max(1,+S.cap||500).toLocaleString('en-GB')} crafts a day.</p><label class="budget">Spend up to <input type="number" id="budget" min="0" step="10" placeholder="any" value="${esc(S.budget??'')}"> gold</label><div id="planBody">${planBody(all)}</div></section>`+panel(crafts[0]?crafts[0].prof:myProfs()[0],'Crafting',`Best profit a day from ${S.have&&S.have.length?'your professions':'every profession'}, from recipes you have. Each assumes you make only that, so don't add them up.`,crafts.map(r=>craftRow(r,`${PROFS[r.prof].label} · ${pace(r)}${r.supply?` · <span class="w">cheap ${esc(nameOf(r.supply.id))} covers ~${r.supply.crafts}</span>`:''}`)),'Nothing makes a profit right now.')
   +panel(learn[0]?learn[0].prof:myProfs()[0],'Worth learning','Better earners that need a recipe item. Already have one? Press ✓ and it moves to Crafting.',learn.map(r=>row(r.prof,r.name,icon(r.product),r.name,`${PROFS[r.prof].label} · ${r.patAH?'recipe on the AH for '+plain(r.patAH.p):r.pattern?'recipe not on the AH':'not from a trainer'}`,r.inc,(rangeOf(r)?rangeOf(r)+' ':'')+'a day',`<button class="ib havei" data-have="${r.prof}:${r.rid}" title="I have this recipe" aria-label="I have the recipe for ${esc(r.name)}">✓</button>`+(r.patAH?cartBtn(`item:${r.patAH.id}:1:ah`,'Add the recipe to your shopping list'):'<span class="nocart"></span>'))),'Nothing right now.')
   +panel('flips','Flips','Buy on Blackwater, sell on your AH. Low and medium risk only.',flips.map(r=>row('flips',r.name,icon(r.id),r.name,`buy ${r.sugg} at ${plain(r.buy)}, sell at ${plain(r.sell)}`,r.psug,'profit',itemCart(r.id,r.sugg,'bw'))),S.faction==='neutral'?'Pick Alliance or Horde to see flips.':flipTs?'No safe flips right now.':'Loading Blackwater listings…')
-  +panel('vend','Vendors','Vendor goods that sell for more on the AH, and AH listings a vendor pays more for.',[...sells.map(r=>row('vend',r.name,icon(r.id),r.name,`buy ${r.near} at ${plain(r.buy)}, vendor pays ${plain(r.sell)}`,r.total,'profit',itemCart(r.id,r.near,'ah'))),...buys.map(r=>row('vend',r.name,icon(r.id),r.name,`vendor ${plain(r.buy)}, sells for ${plain(r.sell)}`,r.day,'a day',itemCart(r.id,r.mine,'vendor')))],'Nothing right now.')
+  +panel('vend','Vendors','Vendor goods that sell for more on the AH, and AH listings a vendor pays more for.',[...sells.map(r=>row('vend',r.name,icon(r.id),r.name,`buy ${r.near} at ${plain(r.buy)}, vendor pays ${plain(r.sell)}`,r.total,'profit',itemCart(r.id,r.near,'ah'))),...buys.map(r=>row('item',r.id,icon(r.id),r.name,`vendor ${plain(r.buy)}, sells for ${plain(r.sell)}`,r.day,'a day',itemCart(r.id,r.mine,'vendor')))],'Nothing right now.')
   +panel('farm','Mob farming','Steady gold an hour: drops you\'d expect at least hourly.',farms.map(a=>{const t=a.drops.filter(d=>d.ph>=1).sort((x,y)=>y.gph-x.gph)[0];return row('farm',a.title+' '+a.zone,icon(t.id),a.title,`${esc(a.zone)} · ${a.lmin===a.lmax?a.lmin:a.lmin+'–'+a.lmax} · ${esc(t.name)}`,a.steady,'an hour')}),'No prices yet.')
   +panel('fish','Fishing','Best places to fish, by gold an hour.',[...(trunk?[row('trunk',trunk.a.name,em,trunk.a.name,`${Math.round(trunk.ph)} trunks an hour from wreckage pools`,trunk.gph,'an hour')]:[]),...areas.map(a=>row('fish',a.name,em,a.name,`open water · ${esc((a.rows[0]||{it:{}}).it.name||'')}`,a.gph,'an hour'))],'No prices yet.')
   +panel('mats','Good time to buy','Materials for your ★ recipes that are 10%+ under their 7-day average.',mats.map(m=>row('mats','',icon(m.id),nameOf(m.id),`<span class="g">${Math.round(m.s*100)}%</span> vs its average`,ahOf(m.id),'each',itemCart(m.id,20,'auto'))),starredRows().length?'Nothing is unusually cheap right now.':'Star ★ the recipes you make to see their materials here.')+(SINCE?'':changes);
@@ -1693,10 +2132,10 @@ $('homeP').addEventListener('click',e=>{if(e.target.closest('#planAdd')&&dayPlan
  if(go==='trunk'||go==='fish'){S.fishView=go==='trunk'?'trunk':'area';go='fish'}if(go==='flips'&&q){S.frisk2='all';S.fview='all'}
  if(go==='vend'&&q)S.vview=vendorBuys().some(r=>r.name===q&&r.unit>0)?'buy':'sell';goTab(go,q)});
 // ---------- first visit, and the settings summary ----------
-const SETS=[['region','value'],['ruleset','value'],['faction','value'],['basis','value'],['sales','value'],['mc','value'],['cut','value'],['listH','value'],['share','value'],['cap','value'],['bart','value'],['stack','value'],['hon','checked'],['pvp3','checked'],['ownSalt','checked'],['useBW','checked'],['sub','checked']];
+const SETS=[['region','value'],['ruleset','value'],['faction','value'],['basis','value'],['sales','value'],['mc','value'],['cut','value'],['listH','value'],['share','value'],['cap','value'],['bart','value'],['hon','checked'],['pvp3','checked'],['ownSalt','checked'],['useBW','checked'],['sub','checked']];
 function syncSettings(){for(const [k,p] of SETS)$(k)[p]=p==='checked'?!!S[k]:S[k];$('farmSkin').checked=!!S.farmSkin;barText()}
 function barText(){const t=id=>$(id).selectedOptions[0].textContent;
- $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),(S.have&&S.have.length?S.have.map(p=>PROFS[p].label).join(' + '):'All professions'),`${+S.share||20}% share`,disc()?`${Math.round(disc()*100)}% vendor discount`:''].filter(Boolean).join(' · ')}
+ $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),(S.have&&S.have.length?S.have.map(p=>PROFS[p].label).join(' + '):'All professions'),`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
 function showBar(){$('opts').hidden=!S.barOpen;$('barBtn').setAttribute('aria-expanded',String(!!S.barOpen))}
 $('barBtn').addEventListener('click',()=>{S.barOpen=!S.barOpen;save();showBar()});
 function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.region,S.ruleset,S.faction].join();
@@ -1742,7 +2181,7 @@ const TOUR=[
  {part:'Use the tabs',h:'Dashboard: start here',tab:'home',at:()=>$('homeP'),
   p:'The best of every other tab on one page: what to craft, flip, farm and fish right now. From your second visit, <b>What\'s changed</b> comes first, with the profits and prices that moved while you were away. <b>Today\'s plan</b> picks crafts you can do together within a budget. Click any line to go to it, press 🛒 to put it on your shopping list, or a panel\'s title to open its tab. <b>Worth learning</b> shows good recipes you don\'t have yet.'},
  {h:'Craft tabs: what\'s worth making',tab:tourProf,at:()=>$('cards-'+tourProf()),
-  p:'Each profession has its own tab. The cards at the top are the quick answer. In the table below, <b>Profit / day</b> matters most, because it counts how many you can really sell; the small range under it runs from a bad day to a good one. <b>Verdict</b> sums it up: Make, Thin (under 20% margin) or Skip. Click a heading to sort, or a row for its materials, days to sell and where to learn it. Professions you don\'t have are under <b>More</b>.'},
+  p:'Each profession has its own tab. The cards at the top are the quick answer. In the table below, recipes start sorted by profit on a full stack (100 crafts for Cooking). Check <b>Profit / day</b> too, because it counts how many you can really sell; the small range under it runs from a bad day to a good one. <b>Verdict</b> sums it up: Make, Thin (under 20% margin) or Skip. Click a heading to sort, or a row for its materials, days to sell and where to learn it. Professions you don\'t have are under <b>More</b>.'},
  {h:'Craft tabs: tell it what you know',tab:tourProf,at:()=>$('tbl-'+tourProf()).closest('.tw'),
   p:'Press <b>I have this recipe</b> on any drop, reputation or quest recipe you\'ve learned; trainer recipes start marked. <b>★</b> stars the ones you make often, which fills the Materials and Shopping list tabs. <b>✕</b> crosses out recipes you don\'t have, so they\'re never recommended. <b>🛒</b> adds a batch to your shopping list. Five minutes here makes the whole desk better.'},
  {h:'Flips: buy on Blackwater, sell at home',tab:'flips',at:()=>$('flipCards'),

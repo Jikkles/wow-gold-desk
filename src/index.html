@@ -47,7 +47,6 @@
     <label><input type="checkbox" id="hon"> Honored</label>
     <label><input type="checkbox" id="pvp3"> PvP rank 3</label>
     <label>Bartering <select id="bart"><option value="0">none</option><option value="5">rank 1</option><option value="10">rank 2</option></select></label>
-    <label>Stack <select id="stack"><option value="add">added</option><option value="mul">multiplied</option></select></label>
     <b id="discOut"></b></span>
   <span class="grp" title="Cost a material at what it takes to make when one of your professions can make it at least 5% cheaper than buying it"><label><input type="checkbox" id="sub"> Craft materials when cheaper</label></span>
   <span class="grp" title="Settings, stars, crossed-out recipes and your shopping list are only kept in this browser. A backup moves them to another, or gets them back">Backup: <button id="bkSave">Save to a file</button> <button id="bkLoad">Restore…</button><input type="file" id="bkFile" accept=".json,application/json" hidden></span>
@@ -264,7 +263,7 @@
   <p><b>Profit per day.</b> Your share of daily sales × profit each. The range under it goes from selling at the lowest listing up to yesterday's confirmed sales repeating. "Mats for ~N" means the listings near today's price only cover N crafts; the dearer ones after that are counted in the profit. Each figure assumes you make only that recipe, so don't add them up: Today's plan does that properly. Recommendations you haven't starred need at least 2 sales a day and 3 listed.</p>
   <p><b>Verdict.</b> Make = 20%+ margin. Thin = 0–20%. Skip = a loss.</p>
   <p><b>Blackwater.</b> All profits use your own faction's AH (and vendor) prices. With "Show Blackwater prices" ticked, the neutral Blackwater AH price is shown alongside for comparison: "Mats via Blackwater" in the row you click open on each recipe (what the materials would cost bought there, with the saving or extra), "· BW ±%" on material chips when Blackwater differs by 5% or more, Blackwater price and "Cheapest at" on the Materials tab, and the other auction house's price on the Shopping list. Vendor-bought items are the same either way.</p>
-  <p><b>Vendor discount.</b> Honored, PvP rank 3 and Bartering rank 2 are 10% each and are added together by default (30%). Honored only counts at a faction you're Honored with, and PvP rank only at your own faction's NPCs.</p>
+  <p><b>Vendor discount.</b> Honored, PvP rank 3 and Bartering rank 2 are 10% each and multiply, so all three make 27.1%. Honored only counts at a faction you're Honored with, and PvP rank only at your own faction's NPCs. Prices on the desk assume a vendor where everything you've ticked counts. Click a vendor item on the Dashboard, or "Where to buy" on the Vendors tab, to see who sells it and what you'd pay there. Every vendor has the same price before discounts. The vendor list is Wowhead Classic's, collected on 26 Dec 2026, so vendors new to WoW Forever are missing.</p>
   <p><b>Leatherworking salt.</b> By default Cured Rugged Hide is costed with Refined Deeprock Salt at its AH price, because that's what the salt is worth even if you made it (you could sell it instead). Tick "Use my Salt Shaker" to cost it at one Deeprock Salt; the page then limits it to one craft every 71 hours (the Salt Shaker cooldown), so Profit / day stays realistic and no "per 100 crafts" figure is shown.</p>
   <p><b>Iron Oven on cooldown?</b> Tick "Hide Iron Oven recipes" on the Cooking tab to see only what you can cook at any fire; the recommendation cards follow the same filter.</p>
   <p><b>Tailoring.</b> Mooncloth is limited by its cooldown (95 hours, about 4 days), like transmutes and the Salt Shaker.</p>
@@ -318,6 +317,7 @@
 /*@include js/chart.js*/
 /*@include js/changes.js*/
 /*@include js/load.js*/
+/*@include data/vendors.js*/
 /*@include js/vendors.js*/
 /*@include js/tooltips.js*/
 /*@include js/cart.js*/

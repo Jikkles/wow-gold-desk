@@ -26,6 +26,15 @@ async function checkVendorSells(max){if(vsMax){vsMax=Math.max(vsMax,max);return}
    show()}catch(e){}
   await new Promise(z=>setTimeout(z,250))}}finally{vsMax=0}
  show()}
+// ---------- where to buy: every vendor has the same price, so what differs is which of your discounts count there ----------
+const CITIES=new Set([1519,1537,1657,1637,1638,1497]);
+function whereToBuy(id){const base=baseVendor(id),who=SOLDBY[id];if(base==null||!who)return '';
+ const mine=S.faction==='neutral'?null:S.faction==='horde'?'H':'A',at=(hon,pvp)=>`<b>${coin(base*(1-disc(hon,pvp)))}</b>`;
+ const zones=side=>{const z=new Map();for(const v of who){const [name,zs,s]=VNPC[v];if(s===side)for(const k of zs)z.set(k,[...(z.get(k)||[]),name])}
+  return[...z].sort((a,b)=>CITIES.has(b[0])-CITIES.has(a[0])||VZONE[a[0]].localeCompare(VZONE[b[0]])).map(([k,n])=>`<li><b>${VZONE[k]}</b> <span class="m">${n.map(esc).join(', ')}</span></li>`).join('')};
+ const group=(title,side,pvp)=>{const l=zones(side);return l&&`<p>${title}: ${at(S.hon,pvp)}${S.hon?` where you're Honored, ${at(false,pvp)} where you aren't`:''}</p><ul>${l}</ul>`};
+ return `<div id="whereBuy"><h4>Where to buy it</h4><p class="m">Every vendor has the same price, ${plain(base)} each before discounts. What changes is which of your discounts count.</p>
+ ${mine?group(houseName()+' vendors',mine,S.pvp3):''}${group('Neutral vendors'+(S.pvp3?' (PvP rank doesn\'t count)':''),'N',false)}</div>`}
 function renderVend(){
  const view=S.vview||'buy',q=(S.vq||'').toLowerCase().trim(),T_=$('vendT'),buy=view==='buy';
  document.querySelectorAll('#vview button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
@@ -34,12 +43,13 @@ function renderVend(){
  const sk=S.sortV&&S.sortV[view]||{k:buy?'day':'total',d:-1},all=buy?vendorBuys().filter(r=>r.unit>0||q):vendorSells(),waiting=buy?0:all.slice(0,60).filter(r=>!r.ok).length;
  const rows=all.filter(r=>(buy||r.ok)&&(!q||r.name.toLowerCase().includes(q))).sort((a,b)=>sk.k==='name'?sk.d*a.name.localeCompare(b.name):sk.d*((a[sk.k]??-1e15)-(b[sk.k]??-1e15)));
  T_.querySelector('thead').innerHTML=`<tr>${cols.map(([k,l,t])=>`<th data-k="${k}"${t?` title="${esc(t)}"`:''}>${l}</th>`).join('')}</tr>`;
- const n=v=>v==null?'–':v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString('en-GB'),cell=(k,r)=>k==='name'?`<div class="nm">${icon(r.id)}<div>${link(r.id,r.name)} ${cartBtn(`item:${r.id}:${Math.max(1,Math.round(buy?r.mine:r.near))}:${buy?'vendor':'ah'}`,`Add ${Math.max(1,Math.round(buy?r.mine:r.near))} to your shopping list`)}</div></div>`:k==='roi'?`<span class="${r.roi>=.2?'g':r.roi>0?'w':'b'}">${Math.round(r.roi*100)}%</span>`:['avg','near','qty'].includes(k)?n(r[k]):k==='day'||k==='total'||k==='unit'?`<b>${coin(r[k])}</b>`:coin(r[k]);
+ const n=v=>v==null?'–':v<10&&v%1?v.toFixed(1):Math.round(v).toLocaleString('en-GB'),cell=(k,r)=>k==='name'?`<div class="nm">${icon(r.id)}<div>${link(r.id,r.name)} ${cartBtn(`item:${r.id}:${Math.max(1,Math.round(buy?r.mine:r.near))}:${buy?'vendor':'ah'}`,`Add ${Math.max(1,Math.round(buy?r.mine:r.near))} to your shopping list`)}${buy&&SOLDBY[r.id]?`<br><button class="lk" data-where="${r.id}">Where to buy</button>`:''}</div></div>`:k==='roi'?`<span class="${r.roi>=.2?'g':r.roi>0?'w':'b'}">${Math.round(r.roi*100)}%</span>`:['avg','near','qty'].includes(k)?n(r[k]):k==='day'||k==='total'||k==='unit'?`<b>${coin(r[k])}</b>`:coin(r[k]);
  T_.querySelector('tbody').innerHTML=rows.map(r=>`<tr>${cols.map(([k])=>`<td>${cell(k,r)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="more">${waiting&&vsMax?'Checking vendor prices on Wowhead…':'Nothing makes a profit right now.'}</td></tr>`;
  sortMark(T_,sk.k,sk.d);
  $('hintV').textContent=waiting?(vsMax?`Checking ${waiting} more vendor price${waiting===1?'':'s'} on Wowhead…`:`${rows.length} item${rows.length===1?'':'s'} · ${waiting} more couldn't be checked on Wowhead; tried again at the next refresh`):`${rows.length} item${rows.length===1?'':'s'}`;
  $('vnote').textContent=buy?'Buy from a vendor, list on your AH. Vendor prices never move, so these are repeatable; a few vendors only carry a handful at a time. Profits are after your vendor discount and the AH cut.':'Listed on your AH for less than a vendor pays you, so there\'s no selling risk: buy it and take it to any vendor. Every vendor price shown has been confirmed on Wowhead. Listings go quickly, so check the price in game before you buy.';
 }
-{$('vview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vview=b.dataset.v;save();renderVend();if(S.vview==='sell')checkVendorSells(60)});
+{$('vendT').addEventListener('click',e=>{const b=e.target.closest('[data-where]');if(b)itemPanel(+b.dataset.where)});
+ $('vview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.vview=b.dataset.v;save();renderVend();if(S.vview==='sell')checkVendorSells(60)});
  $('vq').value=S.vq||'';$('vq').addEventListener('input',()=>{S.vq=$('vq').value;save();renderVend()});
  $('vendT').querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const v=S.vview||'buy',s=S.sortV&&S.sortV[v]||{k:v==='buy'?'day':'total',d:-1};S.sortV={...S.sortV,[v]:{k,d:s.k===k?-s.d:k==='name'?1:-1}};save();renderVend()})}

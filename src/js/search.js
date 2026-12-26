@@ -15,6 +15,7 @@ function itemPanel(id){
  $('itemBody').innerHTML=`<div class="nm">${icon(id)}<div><h3>${esc(nameOf(id)==='#'+id?(nameIndex().find(x=>x.id===id)||{}).n||'Item '+id:nameOf(id))}</h3><small><a href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">Umbral</a> · <a href="https://www.wowhead.com/forever/item=${id}" target="_blank" rel="noopener">Wowhead</a></small></div></div>
  <table class="facts">${line(houseName()+' AH, lowest',ask?coin(ask):'<span class="m">not listed</span>')}${line('7-day average',a7?coin(a7):null)}${line('Blackwater, lowest',bw?coin(bw):null)}${line('Vendor sells it for',v!=null?coin(v)+' <small class="m">after your discount</small>':null)}${line('Vendor pays',pays?coin(pays):null)}${line('Sold a day',ask?Math.round(soldDay(id)).toLocaleString('en-GB'):null)}</table>
  <p>${cartBtn(`item:${id}:20:auto`,'Add 20 to your shopping list')} Add 20 to your shopping list</p>
+ ${whereToBuy(id)}
  ${HALL[id]?`<h4>Price by day</h4>${priceChart(id)}`:''}
  ${sec('Made with',made.slice(0,4).map(([p,x])=>{const r=calc(p).find(z=>z.rid===x.recipe);return `${go(p,x.name,PROFS[p].label)}${r&&r.p1!=null?` · ${coin(r.p1)} profit a craft`:''}`}))}
  ${sec('Used in',used.slice(0,8).map(([p,x])=>`${go(p,x.name,esc(x.name))} <span class="m">${PROFS[p].label}</span>`).concat(used.length>8?[`<span class="m">and ${used.length-8} more</span>`]:[]))}

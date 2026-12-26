@@ -1,8 +1,8 @@
 // ---------- first visit, and the settings summary ----------
-const SETS=[['region','value'],['ruleset','value'],['faction','value'],['basis','value'],['sales','value'],['mc','value'],['cut','value'],['listH','value'],['share','value'],['cap','value'],['bart','value'],['stack','value'],['hon','checked'],['pvp3','checked'],['ownSalt','checked'],['useBW','checked'],['sub','checked']];
+const SETS=[['region','value'],['ruleset','value'],['faction','value'],['basis','value'],['sales','value'],['mc','value'],['cut','value'],['listH','value'],['share','value'],['cap','value'],['bart','value'],['hon','checked'],['pvp3','checked'],['ownSalt','checked'],['useBW','checked'],['sub','checked']];
 function syncSettings(){for(const [k,p] of SETS)$(k)[p]=p==='checked'?!!S[k]:S[k];$('farmSkin').checked=!!S.farmSkin;barText()}
 function barText(){const t=id=>$(id).selectedOptions[0].textContent;
- $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),(S.have&&S.have.length?S.have.map(p=>PROFS[p].label).join(' + '):'All professions'),`${+S.share||20}% share`,disc()?`${Math.round(disc()*100)}% vendor discount`:''].filter(Boolean).join(' · ')}
+ $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),(S.have&&S.have.length?S.have.map(p=>PROFS[p].label).join(' + '):'All professions'),`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
 function showBar(){$('opts').hidden=!S.barOpen;$('barBtn').setAttribute('aria-expanded',String(!!S.barOpen))}
 $('barBtn').addEventListener('click',()=>{S.barOpen=!S.barOpen;save();showBar()});
 function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.region,S.ruleset,S.faction].join();

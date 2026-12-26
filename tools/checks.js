@@ -119,7 +119,7 @@ check("a desk from before the setup screen keeps its settings, stars and discoun
   const d = await open({ saved: { region: "eu", stars: { cooking: [9001] }, cross: { cooking: [9002] }, plan: { "cooking:9001": 40 }, tab: "cooking" } });
   assert.equal(await d.page.locator("#setupDlg[open]").count(), 0);
   assert.equal(await d.desk("S.tab"), "cooking");
-  const s = await d.desk("S"); near(await d.desk("disc()"), .3, "discount");
+  const s = await d.desk("S"); near(await d.desk("disc()"), .271, "10% three times over multiplies");
   assert.ok(s.stars.cooking.includes(9001)); assert.deepEqual(s.cross.cooking, [9002]); assert.equal(s.plan["cooking:9001"], 40); assert.equal(+s.mc, 50); assert.deepEqual(s.have, ["cooking", "first_aid", "leatherworking"]); assert.equal(s.farmSkin, true);
 });
 check("item search: / finds an item and its panel links to recipes", async open => {
@@ -204,7 +204,7 @@ check("profit a day: cautious sales, a range, and material supply", async open =
   tight(r.inc, 200 * (899 * .95 - 240) - more(400), "a day"); tight(r.lo, 200 * (499 * .95 - 240) - more(400), "low"); tight(r.hi, 450 * (899 * .95 - 240) - more(900), "high");
   assert.deepEqual(r.s, { crafts: 67, id: 12223, have: 135, need: 400 }, "15% of 900 listed at this price");
   assert.equal(await d.desk("T[900001].sure=300,salesOf(900001).v"), 300); assert.equal(await d.desk("S.sales='day',T[900001].sure=4000,salesOf(900001).v"), 4000);
-  await d.desk("S.sales='sure';renderProf('cooking')"); assert.equal(await d.page.getAttribute("#tbl-cooking thead th:nth-child(2)", "data-k"), "inc");
+  await d.desk("S.sales='sure';renderProf('cooking')"); assert.equal(await d.page.getAttribute("#tbl-cooking thead th:nth-child(3)", "data-k"), "inc");
   assert.match(await d.page.innerText('#tbl-cooking'), /mats for ~67/);
 });
 check("sell price: 1c under the lowest, ignoring strays", async open => {
@@ -276,15 +276,36 @@ check("I have this recipe: patterns only count once you say so", async open => {
 check("craft tables: a few columns, the rest a click away and still sortable", async open => {
   for (const size of [[1440, 900], [390, 844]]) {
     const d = await open({ saved: { ...PLAIN, mc: 50, tab: "cooking", v5: 1, hideOut: {}, sort: { cooking: { k: "p100", d: -1 } } }, size });
-    assert.equal(await d.page.locator("#tbl-cooking thead th").count(), 8); assert.equal(await d.page.inputValue("#sort-cooking"), "p100", "an old choice still works");
+    assert.equal(await d.page.locator("#tbl-cooking thead th").count(), 9); assert.equal(await d.page.inputValue("#sort-cooking"), "p100");
     await d.page.selectOption("#sort-cooking", "days"); assert.deepEqual(await d.desk("S.sort.cooking"), { k: "days", d: 1 });
     await d.page.click('#tbl-cooking tr[data-rid="9001"] .caret'); const t = await d.page.innerText("#tbl-cooking tr.det");
-    for (const x of ["Price vs 7 days", "Mats vs 7 days", "Mats via Blackwater", "Cost of 100 crafts", "Profit on 100 crafts", "Days to sell", "Listed now", "Learn from", "without Master Chef"]) assert.ok(t.includes(x), x);
+    for (const x of ["Price vs 7 days", "Mats vs 7 days", "Mats via Blackwater", "Cost of 100 crafts", "Days to sell", "Listed now", "Learn from", "without Master Chef"]) assert.ok(t.includes(x), x);
     const b = await d.page.locator("#tbl-cooking .dfacts").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= size[0], JSON.stringify(b));
     assert.deepEqual(await d.page.$$eval("#tbl-cooking .reags > span", (s, w) => s.flatMap(x => { const r = [...x.children].map(c => c.getBoundingClientRect()); return r.filter((a, i) => a.right > w || r.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).map(() => x.innerText); }), size[0]), [], "materials overlap or run off");
     if (size[0] > 1000) assert.ok(await d.page.$eval("#t-cooking .tw", e => e.scrollWidth <= e.clientWidth + 1), "no sideways scrolling");
     assert.deepEqual(d.errors, []);
   }
+});
+check("craft tables: sorted by profit on 100 crafts with Master Chef, or on a stack", async open => {
+  // a desk that was sorted by profit a day moves over once, and a later choice sticks
+  const d = await open({ saved: { ...PLAIN, mc: 50, tab: "cooking", v5: 1, v6: 1, hideOut: {}, sort: { cooking: { k: "inc", d: -1 }, leatherworking: { k: "inc", d: -1 } } } });
+  assert.deepEqual(await d.desk("[S.sort.cooking,S.sort.leatherworking]"), [{ k: "p100", d: -1 }, { k: "p100", d: -1 }]);
+  const head = p => d.page.innerText(`#tbl-${p} th.sorted`), order = p => d.desk(`[...document.querySelectorAll('#tbl-${p} tbody tr[data-rid]')].map(t=>calc('${p}').find(r=>r.rid==t.dataset.rid).p100??-1e15)`);
+  assert.match(await head("cooking"), /Profit \/ 100 \+ MC/i); let o = await order("cooking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
+  await d.page.click('nav.tabs [data-t="leatherworking"]');
+  assert.match(await head("leatherworking"), /Profit \/ stack/i); o = await order("leatherworking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
+  await d.page.selectOption("#sort-leatherworking", "inc"); await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  assert.equal(await d.desk("S.sort.leatherworking.k"), "inc"); assert.deepEqual(d.errors, []);
+});
+check("where to buy: a vendor item lists its vendors, and which discounts count there", async open => {
+  const d = await open({ saved: { ...PLAIN, hon: true, pvp3: true, bart: 10, tab: "vend", vview: "buy", vq: "fine thread" } });
+  await d.page.click('#vendT [data-where="2321"]'); assert.match(await d.page.innerText("#whereBuy"), /Stormwind City/); await d.page.click("#itemDlg [data-close]");
+  await d.desk("itemPanel(14341)"); let t = await d.page.innerText("#whereBuy");
+  assert.match(t, /50s 0c each before discounts/); assert.match(t, /Alliance vendors: 36s 45c where you're Honored, 40s 50c where you aren't/); assert.match(t, /Neutral vendors[^\n]*: 40s 50c where you're Honored, 45s 0c/);
+  assert.match(t, /Stormwind City Alexandra Bolero/); assert.ok(!/Orgrimmar/.test(t), "no Horde vendors");
+  await d.desk("S.faction='horde';itemPanel(14341)"); t = await d.page.innerText("#whereBuy"); assert.match(t, /Orgrimmar/); assert.ok(!/Stormwind/.test(t));
+  await d.page.click("#itemDlg [data-close]"); await d.desk("S.faction='alliance';S.hon=S.pvp3=false;S.bart=0;goTab('home')");
+  await d.page.locator(".hp", { hasText: "Vendor goods that sell" }).locator(".hrow[data-item]").first().click(); assert.ok(await d.page.isVisible("#whereBuy"), "from the Dashboard"); assert.deepEqual(d.errors, []);
 });
 check("a big margin is only an outlier in a quiet market, and thin evidence isn't recommended", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "home" } });

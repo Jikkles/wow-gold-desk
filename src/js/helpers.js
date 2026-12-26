@@ -8,7 +8,9 @@ function icon(id,sm){const c='ico'+(sm?' sm':'');if(ICO[id]&&!(P[id]&&P[id].icon
 const QS={POOR:0,COMMON:1,UNCOMMON:2,RARE:3,EPIC:4,LEGENDARY:5};
 function qOf(id){for(const src of [P,FA,PB]){const x=src[id];if(x&&x.q!=null&&!isNaN(+x.q))return +x.q}const t=TB[id]||TKI[id];if(t&&t.q!=null)return isNaN(+t.q)?(QS[String(t.q).toUpperCase()]??1):+t.q;return 1}
 const link=(id,n)=>`<a class="qa${qOf(id)}" data-tt="${id}" href="https://umbralmarket.com/forever/item/${id}" target="_blank" rel="noopener">${esc(n)}</a>`;
-function disc(){const parts=[S.hon?10:0,S.pvp3?10:0,+S.bart||0].filter(x=>x>0);return S.stack==='mul'?1-parts.reduce((a,x)=>a*(1-x/100),1):Math.min(1,parts.reduce((a,x)=>a+x,0)/100)}
+// each discount comes off what the last one left, so three of 10% make 27.1%, not 30%
+function disc(hon=S.hon,pvp=S.pvp3){return 1-(hon?.9:1)*(pvp?.9:1)*(1-(+S.bart||0)/100)}
+const discPct=()=>Math.round(disc()*1000)/10+'%';
 function baseVendor(id){return VOVR[id]!=null?VOVR[id]:(TKV[id]!=null?TKV[id]:null)}
 function vend(id){const b=baseVendor(id);return b==null?null:Math.round(b*(1-disc()))}
 function ahOf(id){const p=P[id];if(p&&p[S.basis]>0)return p[S.basis];if(p&&p.minp>0)return p.minp;const t=T[id];return t&&t.ask>0?t.ask:null}
@@ -65,7 +67,7 @@ const learnt=(prof,rid)=>starred(prof,rid)||(S.know[prof]||[]).includes(rid);
 function setHave(prof,rid,has){const without=k=>{S[k][prof]=(S[k][prof]||[]).filter(x=>x!==rid)};const x=REC[prof].find(x=>x.recipe===rid),t=!!x&&fromTrainer(prof,x);without('know');without('cross');if(!has){without('stars');if(t)S.cross[prof].push(rid)}else if(!t)S.know[prof].push(rid);save()}
 function toggle(key,prof,rid){const a=S[key][prof]||[];S[key][prof]=a.includes(rid)?a.filter(x=>x!==rid):[...a,rid];save()}
 function sigBadge(id){const s=sig(id);return s==null?'<span class="badge norm">No history</span>':s<=-.1?'<span class="badge buy">Good time to buy</span>':s>=.1?'<span class="badge wait">Pricey, wait</span>':'<span class="badge norm">Normal</span>'}
-function vbadge(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return '<span class="badge vend">Your salt</span>';const s=srcOf(id);if(s==='vendor')return `<span class="badge vend" title="Vendor ${plain(baseVendor(id))} minus your ${Math.round(disc()*100)}% discount">Vendor −${Math.round(disc()*100)}%</span>`;if(s==='ahcheap')return `<span class="badge buy" title="Cheaper on the AH than your discounted vendor price of ${plain(vend(id))}">AH beats vendor</span>`;return sigBadge(id)}
+function vbadge(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED)return '<span class="badge vend">Your salt</span>';const s=srcOf(id);if(s==='vendor')return `<span class="badge vend" title="Vendor ${plain(baseVendor(id))} minus your ${discPct()} discount">Vendor −${discPct()}</span>`;if(s==='ahcheap')return `<span class="badge buy" title="Cheaper on the AH than your discounted vendor price of ${plain(vend(id))}">AH beats vendor</span>`;return sigBadge(id)}
 function madeChip(id){return `<span class="chip mk" data-tt="${id}">⚒ ${esc(nameOf(id))}</span>`}
 function chip(id){const s=sig(id);const c=s==null?'n':s<=-.1?'up':s>=.1?'dn':'n';const t=s==null?'no history':(s>0?'+':'')+Math.round(s*100)+'%';return `<span class="chip ${c}" data-tt="${id}">${c==='up'?'▼':c==='dn'?'▲':'●'} ${esc(nameOf(id))} ${t}${bwTag(id)}</span>`}
 function stIcon(rid){const o=OVEN.has(rid);return `<span class="stn ${o?'oven':'fire'}" title="${o?'Needs an Iron Oven at your camp':'Cooks at any Cooking Fire'}"><img src="https://wow.zamimg.com/images/wow/icons/small/${o?'achievement_cooking_masteroftheoven':'spell_fire_fire'}.jpg" alt="" onerror="this.remove()">${o?'Iron Oven':'Any fire'}</span>`}

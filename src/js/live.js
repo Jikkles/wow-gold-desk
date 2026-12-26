@@ -13,7 +13,7 @@ setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},50000);
 ['region','ruleset','faction','basis','sales'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=e.target.value;save();(k==='basis'||k==='sales')?renderAll():load()})});
 ['mc','cut','share','cap'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderAll()})});
 ['hon','pvp3','ownSalt','useBW','sub'].forEach(k=>{$(k).checked=!!S[k];$(k).addEventListener('change',e=>{S[k]=e.target.checked;save();k==='useBW'&&S.useBW&&!Object.keys(PB).length?load():renderAll()})});
-['bart','stack','listH'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=k==='bart'?+e.target.value:e.target.value;save();renderAll()})});
+['bart','listH'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('change',e=>{S[k]=k==='bart'?+e.target.value:e.target.value;save();renderAll()})});
 $('refresh').addEventListener('click',load);
 const EVERY=2*60000;let next=0,checking=false,lastCheck=null;const auto=$('auto');if(S.autoV2==null){S.auto=true;S.autoV2=1;save()}auto.checked=!!S.auto;auto.addEventListener('change',()=>{S.auto=auto.checked;next=Date.now()+EVERY;save()});
 async function checkFeeds(){if(checking)return;checking=true;let newer=[];

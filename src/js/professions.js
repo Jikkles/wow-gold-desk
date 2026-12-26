@@ -6,8 +6,8 @@ const short=c=>{const a=Math.abs(c),s=c<0?'−':'';return s+(a>=1e5?Math.round(a
 const rangeText=r=>rangeOf(r)?`<small class="m" style="display:block" title="Low: you sell at the lowest listing. High: yesterday's sales repeat.">${rangeOf(r)}</small>`:'';
 const supplyText=r=>r.supply?`<small class="w" style="display:block;white-space:normal" title="You'd need ${r.supply.need.toLocaleString('en-GB')} ${esc(nameOf(r.supply.id))} a day; about ${r.supply.have.toLocaleString('en-GB')} are listed near this price. The dearer ones after that are counted in the profit">mats for ~${r.supply.crafts}</small>`:'';
 // everything the table can be sorted by; the ones without a column are in the row you click open
-const sortKeys=prof=>{const mc=PROFS[prof].mc,n=prof==='cooking'?'100 crafts':'a stack';return{inc:'Profit / day',p1:mc?'Profit / craft':0,p0:mc?'Profit / craft without Master Chef':'Profit / craft',margin:'Margin',sell:'Sells for',spd:'Sold / day',cost:'Mats / craft',verdict:'Verdict',name:'Name',
- p100:'Profit on '+n,c100:'Cost of '+n,days:'Days to sell '+n,sellSig:'Price vs 7 days',matSig:'Mats vs 7 days',bwSave:'Saving on Blackwater mats',learn:'Cost to learn'}};
+const sortKeys=prof=>{const mc=PROFS[prof].mc,n=prof==='cooking'?'100 crafts':'a stack';return{p100:mc?'Profit / 100 crafts + MC':'Profit / stack',inc:'Profit / day',p1:mc?'Profit / craft':0,p0:mc?'Profit / craft without Master Chef':'Profit / craft',margin:'Margin',sell:'Sells for',spd:'Sold / day',cost:'Mats / craft',verdict:'Verdict',name:'Name',
+ c100:'Cost of '+n,days:'Days to sell '+n,sellSig:'Price vs 7 days',matSig:'Mats vs 7 days',bwSave:'Saving on Blackwater mats',learn:'Cost to learn'}};
 const sortDir=k=>['name','days','cost','c100','matSig','learn'].includes(k)?1:-1;
 function buildTab(prof){
  const mc=PROFS[prof].mc;
@@ -24,7 +24,7 @@ function buildTab(prof){
   <span class="sorthint" id="hint-${prof}"></span>
  </div>
  <div class="tw"><table id="tbl-${prof}"><thead><tr>
-  <th data-k="name">Recipe</th><th data-k="inc" title="Profit per day at your share of daily sales. Underneath: from selling at the lowest listing, up to yesterday's sales repeating">Profit / day</th><th data-k="sell" title="What you'd list it at: 1c under the lowest listing, ignoring a stray cheap one">Sells for</th><th data-k="spd" title="Units sold per day">Sold / day</th>
+  <th data-k="name">Recipe</th><th data-k="p100" title="${mc?'Profit on 100 crafts, with your Master Chef bonus':'Profit on one full stack; one item for gear and other things that don\'t stack'}. Recipes on a long cooldown have none">${mc?'Profit / 100 + MC':'Profit / stack'}</th><th data-k="inc" title="Profit per day at your share of daily sales. Underneath: from selling at the lowest listing, up to yesterday's sales repeating">Profit / day</th><th data-k="sell" title="What you'd list it at: 1c under the lowest listing, ignoring a stray cheap one">Sells for</th><th data-k="spd" title="Units sold per day">Sold / day</th>
   <th data-k="cost">Mats / craft</th><th data-k="${mc?'p1':'p0'}"${mc?' title="With your Master Chef bonus"':''}>Profit / craft</th><th data-k="margin">Margin</th><th data-k="verdict">Verdict</th>
  </tr></thead><tbody></tbody></table></div>
  <p class="note">✕ crosses out a recipe you don't have, ★ stars one you make regularly, <b>I have this recipe</b> marks one you've learned (trainer recipes start marked), 🛒 adds a batch to your shopping list. Chips under a recipe are its auction house materials: <b class="g">▼ green</b> = 10%+ under its 7-day average (good time to buy), <b class="w">▲ amber</b> = 10%+ over, <b class="mkc">⚒</b> = cheaper to make yourself. Click a row for each material's price, days to sell, 7-day trends and where to learn it.${mc?' Profit / craft includes Master Chef bonus dishes (never on making the Iron Oven, Cookie\'s Feast, Journeyman Campfire or Expert Campfire).':''}</p>`;
@@ -49,7 +49,7 @@ function recFacts(prof,r){const f=(l,v,t='')=>v==null?'':`<div${t?` title="${esc
  return `<div class="dfacts">${f('Price vs 7 days',r.sellSig==null?null:pct(r.sellSig))}${f('Mats vs 7 days',mats)}
   ${f('Mats via Blackwater',r.bwSave==null?null:`${coin(r.bwCost)} <span class="${r.bwSave>=1?'g':r.bwSave<=-1?'w':'m'}">${Math.abs(r.bwSave)<1?'same':(r.bwSave>0?'saves ':'costs ')+plain(Math.abs(r.bwSave))}</span>`)}
   ${PROFS[prof].mc&&!r.nomc&&+S.mc>0?f('Profit without Master Chef',coin(r.p0)):''}
-  ${r.cd?f(r.salt?'Salt Shaker':'Cooldown','1 craft / '+fmtH(r.cdh)):f('Cost of '+n,r.c100==null?null:coin(r.c100),unk)+f('Profit on '+n,r.p100==null?null:coin(r.p100),unk)+f('Days to sell '+n,r.days==null?null:`<span class="${r.days>3?'w':''}">${r.days<1?'under 1':r.days.toFixed(1)}</span>`)}
+  ${r.cd?f(r.salt?'Salt Shaker':'Cooldown','1 craft / '+fmtH(r.cdh)):f('Cost of '+n,r.c100==null?null:coin(r.c100),unk)+f('Days to sell '+n,r.days==null?null:`<span class="${r.days>3?'w':''}">${r.days<1?'under 1':r.days.toFixed(1)}</span>`)}
   ${f('Listed now',q==null?null:q.toLocaleString('en-GB'))}${f('Learn from',r.trainer?'Trainer':r.patAH?`Pattern on AH ${coin(r.patAH.p)}`:r.pattern?'Recipe item':'Quest, reputation or other')}</div>`}
 function renderProf(prof){
  const mc=PROFS[prof].mc,all=calc(prof),view=S.view[prof],q=(S.q[prof]||'').toLowerCase().trim();
@@ -66,12 +66,13 @@ function renderProf(prof){
  rows.sort((a,b)=>{if(k==='name')return d*a.name.localeCompare(b.name);let x=val(a),y=val(b);x=x??(d>0?1e15:-1e15);y=y??(d>0?1e15:-1e15);return d*(x-y)});
  const total=rows.length,LIM=200;rows=rows.slice(0,LIM);
  const V={cook:'<span class="badge cook">Make</span>',thin:'<span class="badge thin">Thin</span>',skip:'<span class="badge skip">Skip</span>',none:'<span class="m">No price</span>',out:'<span class="badge wait">⚠ Outlier</span>'};
- const cols=8;
+ const cols=9;
  const tb=$('tbl-'+prof).querySelector('tbody');
  tb.innerHTML=rows.map(r=>{const q2=P[r.product]?P[r.product].q:(TKI[r.product]?({UNCOMMON:2,RARE:3,EPIC:4}[TKI[r.product].q]||1):1);const sub=[(prof==='cooking'&&COOK[r.name]?COOK[r.name][0]:BUFF[r.product])||(r.skill?'Skill '+r.skill:''),r.qty>1?'makes '+r.qty:''].filter(Boolean).join(' · ');
   return `<tr data-rid="${r.rid}" class="${r.cross?'crossed':''}${r.out?' outlier':''}" ${r.out?`title="Ignored as an outlier: ${esc(r.outWhy)}"`:''} style="cursor:pointer">
   <td><div class="nm"><span class="caret">${open.has(prof+r.rid)?'▾':'▸'}</span>${icon(r.product)}<div class="q${q2}">${link(r.product,r.name)} <button class="ib${r.star?' on':''}" data-act="stars" data-rid="${r.rid}" title="${r.star?'Unstar':'Star: I make this regularly'}" aria-pressed="${r.star}">★</button><button class="ib x" data-act="cross" data-rid="${r.rid}" title="${r.cross?'I have this recipe again':'Cross out: I don\'t have this recipe'}">${r.cross?'↺':'✕'}</button>${cartBtn(`craft:${prof}:${r.rid}:${batchOf(r)}`,`Add ${batchOf(r)} craft${batchOf(r)===1?'':'s'} to your shopping list`)}
    <small>${`<button class="have" data-act="know" data-rid="${r.rid}" aria-pressed="${r.known}" title="${r.known?(r.trainer?'A trainer teaches this, so it starts as yours':'You have this recipe')+'. Press if you don\'t':'Press if you\'ve learned this recipe, so the desk can recommend it'}">${r.known?'✓ I have this':'I have this recipe'}</button> `}${esc(sub)}${r.cdh!=null?` · <span class="w">${r.salt?'1 per 3 days (Salt Shaker)':(r.cd?'1 per '+fmtH(r.cdh):fmtH(r.cdh)+' cooldown')+(r.xm?' · shared with all transmutes':'')}</span>`:''}${r.out?` · <span class="w">⚠ ${esc(r.outWhy)}</span>`:''}${prof==='cooking'?' '+stIcon(r.rid):''}</small><div class="chips">${r.parts.filter(p=>p.made||!p.isV).map(p=>p.made?madeChip(p.r):chip(p.r)).join('')}</div></div></div></td>
+  <td><b>${coin(r.p100)}</b>${r.stk&&r.p100!=null?`<small class="m" style="display:block"${r.stkUnk?' title="Stack size not found in the game data, so costed as 1"':''}>${r.stk>1?'stack of '+r.stk:'one item'}</small>`:''}</td>
   <td><b>${coin(r.inc)}</b>${rangeText(r)}${r.makes?`<small class="m" style="display:block">~${few(r.makes*r.yld)} sold</small>`:''}${supplyText(r)}</td>
   <td>${coin(r.sell)}</td><td>${r.spd!=null?Math.round(r.spd).toLocaleString('en-GB')+(r.est?' <small class="m">est.</small>':''):'–'}${crowdText(r.product)}</td>
   <td>${coin(r.cost)}${r.nMade?`<small class="mkt" title="Making ${r.nMade} of the materials yourself instead of buying">⚒ ${r.subSave>0?'saves '+plain(r.subSave):'crafted'}</small>`:''}</td>

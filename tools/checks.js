@@ -106,7 +106,7 @@ check("first visit: asks, starts plain, and remembers", async open => {
   const d = await open();
   await d.page.waitForSelector("#setupDlg[open]");
   assert.equal(d.calls.length, 0, "nothing is fetched until you've picked a realm");
-  await d.page.selectOption("#su-faction", "horde"); await d.page.check('#su-profs [value="alchemy"]'); await d.page.check("#su-skin"); await d.page.click("#su-form .primary");
+  await d.page.selectOption("#su-faction", "horde"); await d.page.check('#su-profs [value="alchemy"]'); await d.page.check("#su-g-skin"); await d.page.click("#su-form .primary");
   await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
   assert.deepEqual(await d.desk("[S.faction,S.have,disc(),S.mc,Object.values(S.stars).flat().length]"), ["horde", ["alchemy"], 0, 0, 0]);
   assert.match(await d.page.innerText("#barSum"), /Horde · Alchemy/);
@@ -279,6 +279,22 @@ check("tabs: professions you don't have wait under More", async open => {
   await d.page.click('nav.tabs [data-t="home"]'); assert.deepEqual(await shown(), ["cooking", "leatherworking"]);
   await d.page.click("#barBtn"); await d.page.click("#setupBtn"); await d.page.check('#su-profs [value="tailoring"]'); await d.page.click("#su-form .primary"); await d.page.waitForFunction(() => !document.querySelector('#profTabs [data-t="tailoring"]').hidden); assert.deepEqual(await shown(), ["cooking", "leatherworking", "tailoring"]);
   d = await open({ saved: { ...PLAIN, have: [] } }); assert.equal((await shown()).length, 8); assert.equal(await d.page.isVisible("#moreProf"), false);
+});
+check("setup: gathering professions you don't have wait under More, and skipping shows everything", async open => {
+  let d = await open(); const loaded = () => d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  const shown = () => d.page.$$eval("nav.tabs [data-t]", b => b.filter(x => !x.hidden && ["skin", "herb", "mine", "fish"].includes(x.dataset.t)).map(x => x.dataset.t)), fishing = () => d.page.locator('#homeP h3 [data-go="fish"]').count();
+  await d.page.check('#su-profs [value="alchemy"]'); await d.page.check("#su-g-herb"); await d.page.check("#su-g-mine"); await d.page.click("#su-form .primary"); await loaded();
+  assert.deepEqual(await shown(), ["herb", "mine"]); assert.equal(await fishing(), 0); assert.match(await d.page.innerText("#barSum"), /Alchemy \+ Herbalism \+ Mining/);
+  await d.page.click("#moreGather"); assert.equal((await shown()).length, 4); await d.page.click('nav.tabs [data-t="fish"]'); await d.page.click("#moreGather"); assert.deepEqual(await shown(), ["herb", "mine", "fish"], "the open one stays");
+  await d.page.click('nav.tabs [data-t="home"]'); await d.page.reload(); await loaded(); assert.deepEqual(await shown(), ["herb", "mine"], "remembered");
+  assert.deepEqual(await d.desk("readBackup(backupText()).gather"), ["herb", "mine"]);
+  await d.page.click("#barBtn"); await d.page.click("#setupBtn"); assert.equal(await d.page.isChecked("#su-g-herb"), true); await d.page.check("#su-g-fish"); await d.page.click("#su-form .primary");
+  await d.page.waitForSelector('#homeP h3 [data-go="fish"]'); assert.deepEqual(await shown(), ["herb", "mine", "fish"]); assert.deepEqual(d.errors, []);
+  for (const skip of [() => d.page.keyboard.press("Escape"), () => d.page.click("#su-form .primary")]) {
+    d = await open(); await d.page.waitForSelector("#setupDlg[open]"); await skip(); await loaded();
+    assert.equal((await shown()).length, 4); assert.equal(await d.page.isVisible("#moreGather"), false); assert.equal(await fishing(), 1); assert.match(await d.page.innerText("#barSum"), /All professions/);
+  }
+  d = await open({ saved: PLAIN }); assert.equal((await shown()).length, 4, "a desk that was never asked keeps them all");
 });
 check("I have this recipe: patterns only count once you say so", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "leatherworking", v5: 1, hideOut: {} } }), row = '#tbl-leatherworking tr[data-rid="9202"]', btn = d.page.locator(row + ' [data-act="know"]'), cards = () => d.page.innerText("#cards-leatherworking");

@@ -9,7 +9,7 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 ## Tabs
 
 - **Dashboard.** What's changed since your last visit, a plan of crafts to do today within your budget, and the best craft, flip, vendor deal, farm and fishing spot right now.
-- **Craft** (eight professions; ones you don't have are under More). Every recipe's materials, profit per craft and profit per day at your share of real sales. A material is costed at what it takes to make when that's cheaper than buying it.
+- **Craft** (eight professions; ones you don't have are under More, and so are gathering professions). Every recipe's materials, profit per craft and profit per day at your share of real sales. A material is costed at what it takes to make when that's cheaper than buying it.
 - **Flips.** Buy on Blackwater, sell on your own auction house, rated by risk.
 - **Vendors.** Vendor goods that sell for more on the auction house, and auctions listed for less than a vendor pays.
 - **Skinning.** What each leather sells for, where to skin it, and whether to craft with it first.

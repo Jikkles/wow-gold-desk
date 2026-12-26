@@ -8,6 +8,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DEF={region:'eu',ruleset:'pvp',faction:'alliance',basis:'mkt',sales:'avg',share:20,cap:500,cut:5,listH:24,mc:50,ownSalt:false,useBW:true,hon:true,bart:10,auto:false,tab:'home',
  sub:true,have:null,stars:{},cross:{},know:{},plan:{},view:{cooking:'all',leatherworking:'all',alchemy:'all'},sellable:{cooking:true,leatherworking:true,alchemy:true},q:{cooking:'',leatherworking:'',alchemy:''},
  sort:{cooking:{k:'p100',d:-1},leatherworking:{k:'p0',d:-1},alchemy:{k:'p0',d:-1}},sortM:{k:'pct',d:1}};
+// gathering professions, by their tab. S.gather is null until the setup screen has asked
+const GATHER={skin:'Skinning',herb:'Herbalism',mine:'Mining',fish:'Fishing'};
 const FRESH=(()=>{try{return !localStorage.getItem('jikkygolddesk')}catch(e){return false}})();
 let S;try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem('jikkygolddesk')||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 for(const k of ['view','sellable','q','sort'])S[k]=Object.assign({},DEF[k],S[k]||{});

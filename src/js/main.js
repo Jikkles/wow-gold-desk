@@ -1,8 +1,12 @@
 // Professions you haven't picked wait behind More; the one you're looking at always shows
-let moreProfs=false;
-function showProfs(){const have=S.have||[],rest=Object.keys(PROFS).filter(p=>have.length&&!have.includes(p));
- for(const p in PROFS)document.querySelector(`nav.tabs [data-t="${p}"]`).hidden=rest.includes(p)&&!moreProfs&&S.tab!==p;
- const b=$('moreProf');b.hidden=!rest.length;b.textContent=moreProfs?'Fewer':'More ▾';b.title=moreProfs?'Show only your professions':'Professions you don\'t have: '+rest.map(p=>PROFS[p].label).join(', ');b.setAttribute('aria-expanded',String(moreProfs))}
+let moreProfs=false,moreGather=false;
+// a gathering profession counts as not yours only once you've picked some professions without it
+const noGather=t=>!!S.gather&&!!(S.gather.length||(S.have||[]).length)&&!S.gather.includes(t);
+function moreTabs(id,tabs,rest,open){for(const t in tabs)document.querySelector(`nav.tabs [data-t="${t}"]`).hidden=rest.includes(t)&&!open&&S.tab!==t;
+ const b=$(id);b.hidden=!rest.length;b.textContent=open?'Fewer':'More ▾';b.title=open?'Show only your professions':'Professions you don\'t have: '+rest.map(t=>tabs[t]).join(', ');b.setAttribute('aria-expanded',String(open))}
+function showProfs(){const have=S.have||[];
+ moreTabs('moreProf',Object.fromEntries(Object.entries(PROFS).map(([k,v])=>[k,v.label])),Object.keys(PROFS).filter(p=>have.length&&!have.includes(p)),moreProfs);
+ moreTabs('moreGather',GATHER,Object.keys(GATHER).filter(noGather),moreGather)}
 function showTab(){showProfs();document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+S.tab));const b=document.querySelector('nav.tabs [aria-selected=true]'),n=b&&b.closest('nav');if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.offsetLeft-40}
 {const fs=[['fret','input','value'],['fdays','input','value'],['fq','input','value'],['fcat','change','value'],['fsell','change','value'],['fmin','input','value'],['fspd','input','value'],['fout','change','checked']];
  if(S.fsell==null)S.fsell='under';if(S.fdays==null)S.fdays=2;if(S.fret==null)S.fret=5;if(S.frisk2==null)S.frisk2='0';if(!S.f3){S.sortF2={k:'unit',d:-1};S.f3=1}if(S.fspd==null)S.fspd=5;if(!S.c4){if(S.stars&&S.stars.cooking&&!S.stars.cooking.includes(8623))S.stars.cooking.push(8623);S.c4=1}if(S.fout==null)S.fout=true;
@@ -14,6 +18,7 @@ $('matT').querySelector('thead').addEventListener('click',e=>{const k=e.target.d
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(window.__shopText||'');$('copied').textContent='Copied.'}catch(e){$('copied').textContent='Copy blocked by the browser.'}});
 $('profTabs').innerHTML=Object.entries(PROFS).map(([k,v])=>`<button role="tab" data-t="${k}"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/${v.ico}.jpg" alt="" onerror="this.remove()">${v.label}</button>`).join('')+'<button id="moreProf" aria-expanded="false"></button>';
 $('moreProf').addEventListener('click',()=>{moreProfs=!moreProfs;showProfs()});
+$('moreGather').addEventListener('click',()=>{moreGather=!moreGather;showProfs()});
 $('profSecs').outerHTML=Object.keys(PROFS).map(k=>`<section class="tab" id="t-${k}"></section>`).join('');
 for(const p in PROFS)buildTab(p);
 document.querySelectorAll('th[data-k]').forEach(th=>{th.tabIndex=0});

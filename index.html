@@ -264,6 +264,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
     <button role="tab" data-t="herb"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_flower_02.jpg" alt="" onerror="this.remove()">Herbalism</button>
     <button role="tab" data-t="mine"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/trade_mining.jpg" alt="" onerror="this.remove()">Mining</button>
     <button role="tab" data-t="fish"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/trade_fishing.jpg" alt="" onerror="this.remove()">Fishing</button>
+    <button id="moreGather" aria-expanded="false" hidden></button>
   </div>
   <div class="tg" role="presentation"><span class="tgl">Plan</span>
     <button role="tab" data-t="level"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/inv_misc_book_11.jpg" alt="" onerror="this.remove()">Levelling</button>
@@ -488,9 +489,9 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
   <h3 id="su-h">Set up your desk</h3>
   <p class="m">Prices come from your own auction house. You can change this any time under Settings. New here? There's a guided tour on the How it works tab.</p>
   <div class="su"><label>Region <select id="su-region"></select></label><label>Realm <select id="su-ruleset"></select></label><label>Faction <select id="su-faction"></select></label></div>
-  <p><b>Your professions</b><br><span class="m">Used for recommendations, and to work out which materials you can make yourself.</span></p>
+  <p><b>Your professions</b><br><span class="m">Used for recommendations, and to work out which materials you can make yourself. Leave them all blank to see everything.</span></p>
   <div class="su profs" id="su-profs"></div>
-  <p><button class="primary">Save</button> <button type="button" id="su-mine">I'm Jikkles: use my usual setup</button></p>
+  <p><button class="primary">Save</button></p>
 </form></dialog>
 <footer>
   <a href="https://umbralmarket.com/forever">Data by Umbral Market</a> · <a href="https://ahledger.com/wow-forever/economy" rel="nofollow">Prices from AHledger</a> · Second source: <a href="https://auctionhouse.tk.gg/">auctionhouse.tk.gg</a> (data derived from Blizzard's Battle.net API) · Manual check: <a href="https://wowauctionhouse.com/forever/">WoWAuctionHouse</a> · Iron Oven requirements and item tooltips from Wowhead · Not affiliated with Blizzard. World of Warcraft is a trademark of Blizzard Entertainment.
@@ -537,6 +538,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const DEF={region:'eu',ruleset:'pvp',faction:'alliance',basis:'mkt',sales:'avg',share:20,cap:500,cut:5,listH:24,mc:50,ownSalt:false,useBW:true,hon:true,bart:10,auto:false,tab:'home',
  sub:true,have:null,stars:{},cross:{},know:{},plan:{},view:{cooking:'all',leatherworking:'all',alchemy:'all'},sellable:{cooking:true,leatherworking:true,alchemy:true},q:{cooking:'',leatherworking:'',alchemy:''},
  sort:{cooking:{k:'p100',d:-1},leatherworking:{k:'p0',d:-1},alchemy:{k:'p0',d:-1}},sortM:{k:'pct',d:1}};
+// gathering professions, by their tab. S.gather is null until the setup screen has asked
+const GATHER={skin:'Skinning',herb:'Herbalism',mine:'Mining',fish:'Fishing'};
 const FRESH=(()=>{try{return !localStorage.getItem('jikkygolddesk')}catch(e){return false}})();
 let S;try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem('jikkygolddesk')||'{}'))}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 for(const k of ['view','sellable','q','sort'])S[k]=Object.assign({},DEF[k],S[k]||{});
@@ -2162,7 +2165,7 @@ function renderHome(){
   +panel('flips','Flips','Buy on Blackwater, sell on your AH. Low and medium risk only.',flips.map(r=>row('flips',r.name,icon(r.id),r.name,`buy ${r.sugg} at ${plain(r.buy)}, sell at ${plain(r.sell)}`,r.psug,'profit',itemCart(r.id,r.sugg,'bw'))),S.faction==='neutral'?'Pick Alliance or Horde to see flips.':flipTs?'No safe flips right now.':'Loading Blackwater listings…')
   +panel('vend','Vendors','Vendor goods that sell for more on the AH, and AH listings a vendor pays more for.',[...sells.map(r=>row('vend',r.name,icon(r.id),r.name,`buy ${r.near} at ${plain(r.buy)}, vendor pays ${plain(r.sell)}`,r.total,'profit',itemCart(r.id,r.near,'ah'))),...buys.map(r=>row('item',r.id,icon(r.id),r.name,`vendor ${plain(r.buy)}, sells for ${plain(r.sell)}`,r.day,'a day',itemCart(r.id,r.mine,'vendor')))],'Nothing right now.')
   +panel('farm','Mob farming','Steady gold an hour: drops you\'d expect at least hourly.',farms.map(a=>{const t=a.drops.filter(d=>d.ph>=1).sort((x,y)=>y.gph-x.gph)[0];return row('farm',a.title+' '+a.zone,icon(t.id),a.title,`${esc(a.zone)} · ${a.lmin===a.lmax?a.lmin:a.lmin+'–'+a.lmax} · ${esc(t.name)}`,a.steady,'an hour')}),'No prices yet.')
-  +panel('fish','Fishing','Best places to fish, by gold an hour.',[...(trunk?[row('trunk',trunk.a.name,em,trunk.a.name,`${Math.round(trunk.ph)} trunks an hour from wreckage pools`,trunk.gph,'an hour')]:[]),...areas.map(a=>row('fish',a.name,em,a.name,`open water · ${esc((a.rows[0]||{it:{}}).it.name||'')}`,a.gph,'an hour'))],'No prices yet.')
+  +(noGather('fish')?'':panel('fish','Fishing','Best places to fish, by gold an hour.',[...(trunk?[row('trunk',trunk.a.name,em,trunk.a.name,`${Math.round(trunk.ph)} trunks an hour from wreckage pools`,trunk.gph,'an hour')]:[]),...areas.map(a=>row('fish',a.name,em,a.name,`open water · ${esc((a.rows[0]||{it:{}}).it.name||'')}`,a.gph,'an hour'))],'No prices yet.'))
   +panel('mats','Good time to buy','Materials for your ★ recipes that are 10%+ under their 7-day average.',mats.map(m=>row('mats','',icon(m.id),nameOf(m.id),`<span class="g">${Math.round(m.s*100)}%</span> vs its average`,ahOf(m.id),'each',itemCart(m.id,20,'auto'))),starredRows().length?'Nothing is unusually cheap right now.':'Star ★ the recipes you make to see their materials here.')+(SINCE?'':changes);
  if(typed)$('budget').focus(); // a refresh while you're typing keeps your place
 }
@@ -2176,17 +2179,17 @@ $('homeP').addEventListener('click',e=>{if(e.target.closest('#planAdd')&&dayPlan
 // ---------- first visit, and the settings summary ----------
 const SETS=[['region','value'],['ruleset','value'],['faction','value'],['basis','value'],['sales','value'],['mc','value'],['cut','value'],['listH','value'],['share','value'],['cap','value'],['bart','value'],['hon','checked'],['ownSalt','checked'],['useBW','checked'],['sub','checked']];
 function syncSettings(){for(const [k,p] of SETS)$(k)[p]=p==='checked'?!!S[k]:S[k];$('farmSkin').checked=!!S.farmSkin;barText()}
+function profText(){const h=(S.have||[]).map(p=>PROFS[p].label),g=(S.gather||[]).map(t=>GATHER[t]);return h.length||g.length?[...(h.length?h:['All crafts']),...g].join(' + '):'All professions'}
 function barText(){const t=id=>$(id).selectedOptions[0].textContent;
- $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),(S.have&&S.have.length?S.have.map(p=>PROFS[p].label).join(' + '):'All professions'),`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
+ $('barSum').textContent=[t('region'),t('ruleset'),t('faction'),profText(),`${+S.share||20}% share`,disc()?`${discPct()} vendor discount`:''].filter(Boolean).join(' · ')}
 function showBar(){$('opts').hidden=!S.barOpen;$('barBtn').setAttribute('aria-expanded',String(!!S.barOpen))}
 $('barBtn').addEventListener('click',()=>{S.barOpen=!S.barOpen;save();showBar()});
 function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.region,S.ruleset,S.faction].join();
  for(const k of ['region','ruleset','faction']){const s=$('su-'+k);s.innerHTML=$(k).innerHTML;s.value=S[k];if(k==='faction')s.querySelector('[value=neutral]').remove();if(!s.value)s.value='alliance'}
- $('su-profs').innerHTML=Object.entries(PROFS).map(([k,v])=>`<label><input type="checkbox" value="${k}"${(S.have||[]).includes(k)?' checked':''}> ${v.label}</label>`).join('')+`<label><input type="checkbox" id="su-skin"${S.farmSkin?' checked':''}> Skinning</label>`;
- let mine=false;$('su-mine').hidden=!!S.setup; // it replaces your stars, so only on a first visit
- $('su-form').onsubmit=()=>{for(const k of ['region','ruleset','faction'])S[k]=$('su-'+k).value;S.have=[...$('su-profs').querySelectorAll('[value]:checked')].map(x=>x.value).filter(p=>PROFS[p]);S.farmSkin=$('su-skin').checked};
- $('su-mine').onclick=()=>{mine=true;Object.assign(S,{jik:1,have:['cooking','first_aid','leatherworking'],farmSkin:true,region:DEF.region,ruleset:DEF.ruleset,faction:DEF.faction,mc:DEF.mc,hon:DEF.hon,bart:DEF.bart,stars:{}});d.close()};
- d.onclose=()=>{S.setup=1;save();syncSettings();showProfs();if(mine)for(const p in PROFS)if(REC[p].length)initStars(p);done(was!==[S.region,S.ruleset,S.faction].join())};
+ $('su-profs').innerHTML=Object.entries(PROFS).map(([k,v])=>`<label><input type="checkbox" value="${k}"${(S.have||[]).includes(k)?' checked':''}> ${v.label}</label>`).join('')
+  +Object.entries(GATHER).map(([k,v])=>`<label><input type="checkbox" id="su-g-${k}"${(S.gather?S.gather.includes(k):k==='skin'&&S.farmSkin)?' checked':''}> ${v}</label>`).join('');
+ $('su-form').onsubmit=()=>{for(const k of ['region','ruleset','faction'])S[k]=$('su-'+k).value;S.have=[...$('su-profs').querySelectorAll('[value]:checked')].map(x=>x.value).filter(p=>PROFS[p]);S.gather=Object.keys(GATHER).filter(k=>$('su-g-'+k).checked);S.farmSkin=S.gather.includes('skin')};
+ d.onclose=()=>{S.setup=1;save();syncSettings();showProfs();done(was!==[S.region,S.ruleset,S.faction].join())};
  d.showModal()})}
 $('setupBtn').addEventListener('click',()=>askSetup().then(moved=>moved?load():renderAll()));
 showBar();
@@ -2198,6 +2201,7 @@ function readBackup(text){let b;try{b=JSON.parse(text)}catch(e){throw new Error(
  const s={...b.settings},prof=k=>Object.hasOwn(PROFS,k),nums=o=>Object.fromEntries(Object.entries(isObj(o)?o:{}).filter(([k,v])=>/^[\w:]+$/.test(k)&&isFinite(v)&&+v>0).map(([k,v])=>[k,+v]));
  for(const k in s)if(DEF[k]!=null&&typeof s[k]!==typeof DEF[k]&&(typeof DEF[k]==='object'||typeof DEF[k]==='boolean'||typeof s[k]==='object'))delete s[k];
  s.have=Array.isArray(s.have)?s.have.filter(prof):null;
+ s.gather=Array.isArray(s.gather)?s.gather.filter(t=>Object.hasOwn(GATHER,t)):null;
  for(const k of ['stars','cross','know'])s[k]=Object.fromEntries(Object.entries(isObj(s[k])?s[k]:{}).filter(([p,a])=>prof(p)&&Array.isArray(a)).map(([p,a])=>[p,a.map(Number).filter(Number.isFinite)]));
  for(const k of ['plan','list','own','got'])s[k]=nums(s[k]);
  for(const k of Object.keys(s.plan))if(!prof(k.split(':')[0]))delete s.plan[k];
@@ -2269,10 +2273,14 @@ function showHow(){const v=S.howView||'start';document.querySelectorAll('#howVie
 $('howView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.howView=b.dataset.v;save();showHow()});
 showHow();
 // Professions you haven't picked wait behind More; the one you're looking at always shows
-let moreProfs=false;
-function showProfs(){const have=S.have||[],rest=Object.keys(PROFS).filter(p=>have.length&&!have.includes(p));
- for(const p in PROFS)document.querySelector(`nav.tabs [data-t="${p}"]`).hidden=rest.includes(p)&&!moreProfs&&S.tab!==p;
- const b=$('moreProf');b.hidden=!rest.length;b.textContent=moreProfs?'Fewer':'More ▾';b.title=moreProfs?'Show only your professions':'Professions you don\'t have: '+rest.map(p=>PROFS[p].label).join(', ');b.setAttribute('aria-expanded',String(moreProfs))}
+let moreProfs=false,moreGather=false;
+// a gathering profession counts as not yours only once you've picked some professions without it
+const noGather=t=>!!S.gather&&!!(S.gather.length||(S.have||[]).length)&&!S.gather.includes(t);
+function moreTabs(id,tabs,rest,open){for(const t in tabs)document.querySelector(`nav.tabs [data-t="${t}"]`).hidden=rest.includes(t)&&!open&&S.tab!==t;
+ const b=$(id);b.hidden=!rest.length;b.textContent=open?'Fewer':'More ▾';b.title=open?'Show only your professions':'Professions you don\'t have: '+rest.map(t=>tabs[t]).join(', ');b.setAttribute('aria-expanded',String(open))}
+function showProfs(){const have=S.have||[];
+ moreTabs('moreProf',Object.fromEntries(Object.entries(PROFS).map(([k,v])=>[k,v.label])),Object.keys(PROFS).filter(p=>have.length&&!have.includes(p)),moreProfs);
+ moreTabs('moreGather',GATHER,Object.keys(GATHER).filter(noGather),moreGather)}
 function showTab(){showProfs();document.querySelectorAll('nav.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+S.tab));const b=document.querySelector('nav.tabs [aria-selected=true]'),n=b&&b.closest('nav');if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=b.offsetLeft-n.offsetLeft-40}
 {const fs=[['fret','input','value'],['fdays','input','value'],['fq','input','value'],['fcat','change','value'],['fsell','change','value'],['fmin','input','value'],['fspd','input','value'],['fout','change','checked']];
  if(S.fsell==null)S.fsell='under';if(S.fdays==null)S.fdays=2;if(S.fret==null)S.fret=5;if(S.frisk2==null)S.frisk2='0';if(!S.f3){S.sortF2={k:'unit',d:-1};S.f3=1}if(S.fspd==null)S.fspd=5;if(!S.c4){if(S.stars&&S.stars.cooking&&!S.stars.cooking.includes(8623))S.stars.cooking.push(8623);S.c4=1}if(S.fout==null)S.fout=true;
@@ -2284,6 +2292,7 @@ $('matT').querySelector('thead').addEventListener('click',e=>{const k=e.target.d
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(window.__shopText||'');$('copied').textContent='Copied.'}catch(e){$('copied').textContent='Copy blocked by the browser.'}});
 $('profTabs').innerHTML=Object.entries(PROFS).map(([k,v])=>`<button role="tab" data-t="${k}"><img class="tabico" src="https://wow.zamimg.com/images/wow/icons/medium/${v.ico}.jpg" alt="" onerror="this.remove()">${v.label}</button>`).join('')+'<button id="moreProf" aria-expanded="false"></button>';
 $('moreProf').addEventListener('click',()=>{moreProfs=!moreProfs;showProfs()});
+$('moreGather').addEventListener('click',()=>{moreGather=!moreGather;showProfs()});
 $('profSecs').outerHTML=Object.keys(PROFS).map(k=>`<section class="tab" id="t-${k}"></section>`).join('');
 for(const p in PROFS)buildTab(p);
 document.querySelectorAll('th[data-k]').forEach(th=>{th.tabIndex=0});

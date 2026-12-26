@@ -10,12 +10,14 @@ function mineRoute(vs){const key=vs.map(v=>v.name+v.zone+(v.rare?'r':'')+Math.ro
  for(const s of on)for(const i of s.v)part[i]+=1/s.v.length;
  const r={stops,n:on.length,total:spots.length,mix:vs.map((v,i)=>({on:v.pts.filter(p=>onLoop(p,stops)).length,share:on.length?part[i]/on.length:0}))};
  if(_loops.size>200)_loops.clear();_loops.set(key,r);return r}
+// Ore from one vein, all its hits together: guides say 2 to 4, and no exact count is recorded
+const OREPER=3;
 const inZone=(vs,z)=>vs.filter(v=>v.z[z]).map(v=>({...v,zone:z,pts:v.z[z]}));
-function mineRoutes(max){const vs=veinsUpTo(max),hr=Math.max(0,+S.mineHr||0),out=[];
+function mineRoutes(max){const vs=veinsUpTo(max),hr=Math.max(0,+S.mineNodes||0),out=[];
  for(const z in MINEZ){const hs=inZone(vs,z);if(!hs.some(v=>!v.rare))continue;const route=mineRoute(hs),mix=hs.map((v,i)=>({v,...route.mix[i]})),ore={};
   for(const m of mix)if(m.share)ore[m.v.id]=(ore[m.v.id]||0)+m.share;
   const priced=Object.keys(ore).some(id=>herbNet(+id)!=null),sum=f=>priced?Object.entries(ore).reduce((t,[id,s])=>{const net=herbNet(+id);return t+(net==null?0:f(+id,s,net))},0):null;
-  out.push({key:z,z,name:MINEZ[z],hs,route,mix,n:route.n,total:route.total,skill:Math.max(...hs.map(v=>v.skill)),worth:sum((id,s,net)=>s*net),gph:hr?sum((id,s,net)=>sellHour(id,hr*s,net)):null})}
+  out.push({key:z,z,name:MINEZ[z],hs,route,mix,n:route.n,total:route.total,skill:Math.max(...hs.map(v=>v.skill)),worth:sum((id,s,net)=>s*net),gph:hr?sum((id,s,net)=>sellHour(id,hr*OREPER*s,net)):null})}
  return out}
 // an ore's veins in the zone with most of them
 function oreBest(id,max=300){const vs=veinsUpTo(max).filter(v=>v.id===id).map(v=>({...v,rare:0})),n={};for(const v of vs)for(const z in v.z)n[z]=(n[z]||0)+v.z[z].length;
@@ -41,7 +43,7 @@ function renderMineRoutes(q){const s=S.mrSort||{k:'worth',d:-1},rs=mineSorted(mi
   return `<tr class="farmrow" data-mr="${r.key}" style="cursor:pointer"><td><div class="nm"><span class="caret">${o?'▾':'▸'}</span><div><b>${esc(r.name)}</b><small>${r.hs.map(v=>`${esc(v.name)} (${v.skill})`).join(', ')}</small></div></div></td><td><b>${coin(r.worth)}</b></td><td>${r.gph==null?'<span class="m">–</span>':coin(r.gph)}</td><td>${r.skill}</td><td>${r.n} <span class="m">of ${r.total}</span></td></tr>`
   +(o?`<tr class="det"><td colspan="5"><div class="farmdet hroute">${mineMap(r.hs,r.z,r.route)}<div><h4>On this route</h4><table class="mini"><thead><tr><th>Vein</th><th>Skill</th><th>Spawn points passed</th><th>Ore price</th></tr></thead><tbody>${r.mix.map((m,i)=>`<tr><td><div class="nm">${herbDot(m.v,i)}${icon(m.v.id,1)}<div>${link(m.v.id,m.v.name)}${m.v.rare?'<small class="m" style="display:block">rare, not counted in the worth</small>':''}</div></div></td><td>${m.v.skill}</td><td>${m.on} <span class="m">of ${m.v.pts.length}</span></td><td>${coin(farmPrice(m.v.id))}</td></tr>`).join('')}</tbody></table><p class="m" style="font-size:12px">A loop, so go either way round and keep going. Lines are straight: go around hills, water and enemy towns. Many veins are inside caves, so check any you pass.</p></div></div></td></tr>`:'')}).join('')||'<tr><td colspan="5" class="more">No routes match.</td></tr>';
  const m=sortMark($('mrT'),s.k,s.d,'tbody tr.farmrow');$('hintMine').innerHTML=`${rs.length} routes · sorted by <b>${esc(m.name)}</b> (${s.d<0?'highest':'lowest'} first)`}
-{for(const k of ['mineQ','mineSkill','mineHr']){$(k).value=S[k]??'';$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderMine()})}
+{for(const k of ['mineQ','mineSkill','mineNodes']){$(k).value=S[k]??'';$(k).addEventListener('input',e=>{S[k]=e.target.value;save();renderMine()})}
  $('mineView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.mineTab=b.dataset.v;save();renderMine()});
  for(const [t,sk,def,attr,opened] of [['mineT','mineSort','price','m',mineOpen],['mrT','mrSort','worth','mr',mrOpen]]){
   $(t).querySelector('thead').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;const s=S[sk]||{k:def,d:-1};S[sk]={k,d:s.k===k?-s.d:['name','zone','skill'].includes(k)?1:-1};save();renderMine()});

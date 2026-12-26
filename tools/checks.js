@@ -279,21 +279,24 @@ check("herb routes: a loop past most of the worth, that follows skill and price"
   // a tight square of herbs and one far away: the loop is the square, and skips the outlier
   const sq = await d.desk("herbLoop([[10,10,1],[10,30,1],[30,30,1],[30,10,1],[20,10,1],[20,30,1],[95,95,1]])");
   assert.equal(sq.length, 6); assert.ok(!sq.some(p => p[0] > 90)); near(await d.desk(`loopLen(${JSON.stringify(sq)})`), 2 * 20 + 2 * 20 * 772 / 515, "round the square, not across it");
-  const rs = await d.desk("zoneRoutes(herbRows({})).map(r=>({k:r.key,n:r.n,t:r.total,on:r.mix.reduce((s,m)=>s+m.on*herbNet(m.h.id),0),all:r.hs.reduce((s,h)=>s+h.pts.length*herbNet(h.id),0)}))");
+  const rs = await d.desk("zoneRoutes(herbRows({})).map(r=>({k:r.key,n:r.n,t:r.total,on:r.mix.reduce((s,m)=>s+m.on*herbNet(m.h.id)*herbYield(m.h.id),0),all:r.hs.reduce((s,h)=>s+h.pts.length*herbNet(h.id)*herbYield(h.id),0)}))");
   assert.equal(rs.length, 18); for (const r of rs) assert.ok(r.on >= r.all * .7 && r.n <= r.t, JSON.stringify(r));
   await d.page.click('[data-hr="616"]'); assert.equal(await d.page.locator("#hrT svg.route polyline").count(), 2); assert.match(await d.page.innerText("#hrT tr.det"), /Dreamfoil[\s\S]*Marefoil/);
   assert.equal(await d.page.locator("#hrT .mini .ico").count(), 4, "an icon each");
   // each name in the table has its dots' colour
   assert.ok(await d.page.$eval("#hrT tr.det", r => { const c = e => getComputedStyle(e), keys = [...r.querySelectorAll(".mini .hkey")].map(e => c(e).color), dots = new Set([...r.querySelectorAll(".hdot")].map(e => e.classList.contains("ring") ? c(e).color : c(e).backgroundColor)); return keys.length === 4 && new Set(keys).size === 4 && keys.every(x => dots.has(x)); }));
-  assert.equal(await d.desk("zoneRoutes(herbRows({}))[0].gph"), null, "no gold an hour until you've timed yourself");
-  await d.page.fill("#herbHr", "50"); assert.ok(await d.desk("zoneRoutes(herbRows({})).every(r=>r.rare?r.gph===null:r.gph>0&&r.gph<=r.worth*50+1)"));
+  assert.deepEqual([await d.page.inputValue("#herbSkill"), await d.page.inputValue("#herbNodes")], ["300", "30"], "where the boxes start");
+  // 30 nodes of 4 Silverleaf: 900 sold a day x 20% over 2 hours = 90 an hour at 95, the other 30 to a vendor at 10
+  near(await d.desk("zoneRoutes(herbRows({}).filter(h=>h.id===765))[0].gph"), 90 * 95 + 30 * 10, "gold an hour");
+  await d.page.fill("#herbNodes", "50"); assert.ok(await d.desk("zoneRoutes(herbRows({})).every(r=>r.rare?r.gph===null:r.gph>0&&r.per>=2&&r.per<=4&&r.gph<=r.worth*50*r.per+1)"));
+  await d.page.fill("#herbNodes", ""); assert.equal(await d.desk("zoneRoutes(herbRows({}))[0].gph"), null, "cleared: no gold an hour");
   await d.page.fill("#herbSkill", "20"); assert.equal(await d.page.locator("#hrT tr[data-hr]").count(), 1, "only Zephras Isle at 20");
   await d.page.click('#herbView [data-v="herbs"]'); await d.page.click('[data-h="765"]'); assert.equal(await d.page.locator("#herbT svg.route").count(), 1);
   assert.deepEqual(d.errors, []);
 });
 check("herb routes: the map fits a phone", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "herb", herbTab: "routes" }, size: [390, 844] });
-  await d.page.click('[data-hr="616"]'); const b = await d.page.locator("#hrT .mapbox").boundingBox();
+  await d.page.click('[data-hr="616"] .caret'); const b = await d.page.locator("#hrT .mapbox").boundingBox();
   assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b));
 });
 check("mining: ores, maps and where stones come from", async open => {
@@ -305,7 +308,7 @@ check("mining: ores, maps and where stones come from", async open => {
   await d.page.click('[data-m="249391"]'); assert.match(await d.page.innerText("#mineT"), /no veins of its own[\s\S]*Copper Ore/);
   await d.page.fill("#mineSkill", "245"); assert.equal(await d.desk("oreBest(10620,245).hs.length"), 1, "no Rich Thorium at 245"); assert.equal(await d.page.locator('[data-m="248815"]').count(), 0);
   await d.desk("itemPanel(248815)"); assert.match(await d.page.innerText("#itemDlg"), /Mine it\s+Mount Hyjal Mining 300/);
-  await d.page.click('#itemDlg [data-go="mine"]'); assert.equal(await d.page.locator("#mineT tr[data-m]").count(), 2, "the ore, and Pitchblende, which comes with it"); assert.equal(await d.page.inputValue("#mineSkill"), "");
+  await d.page.click('#itemDlg [data-go="mine"]'); assert.equal(await d.page.locator("#mineT tr[data-m]").count(), 2, "the ore, and Pitchblende, which comes with it"); assert.equal(await d.page.inputValue("#mineSkill"), "300");
   assert.deepEqual(d.errors, []);
 });
 check("mining routes: shared spots count once, rare veins don't add worth, and skill is followed", async open => {
@@ -320,14 +323,21 @@ check("mining routes: shared spots count once, rare veins don't add worth, and s
   assert.equal(await d.page.locator("#mrT .mini .ico").count(), 5, "an icon each");
   // each name in the table has its dots' colour
   assert.ok(await d.page.$eval("#mrT tr.det", r => { const c = e => getComputedStyle(e), keys = [...r.querySelectorAll(".mini .hkey")].map(e => c(e).color), dots = new Set([...r.querySelectorAll(".hdot")].map(e => e.classList.contains("ring") ? c(e).color : c(e).backgroundColor)); return keys.length === 5 && new Set(keys).size === 5 && keys.every(x => dots.has(x)); }));
-  assert.equal(await d.desk("mineRoutes(300)[0].gph"), null, "no gold an hour until you've timed yourself");
-  await d.page.fill("#mineHr", "50"); assert.ok(await d.desk("mineRoutes(300).every(r=>r.gph>0&&r.gph<=r.worth*50+1)"));
+  assert.deepEqual([await d.page.inputValue("#mineSkill"), await d.page.inputValue("#mineNodes")], ["300", "30"], "where the boxes start");
+  near(await d.desk("mineRoutes(1).find(r=>r.key==='16593').gph"), await d.desk("sellHour(2770,30*3,herbNet(2770))"), "30 veins of 3 copper");
+  await d.page.fill("#mineNodes", "50"); assert.ok(await d.desk("mineRoutes(300).every(r=>r.gph>0&&r.gph<=r.worth*150+1)"));
   await d.page.fill("#mineSkill", "20"); assert.ok(await d.desk("mineRoutes(20).every(r=>r.hs.length===1&&r.hs[0].id===2770)")); assert.equal(await d.page.locator('[data-mr="616"]').count(), 0);
   assert.deepEqual(d.errors, []);
 });
+check("gathering boxes: blank or 1 becomes 300 once, your own skill stays", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "herb", herbSkill: "1", mineSkill: "120", herbHr: "41" } });
+  assert.deepEqual(await d.desk("[S.herbSkill,S.mineSkill,S.herbNodes]"), [300, "120", 30]);
+  await d.page.fill("#herbSkill", "1"); await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  assert.equal(await d.page.inputValue("#herbSkill"), "1", "typed after that, it sticks");
+});
 check("mining routes: the map fits a phone", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "mine", mineTab: "routes" }, size: [390, 844] });
-  await d.page.click('[data-mr="331"]'); const b = await d.page.locator("#mrT .mapbox").boundingBox();
+  await d.page.click('[data-mr="331"] .caret'); const b = await d.page.locator("#mrT .mapbox").boundingBox();
   assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b));
 });
 check("levelling: the cheapest recipes, buying one when it pays", async open => {

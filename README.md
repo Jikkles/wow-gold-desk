@@ -8,17 +8,18 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 
 ## Tabs
 
-- **Dashboard.** The best craft, flip, vendor deal, farm and fishing spot right now.
+- **Dashboard.** What's changed since your last visit, and the best craft, flip, vendor deal, farm and fishing spot right now.
 - **Craft** (eight professions). Every recipe's materials, profit per craft and profit per day at your share of real sales. A material is costed at what it takes to make when that's cheaper than buying it.
 - **Flips.** Buy on Blackwater, sell on your own auction house, rated by risk.
 - **Vendors.** Vendor goods that sell for more on the auction house, and auctions listed for less than a vendor pays.
+- **Skinning.** What each leather sells for, where to skin it, and whether to craft with it first.
 - **Herbalism.** Which herbs sell, where they grow, and a loop to farm in each zone.
 - **Mining.** The same for ores and stones, with a loop past the veins in each zone.
 - **Mob farming** and **Fishing.** Gold an hour by area, with maps, limited to what your auction house actually buys.
 - **Levelling.** The cheapest way to level any of the eight crafting professions to 300 at today's prices, and what to buy for it.
 - **Materials** and **Shopping list.** When to buy, and one list grouped by where to go. 🛒 on any tab adds to it.
 
-Press `/` to look up any item. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). The **How it works** tab has a guided tour for new visitors and explains the sums.
+Press `/` to look up any item, with a chart of its price over the last 30 days. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). The **How it works** tab has a guided tour for new visitors and explains the sums.
 
 ## Data
 

@@ -66,7 +66,8 @@ function madeUp() {
   const items = mul => ({ fields, ts: NOW / 1000 - 300, scanned: NOW / 1000 - 300, rows: ids.map(id => { const [p, s, q] = price(id), v = Math.round(p * mul); return [id, "", "", names.get(id), 1, "inv_misc_coin_01", 7, 0, 1, 1, v, v, v, q, 5, 0, 5, s, .5, v]; }) });
   const f = ["ask", "ask2", "listed", "listings", "depth5", "median", "open24", "open7d", "hi24", "lo24", "vol24", "value24", "added24", "cancelled24", "expired24", "avgListed24", "flowHours", "sure24", "lastSoldT", "lastSoldP"];
   const tk = mul => ({ house: 110, t: NOW - 300000, hours: 24, f, items: ids.map(id => { const [p, s, q] = price(id), v = Math.round(p * mul); return { id, name: names.get(id), q: "COMMON", icon: "", cls: "Trade Goods", sub: "", sell: SELL[id] ?? Math.round(p / 10), buy: VENDOR[id] || 0, lvl: 1, o: [v, v, q, 5, 40, v, v, v, v, v, s, 0, 0, 0, s, q, 24, s, NOW - 1e6, v] }; }) });
-  const hist = { ts: NOW / 1000, fields: ["minp", "mkt", "med", "qty"], items: Object.fromEntries(ids.map(id => [id, Array.from({ length: 12 }, () => [price(id)[0], price(id)[0], price(id)[0], 10])])) };
+  const midnight = Math.floor(NOW / 864e5) * 86400;
+  const hist = { ts: NOW / 1000, fields: ["minp", "mkt", "med", "qty"], days: Array.from({ length: 12 }, (_, i) => midnight - (11 - i) * 86400), items: Object.fromEntries(ids.map(id => [id, Array.from({ length: 12 }, () => [price(id)[0], price(id)[0], price(id)[0], 10])])) };
   return url => {
     const p = url.pathname, q = url.searchParams;
     if (p.endsWith("/houses")) return { sets: [{ set: "A", ruleset: "pvp", label: "PvP", empty: false, houses: { alliance: 110, horde: 113, neutral: 116 }, scanned: { alliance: NOW / 1000 - 300, horde: NOW / 1000 - 300, neutral: NOW / 1000 - 300 } }] };

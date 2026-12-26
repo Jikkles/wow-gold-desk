@@ -12,7 +12,7 @@ function farmLevel(a){let s=0,n=0;for(const m of a.mobs){s+=(m.min+m.max)/2*m.n;
 function farmKph(a){const o=+S.fkph;if(o>0)return o;const L=farmLevel(a);return L<=42?120:L<=47?105:L<=52?90:L<=56?75:60}
 const farmReag=d=>d.cs===7||d.cs===5||reagSet().has(d.id);
 function skinSec(){const v=S.skinSec;return v===''||v==null||isNaN(+v)||+v<0?3:+v}
-function farmCalc(){const cut=Math.max(0,+S.cut||0)/100,only=!!S.farmReag,sk=!!S.farmSkin,ss=skinSec();
+function farmCalc(sk=!!S.farmSkin,only=!!S.farmReag){const cut=Math.max(0,+S.cut||0)/100,ss=skinSec();
  return FARM.map(a=>{const skinOn=sk&&a.sf>0;const kph0=farmKph(a),kph=skinOn?Math.max(1,Math.round(3600/(3600/kph0+ss*a.sf))):kph0;const drops=(skinOn?a.drops.concat(a.skin):a.drops).map(d=>{const pr=farmPrice(d.id);const per=d.pct/100*d.st;const net=pr==null?0:Math.max(0,pr*(1-cut)-depLoss(d.id)),ph=per*kph,g=net?sellHour(d.id,ph,net):0;return{...d,reag:farmReag(d),price:pr,per,ph,gph:g,val:g/kph,over:g<ph*net*.98,spd:FA[d.id]||P[d.id]||TA[d.id]?soldDay(d.id):null}}).filter(d=>!only||d.reag).sort((x,y)=>y.val-x.val||y.pct-x.pct);
   const vk=drops.reduce((s,d)=>s+d.val,0),lv=a.mobs.reduce((o,m)=>[Math.min(o[0],m.min),Math.max(o[1],m.max)],[99,0]);
   return{...a,title:farmTitle(a),zone:FARMZ[a.z],nm:a.mobs.length,drops,vk,kph,kph0,skinOn,gph:vk*kph,steady:drops.reduce((s,d)=>s+(d.ph>=1?d.gph:0),0),lmin:lv[0],lmax:lv[1],lavg:farmLevel(a)}})}
@@ -23,6 +23,8 @@ async function farmIcons(){const need=[...new Set([...document.querySelectorAll(
   try{localStorage.setItem('jikkyicons',JSON.stringify(ICO))}catch(e){}
   if(ICO[id])document.querySelectorAll(`#farmT span.ico[data-tt="${id}"]`).forEach(el=>{el.outerHTML=icon(id,el.classList.contains('sm'))});
   await new Promise(r=>setTimeout(r,250))}}
+const areaMap=a=>`<div class="farmmap"><div class="mapbox"><img src="https://wow.zamimg.com/images/wow/classicplus/maps/enus/zoom/${a.z}.jpg" alt="Map of ${esc(a.zone)}" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('nomap')">${a.pts.map(p=>`<i style="left:${p[0]}%;top:${p[1]}%"></i>`).join('')}<b class="ctr" style="left:${a.cx}%;top:${a.cy}%"></b></div>
+    <div class="m" style="font-size:12px;margin-top:4px">${esc(a.zone)} · spawn points around ${a.cx}, ${a.cy} · <a href="https://www.wowhead.com/forever/zone=${a.z}" target="_blank" rel="noopener">zone on Wowhead</a></div></div>`;
 function renderFarm(){if(!$('farmT'))return;const q=(S.farmQ||'').toLowerCase().trim(),zf=S.farmZ||'';
  let rows=farmCalc().filter(a=>(!zf||String(a.z)===zf)&&(!q||(a.title+' '+a.zone+' '+a.mobs.map(m=>m.name).join(' ')+' '+a.drops.map(d=>d.name).join(' ')).toLowerCase().includes(q)));
  const {k,d}=S.farmSort||{k:'steady',d:-1};
@@ -36,8 +38,7 @@ function renderFarm(){if(!$('farmT'))return;const q=(S.farmQ||'').toLowerCase().
   <td class="src" style="max-width:340px">${top.map(x=>`<span class="chip${x.reag?' up':''}" data-tt="${x.id}">${esc(x.name)}${x.skin?' (skinned)':''} ${x.pct<1?x.pct.toFixed(2):x.pct.toFixed(0)}%</span>`).join(' ')||'<span class="m">nothing priced</span>'}</td>
   <td>${coin(a.vk)}</td><td>${a.kph}${+S.fkph>0?'':' <small class="m">auto</small>'}${a.skinOn?` <small class="m" title="${a.kph0} kills an hour without stopping to skin">skinning</small>`:''}</td><td><b>${coin(a.steady)}</b></td><td>${coin(a.gph)}</td></tr>`
   +(open?`<tr class="det"><td colspan="9"><div class="farmdet">
-   <div class="farmmap"><div class="mapbox"><img src="https://wow.zamimg.com/images/wow/classicplus/maps/enus/zoom/${a.z}.jpg" alt="Map of ${esc(a.zone)}" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('nomap')">${a.pts.map(p=>`<i style="left:${p[0]}%;top:${p[1]}%"></i>`).join('')}<b class="ctr" style="left:${a.cx}%;top:${a.cy}%"></b></div>
-    <div class="m" style="font-size:12px;margin-top:4px">${esc(a.zone)} · spawn points around ${a.cx}, ${a.cy} · <a href="https://www.wowhead.com/forever/zone=${a.z}" target="_blank" rel="noopener">zone on Wowhead</a></div></div>
+   ${areaMap(a)}
    <div><h4>Mobs here</h4><table class="mini"><thead><tr><th>Mob</th><th>Level</th><th>Spawns</th></tr></thead><tbody>${a.mobs.map(m=>`<tr><td><a href="https://www.wowhead.com/forever/npc=${m.id}" target="_blank" rel="noopener">${esc(m.name)}</a></td><td>${m.min===m.max?m.min:m.min+'–'+m.max}</td><td>${m.n}</td></tr>`).join('')}</tbody></table>
     <p class="m" style="font-size:12px">Click a mob for its full loot table and map on Wowhead.</p></div>
    <div><h4>Notable drops</h4><table class="mini"><thead><tr><th>Item</th><th title="Chance per kill, averaged over the mobs here by how many spawn">Drop / kill</th><th title="Expected number per hour at the kills/hour shown">Per hour</th><th>Price</th><th title="Price after the AH cut × drop chance × stack, counting only as many as you could sell">Value / kill</th><th title="Sold per day on your AH">Sold / day</th></tr></thead>

@@ -19,9 +19,9 @@ let loading=null,loadAgain=false;
 function load(){if(loading){loadAgain=true;return loading}
  loading=(async()=>{do{loadAgain=false;await loadOnce()}while(loadAgain)})().finally(()=>{loading=null});return loading}
 let houseWas=null;
-async function loadOnce(){
+async function loadOnce(){visitOk=false;
  const hk=[S.region,S.ruleset,S.faction].join();// another auction house: nothing from the last one may be left to fill gaps if a feed is down
- if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};T={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
+ if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};HDAYS=[];SINCE=null;T={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
  const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';const warn=[],src=[];
  try{await loadStatic()}catch(e){warn.push('Recipes: '+e.message)}
  const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of [...REC[p],...(RECX[p]||[])]){if(x.product)want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
@@ -35,8 +35,8 @@ async function loadOnce(){
   for(const r of it.rows){const id=r[0];if(!want.has(id))continue;if(P[id]&&r[ix('bkey')])continue;P[id]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')]}}
   meta.ts=(it.scanned||it.ts)*1000;src.push('Umbral');
   PB={};if(S.useBW&&S.faction!=='neutral'){try{const bw=await getJSON(`${API}/items?region=${S.region}&set=${set.set}&faction=neutral`);const bf=bw.fields,bx=k=>bf.indexOf(k);for(const r of bw.rows){const id=r[0];if(!want.has(id))continue;if(PB[id]&&r[bx('bkey')])continue;PB[id]={minp:r[bx('minp')],mkt:r[bx('mkt')],med:r[bx('med')],qty:r[bx('qty')]}}src.push('Blackwater')}catch(e){warn.push('Blackwater prices unavailable')}}
-  try{// 5 MB, and it only gains one entry a day: keep the last 9 days of each item, for up to 6 hours of the same day
-   const h=await kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const all=(await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`)).items||{},items={};for(const id in all)items[id]=all[id].slice(-9);return{items}},new Date(Date.now()).toISOString().slice(0,10));HALL=h.items||{};H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
+  try{// 5 MB, and it only gains one entry a day: keep the last 30 days of each item, for up to 6 hours of the same day
+   const h=await kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const got=await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`),all=got.items||{},items={};for(const id in all)items[id]=all[id].slice(-30);return{items,days:(got.days||[]).slice(-30)}},new Date(Date.now()).toISOString().slice(0,10)+' 30 days');HALL=h.items||{};HDAYS=(h.days||[]).map(t=>t*1000);H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
  }catch(e){warn.push('Umbral Market: '+e.message);P={}}
  try{const house=meta.house||({eu:{pvp:{alliance:110,horde:113,neutral:116}}}[S.region]?.[S.ruleset]?.[S.faction]);
   if(house){const m=await getJSON(`${TK}/api/m/${S.region}-2-${house}`);const fi=m.f,g=n=>fi.indexOf(n);TA={};for(const x of m.items)TA[x.id]={name:x.name,q:x.q,listed:x.o[g('listed')],exp:x.o[g('expired24')]||0,sell:x.sell||0,near:x.o[g('depth5')],ask:x.o[g('ask')],median:x.o[g('median')],vol:x.o[g('vol24')],sure:g('sure24')>=0?x.o[g('sure24')]:null};
@@ -66,6 +66,7 @@ async function loadOnce(){
  st.innerHTML=`<span class="dot ${stale?'load':'ok'}"></span>${stale?'<b class="w">Prices are '+ago+' min old</b> · ':''}${esc(S.region.toUpperCase())} ${esc(meta.label||S.ruleset)} ${S.faction==='neutral'?'Blackwater':S.faction[0].toUpperCase()+S.faction.slice(1)} · scan <b>${meta.ts?new Date(meta.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?'}</b>${ago!=null?` (${ago} min ago)`:''} · ${esc(src.join(' + '))}${fresh}${meta.ahlOff?` · <span class="w" title="AHledger didn't answer (${esc(meta.ahlOff)}). Prices still work from the other feeds. ${S.auto?'It is checked again every 2 minutes.':'Press Refresh prices to try again.'}">AHledger offline, using ${esc(src.filter(x=>x!=='Blackwater').join(' + '))}</span>`:''}`;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
+ visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
  renderAll();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);

@@ -73,7 +73,7 @@ check("dashboard: every panel fills, and a row opens its tab searched", async op
   const d = await open({ saved: { ...PLAIN, stars: { cooking: [9001] } } });
   assert.equal(await d.desk("S.tab"), "home");
   await d.page.waitForFunction(() => !/Loading Blackwater/.test(document.getElementById("homeP").innerText));
-  assert.equal(await d.page.locator(".hp").count(), 7);
+  assert.equal(await d.page.locator(".hp").count(), 8);
   const p = await d.page.locator(".hp").allInnerTexts();
   assert.match(p[0], /Bat Hachee/); assert.ok(!/Thick Test Armor/.test(p[0]), "an unlearned pattern is not under Crafting");
   await d.page.click('.hrow[data-go="cooking"]');
@@ -373,6 +373,80 @@ check("levelling: fits a phone, even with a wide font", async open => {
   await d.page.addStyleTag({ content: "*{font-family:Verdana,'DejaVu Sans',sans-serif!important}" });
   assert.ok(await d.page.locator("#lvMats .chip .w").count() > 0, "a long label to test with");
   assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
+/* the desk as it was at the last visit, hours ago: today's prices with some changed */
+const seedVisit = (d, hours, change) => d.desk(`(async()=>{await(visitQ=visitQ.then(async()=>{const v=await idbDo('readonly',s=>s.get('visit:'+houseWas));v.prev=null;v.cur.t-=${hours}*HOUR;(${change})(v.cur);await idbDo('readwrite',s=>s.put(v,'visit:'+houseWas))}));await load();await visitQ})()`);
+check("what's changed: compares prices with the last visit, using today's settings", async open => {
+  const d = await open({ saved: { ...PLAIN, stars: { cooking: [9001] } } });
+  assert.match(await d.page.locator(".hp").last().innerText(), /What's changed[\s\S]*Nothing to compare yet/);
+  // Bat Hachee was 500 and its meat 200: 500 x .95 - 440 = 35 a craft then, 900 x .95 - 240 = 615 now
+  await seedVisit(d, 20, "c=>{c.p[900001]=[500,500,500];c.p[12223]=[200,200,200]}");
+  const c = await d.desk("(c=>({n:c.crafts.map(x=>[x.r.product,x.o.p1,x.r.p1]),m:c.mats.map(m=>[m.id,m.d])}))(visitChanges())");
+  const bat = c.n.find(x => x[0] === 900001); near(bat[1], 35, "profit then"); near(bat[2], 615, "profit now"); assert.deepEqual(c.m, [[12223, -.5]]);
+  const t = await d.page.locator(".hp").first().innerText(); assert.match(t, /What's changed[\s\S]*Bat Hachee/); assert.match(t, /▼ 50%\s*cheaper/);
+  near(await d.desk("calc('cooking').find(r=>r.product===900001).p1"), 615, "today's prices are put back");
+  await d.desk("S.cut=50;renderAll()"); assert.equal(await d.desk("visitChanges().crafts.length>0&&visitChanges().crafts.every(x=>x.r.product===900001)"), true, "a new AH cut isn't a price change");
+  await d.page.click('#changes [data-item="12223"]'); assert.equal(await d.page.locator("#itemDlg[open] .pcbox").count(), 1);
+  assert.deepEqual(d.errors, []);
+});
+check("what's changed: a quick reload isn't a new visit, and each auction house has its own", async open => {
+  const d = await open({ saved: PLAIN });
+  await seedVisit(d, 3, "c=>{}"); assert.equal(await d.desk("SINCE"), null, "3 hours");
+  await seedVisit(d, 5, "c=>{}"); const at = await d.desk("SINCE.t"); assert.ok(at < await d.desk("Date.now()") - 4 * 36e5, "5 hours");
+  await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  assert.equal(await d.desk("visitQ.then(()=>SINCE.t)"), at, "the same visit after a reload");
+  assert.match(await d.page.innerText("#changes"), /has moved much/);
+  await d.desk("(async()=>{S.faction='horde';await load();await visitQ})()"); assert.equal(await d.desk("SINCE"), null, "Horde has no last visit");
+  await d.desk("(async()=>{S.faction='alliance';await load();await visitQ})()"); assert.equal(await d.desk("SINCE.t"), at);
+  await d.desk("(async()=>{visitOk=false;await markVisit()})()"); assert.equal(await d.desk("SINCE"), null, "nothing is compared on backup prices");
+});
+check("what's changed: a refresh that finds no prices leaves the last visit alone", async open => {
+  const d = await open({ saved: PLAIN }); await seedVisit(d, 5, "c=>{}");
+  await d.page.route(/umbralmarket|auctionhouse\.tk|ahledger/, r => r.abort());
+  await d.desk("(async()=>{await load();document.dispatchEvent(new Event('visibilitychange'));await visitQ})()");
+  assert.equal(await d.desk("Object.keys(P).length"), 0); assert.ok(await d.desk("idbDo('readonly',s=>s.get('visit:'+houseWas)).then(v=>Object.keys(v.cur.p).length>10&&Object.keys(v.prev.p).length>10)"));
+});
+check("what's changed: flips that are new or gone", async open => {
+  const d = await open({ saved: PLAIN });
+  await d.page.waitForFunction(() => window.__desk("flipTs>0")); await d.desk("visitQ");
+  const ids = await d.desk("bestFlips().map(r=>r.id)"); assert.ok(ids.length > 1);
+  await seedVisit(d, 20, `c=>{c.f.ids=c.f.ids.filter(i=>i!==${ids[0]}).concat(1);c.f.top=[1]}`);
+  assert.deepEqual(await d.desk("(c=>[c.fresh.map(r=>r.id),c.gone])(visitChanges())"), [[ids[0]], [1]]);
+  await d.desk("S.share=50"); assert.deepEqual(await d.desk("(c=>[c.fresh,c.gone])(visitChanges())"), [[], []], "not after changing a setting that picks them");
+});
+check("price chart: days line up, gaps stay gaps, and today is the live price", async open => {
+  const d = await open({ saved: PLAIN });
+  await d.desk("HALL[8172]=[[1,100,1,5],[1,200,1,5],null,[1,300,1,5],[1,200,1,5],[1,200,1,5],[1,200,1,5]];FA[8172].mkt=90;itemPanel(8172)");
+  const ds = await d.desk("priceDays(8172)"); assert.equal(ds.length, 7); assert.equal(ds[2].v, null); assert.equal(ds[6].v, 90); assert.equal(ds[6].t - ds[0].t, 6 * 864e5);
+  const n = await d.desk("priceNote(priceDays(8172))"); near(n.avg, 200, "average leaves out today and gaps"); assert.equal(n.text, "Cheapest in 7 days");
+  assert.equal((await d.page.getAttribute("#itemDlg .pcline", "d")).match(/M/g).length, 2, "the line breaks where none were listed");
+  const b = await d.page.locator("#itemDlg .pcbox").boundingBox(); await d.page.mouse.move(b.x + b.width - 2, b.y + 40); assert.match(await d.page.innerText(".pctip"), /Today: 90c/);
+  await d.page.mouse.move(b.x + b.width / 6, b.y + 40); assert.match(await d.page.innerText(".pctip"), /2s 0c.*5 listed/);
+  await d.page.focus("#itemDlg .pcbox"); for (let i = 0; i < 4; i++) await d.page.keyboard.press("ArrowLeft"); assert.match(await d.page.innerText(".pctip"), /none listed/);
+  assert.match(await d.desk("HALL[8172]=[[1,1,1,1]],priceChart(8172)"), /Not enough/); assert.deepEqual(d.errors, []);
+});
+check("skinning: leathers, the best use for each, and areas by skill", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "skin", farmSkin: false } });
+  assert.ok(await d.page.locator("#skinT tr[data-sk]").count() > 10);
+  // Thick Hide: 1000 x .95 = 950 raw. Cured: 5000 x .95 - 50 salt = 4700 from one hide
+  const r = await d.desk("skinRows().find(r=>r.id===8169)"); near(r.net, 950, "raw"); near(r.top.each, 4700, "cured"); assert.equal(r.top.r.product, 8172);
+  assert.match(await d.page.innerText('[data-sk="8169"]'), /Craft Cured Thick Hide/);
+  await d.desk("toggle('cross','leatherworking',9201);renderAll()"); assert.equal(await d.desk("skinRows().find(r=>r.id===8169).top"), null, "not with a recipe you don't have");
+  await d.page.click('[data-sk="8170"]'); assert.equal(await d.page.locator("#skinT .pcbox").count(), 1);
+  assert.deepEqual(await d.desk("[1,10,11,20,41,60,63].map(skinNeed)"), [1, 1, 10, 100, 205, 300, 300]);
+  await d.page.click('#skinView [data-v="places"]');
+  const as = await d.desk("skinAreas().map(a=>({s:a.skinGph,g:a.gph,n:a.skins.length,k:a.skill}))"); for (const a of as) assert.ok(a.n && a.s >= 0 && a.s <= a.g + .01 && a.k <= 300, JSON.stringify(a));
+  await d.page.fill("#skinSkill", "225"); const few = await d.page.locator("#spT tr[data-sp]").count(); assert.ok(few > 0 && few < as.length);
+  await d.page.locator("#spT tr[data-sp]").first().click(); assert.equal(await d.page.locator("#spT .mapbox").count(), 1);
+  await d.page.click('#spT [data-go="farm"]'); assert.equal(await d.desk("S.tab"), "farm"); assert.ok(await d.page.locator("#farmT tr.farmrow").count() >= 1);
+  await d.desk("itemPanel(8170)"); await d.page.locator('#itemDlg [data-go="skin"]').first().click(); assert.equal(await d.page.inputValue("#skinSkill"), "300"); assert.equal(await d.page.locator("#skinT tr[data-sk]").count(), 1);
+  assert.deepEqual(d.errors, []);
+});
+check("skinning: an open leather fits a phone", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "skin" }, size: [390, 844] });
+  await d.page.click('[data-sk="8170"] .caret'); const b = await d.page.locator("#skinT .pcbox").boundingBox();
+  assert.ok(b.x >= 0 && b.x + b.width <= 390, JSON.stringify(b)); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
 module.exports = checks;

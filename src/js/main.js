@@ -14,7 +14,7 @@ document.querySelectorAll('th[data-k]').forEach(th=>{th.tabIndex=0});
 // Every tab has its own link (#flips), so it can be bookmarked and the back button works
 const isTab=t=>!!t&&!!document.getElementById('t-'+t);
 function goTab(t,q){if(!isTab(t))return;S.tab=t;
- if(q!=null){const el=$(PROFS[t]?'q-'+t:{flips:'fq',vend:'vq',farm:'farmQ',fish:'fishQ',herb:'herbQ',mine:'mineQ'}[t]);if(el){el.value=q;el.dispatchEvent(new Event('input'))}}
+ if(q!=null){const el=$(PROFS[t]?'q-'+t:{flips:'fq',vend:'vq',farm:'farmQ',fish:'fishQ',herb:'herbQ',mine:'mineQ',skin:'skinQ'}[t]);if(el){el.value=q;el.dispatchEvent(new Event('input'))}}
  save();showTab();if(location.hash.slice(1)!==t)history.pushState(null,'','#'+t);renderTab();if(q!=null)scrollTo(0,0);
  if((t==='flips'||t==='home')&&!flipTs&&meta.bwHouse)loadFlips();if(t==='vend'&&S.vview==='sell'&&meta.ts)checkVendorSells(60);if(t==='home'&&meta.ts)checkVendorSells(12)}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.t)));

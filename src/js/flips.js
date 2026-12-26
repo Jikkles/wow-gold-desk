@@ -4,7 +4,7 @@ async function loadFlips(){if(!meta.bwHouse||S.faction==='neutral'){$('flipT').q
  try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.bwHouse}`);const fi=m.f,g=n=>fi.indexOf(n);TB={};for(const x of m.items)TB[x.id]={name:x.name,q:x.q,icon:x.icon,cls:x.cls,sub:x.sub,nc:x.nc,ask:x.o[g('ask')],near:x.o[g('depth5')],listed:x.o[g('listed')],median:x.o[g('median')]};flipTs=Date.now()}
  catch(e){$('hintF').textContent='Couldn\'t load Blackwater listings: '+e.message;return}
  const cats=[...new Set(Object.values(TB).map(x=>x.cls).filter(Boolean))].sort();const fc=$('fcat');const cur=S.fcat||'';fc.innerHTML='<option value="">All</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');fc.value=cur;
- renderFlips();if(S.tab==='home')renderHome()}
+ renderFlips();if(S.tab==='home')renderHome();if(visitOk)markFlips()}
 let _reag=null,_reagN=-1;function reagSet(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_reag&&_reagN===n)return _reag;_reag=new Set();for(const p in REC)for(const x of REC[p])for(const [r] of x.reagents)_reag.add(r);_reagN=n;return _reag}
 let _teach=null,_teachN=-1;function teachMap(){const n=Object.values(REC).reduce((s,a)=>s+a.length,0);if(_teach&&_teachN===n)return _teach;_teach={};for(const p in REC)for(const x of REC[p])for(const t of (x.taught_by||[]))_teach[t]={prof:p,name:x.name,rid:x.recipe};_teachN=n;return _teach}
 function isRecipe(r){return r.cat==='Recipe'||!!teachMap()[r.id]||/^(Pattern|Plans|Schematic|Formula|Recipe|Manual|Blueprint):/.test(r.name)}

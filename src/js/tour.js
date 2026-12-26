@@ -13,7 +13,7 @@ const TOUR=[
  {h:'Check how fresh the prices are',at:()=>$('status'),
   p:'The line at the top shows when your auction house was last scanned. Prices update by themselves when a new scan arrives, or press <b>Refresh prices</b>. No site is truly live, so check the price in game before you spend a lot.'},
  {part:'Use the tabs',h:'Dashboard: start here',tab:'home',at:()=>$('homeP'),
-  p:'The best of every other tab on one page: what to craft, flip, farm and fish right now. Click any line to go to it, press 🛒 to put it on your shopping list, or a panel\'s title to open its tab. <b>Worth learning</b> shows good recipes you haven\'t starred yet.'},
+  p:'The best of every other tab on one page: what to craft, flip, farm and fish right now. From your second visit, <b>What\'s changed</b> comes first, with the profits and prices that moved while you were away. Click any line to go to it, press 🛒 to put it on your shopping list, or a panel\'s title to open its tab. <b>Worth learning</b> shows good recipes you haven\'t starred yet.'},
  {h:'Craft tabs: what\'s worth making',tab:tourProf,at:()=>$('cards-'+tourProf()),
   p:'Each profession has its own tab. The cards at the top are the quick answer. In the table below, <b>Profit / day</b> matters most, because it counts how many you can really sell; the small range under it runs from a bad day to a good one. <b>Verdict</b> sums it up: Make, Thin (under 20% margin) or Skip. Click a heading to sort, or a row to see what each material costs.'},
  {h:'Craft tabs: tell it what you know',tab:tourProf,at:()=>$('tbl-'+tourProf()).closest('.tw'),
@@ -24,6 +24,8 @@ const TOUR=[
   p:'<b>Vendor → auction house</b> lists vendor goods that sell for more on the auction house. <b>Auction house → vendor</b> lists auctions going for less than a vendor pays: buy them, sell them to any vendor, and there\'s no waiting for a buyer.'},
  {h:'Mob farming: where to kill things',tab:'farm',at:()=>$('farmQ').closest('.filters'),
   p:'Areas ranked by <b>Steady gold / hour</b>, which leaves out rare lucky drops. Tick <b>I skin</b> if you do, and type your own <b>Kills / hour</b> once you\'ve timed yourself, because the starting number is a guess. Click an area for its map and drops.'},
+ {h:'Skinning: what to do with leather',tab:'skin',at:()=>$('skinView'),
+  p:'<b>Leathers</b> shows what each one sells for, where to skin it, and whether crafting something with it first pays more. <b>Where to skin</b> ranks areas by the leather alone. Click a leather for its price chart.'},
  {h:'Herbalism: what to pick',tab:'herb',at:()=>$('herbView'),
   p:'<b>Herbs</b> shows which ones sell and the best zone for each. <b>Farming routes</b> has a loop to run in each zone, drawn on its map. Put your Herbalism skill in the box to hide the ones you can\'t pick yet.'},
  {h:'Mining: what to dig up',tab:'mine',at:()=>$('mineView'),
@@ -37,7 +39,7 @@ const TOUR=[
  {h:'Shopping list: go and buy it',tab:'shop',at:()=>$('shopPick'),
   p:'Set how many of each recipe you want to craft. The list below adds up the materials, groups them by where to buy them, and says what to make first. Tick things off as you buy them, or fill in <b>Have</b> if you own some already. <b>Copy shopping list</b> gives you plain text to paste anywhere.'},
  {h:'Look up any item',at:()=>$('find').parentNode,
-  p:'Type a name in the box at the top (or press <b>/</b>) to see an item\'s prices, what makes it, what uses it, and where to farm or fish it. Handy when something drops and you wonder if it\'s worth selling.'},
+  p:'Type a name in the box at the top (or press <b>/</b>) to see an item\'s prices, a chart of the last 30 days, what makes it, what uses it, and where to farm or fish it. Handy when something drops and you wonder if it\'s worth selling.'},
 ];
 $('tourSteps').innerHTML=TOUR.map((s,i)=>`${s.part?`${i?'</ol>':''}<h3>${s.part}</h3><ol start="${i+1}">`:''}<li><h4>${s.h}</h4><p>${s.p}</p><button data-tour="${i}" aria-label="Show me: ${esc(s.h)}">Show me</button></li>`).join('')+'</ol>';
 let tourAt=-1,tourBar=false;

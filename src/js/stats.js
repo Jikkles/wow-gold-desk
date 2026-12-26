@@ -3,7 +3,7 @@
 // A ledger row is [day, kind, item id or type of cost, units, copper, times]. Kinds: s sold, b bought (a auction house, v vendor, t trade),
 // x other costs, i other income, c cancelled, e expired. TSM's sale prices already have the auction house's cut taken off.
 const DAY=864e5,STAT_SPANS=[7,14,30],STAT_SRC={flip:'Buying and reselling',found:'Farmed, looted or found'};
-let statSpan='7',statView='days',statSort={sold:{k:'profit',d:-1},spent:{k:'c',d:-1},unsold:{k:'dep',d:-1}};
+let statSpan='7',statView='days',statSort={sold:{k:'profit',d:-1},spent:{k:'c',d:-1},unsold:{k:'dep',d:-1},vs:{k:'mag',d:-1}};
 const statEnd=()=>localDay(TSM.at);
 const statDay=(t,o={weekday:'short',day:'numeric',month:'short'})=>new Date(t).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
 const gold0=c=>c==null?'–':`${c<0?'−':''}${Math.abs(c)<995000?+(Math.abs(c)/1e4).toFixed(1):Math.round(Math.abs(c)/1e4).toLocaleString('en-GB')}g`;
@@ -20,17 +20,29 @@ function statProject(h,span){const last=statEnd()-DAY,days=Object.keys(h.gold).m
  return{n,rate,inn,out,other:rate-(inn-out),at:d=>{const mid=h.money+rate*d,off=1.28*sd*Math.sqrt(d+d*d/n);return{mid:Math.max(0,mid),lo:Math.max(0,mid-off),hi:Math.max(0,mid+off)}}}}
 
 // ---------- what a sale really made ----------
-// Units you bought are taken to be the ones you sold first, at the average you paid. The rest were made, if you know a recipe for them,
-// from materials at the average you paid (or today's price for ones you never bought). Anything else was farmed or found, and cost nothing.
-function statCosts(h){const paid={},sold={},makes={};for(const [,k,id,q,c] of h.led){const to=k[0]==='b'?paid:k[0]==='s'?sold:null;if(to){const x=to[id]=to[id]||{q:0,c:0};x.q+=q;x.c+=c}}
- for(const p in REC)for(const x of REC[p])if(x.product&&h.recipes[x.spell])(makes[x.product]=makes[x.product]||[]).push([p,x]);
- const memo={},craft=(id,seen)=>{let best=null;for(const [p,x] of makes[id]||[]){let c=0;for(const [r,q] of x.reagents){const u=unit(r,seen);if(u==null){c=null;break}c+=u*q}
-   if(c==null)continue;c/=(x.qty||1)*(PROFS[p].mc&&!NO_MC.has(x.recipe)?1+Math.max(0,+S.mc||0)/100:1);if(!best||c<best.c)best={c,p}}return best};
- const unit=(id,seen)=>{if(memo[id]!==undefined)return memo[id];if(paid[id])return memo[id]=paid[id].c/paid[id].q;const b=seen.includes(id)?null:craft(id,[...seen,id]);return b?b.c:priceOf(id)};
- return id=>{const s=sold[id],part=paid[id]?Math.min(1,paid[id].q/s.q):0,parts=[];if(part)parts.push({src:'flip',part,c:paid[id].c/paid[id].q});
-  if(part<1){const b=craft(id,[id]);parts.push(b?{src:b.p,part:1-part,c:b.c}:makes[id]?{src:makes[id][0][0],part:1-part,c:null}:{src:'found',part:1-part,c:0})}return parts}}
-function statSold(h,rows){const cost=statCosts(h),by={};for(const [,k,id,q,c,t] of rows){if(k[0]!=='s')continue;const x=by[id]=by[id]||{id:+id,q:0,c:0,n:0,vend:0};x.q+=q;x.c+=c;x.n+=t;if(k==='sv')x.vend+=q}
- return Object.values(by).map(x=>{const parts=cost(x.id),known=parts.every(p=>p.c!=null);return{...x,each:x.c/x.q,parts,profit:known?x.c-parts.reduce((t,p)=>t+p.part*p.c*x.q,0):null,name:statName(x.id)}})}
+// Goes through the ledger in order. What you buy goes in a pile, and each sale takes from it, oldest first: the item itself if you'd bought
+// some, else the materials for it if you know a recipe. Prices move a lot in a month, so once a pile runs out a material costs what the
+// auction house asked that day, not what you once paid (or what it took to make, if that was cheaper). Anything you neither bought nor can
+// make was farmed or found, and cost nothing. So was anything that also drops or is skinned, unless making it was cheaper than buying it.
+function marketOn(id,day){const h=HALL[id],off=h?HDAYS.length-h.length:0;let v=null;if(h){const i=Math.max(0,Math.round((day-HDAYS[off])/DAY));for(let j=Math.min(i,h.length-1);j>=0&&v==null;j--)if(h[j]&&h[j][1]>0)v=h[j][1]}
+ v=v??ahOf(id);const sold=vend(id);return v==null?sold:sold==null?v:Math.min(v,sold)}
+let statMemo={};
+function statCosts(h){const at=[h,h.led.length,FA,HALL,S.mc,disc(),Object.values(REC).flat().length];if(statMemo.at&&at.every((x,i)=>x===statMemo.at[i]))return statMemo.by;
+ const makes={},pile={},by=new Map(),yld=(p,x)=>(x.qty||1)*(PROFS[p].mc&&!NO_MC.has(x.recipe)?1+Math.max(0,+S.mc||0)/100:1);
+ for(const p in REC)for(const x of REC[p])if(x.product&&h.recipes[x.spell]){const c=x.reagents.reduce((t,[r,q])=>t+(priceOf(r)??1e9)*q,0)/yld(p,x);if(!makes[x.product]||c<makes[x.product].c)makes[x.product]={p,x,c}}
+ // what one costs to make at that day's prices, without touching the piles
+ const making=(id,day,seen=[])=>{const m=makes[id];if(!m||seen.includes(id))return Infinity;return m.x.reagents.reduce((t,[r,n])=>t+n*Math.min(marketOn(r,day)??Infinity,making(r,day,[...seen,id])),0)/yld(m.p,m.x)};
+ const cheap=(id,day,seen)=>making(id,day,seen)<(marketOn(id,day)??Infinity)*.95,farmed=new Set([...Object.keys(SKIN_ITEMS),...FARM.flatMap(a=>a.drops.map(d=>d.id)),...FISHI.map(f=>f[0])].map(Number));
+ const take=(id,q)=>{let got=0,c=0;const l=pile[id]||[];while(l.length&&got<q-1e-9){const n=Math.min(l[0][0],q-got);got+=n;c+=n*l[0][1];if((l[0][0]-=n)<1e-9)l.shift()}return[got,c]};
+ const craft=(id,q,day,seen)=>{const {p,x}=makes[id];let c=0;for(const [r,n] of x.reagents){const u=need(r,n*q/yld(p,x),day,[...seen,id]);c=c==null||u==null?null:c+u}return c};
+ const need=(id,q,day,seen)=>{const [got,c]=take(id,q),left=q-got;if(left<1e-9)return c;if(cheap(id,day,seen)){const u=craft(id,left,day,seen);return u==null?null:c+u}const u=marketOn(id,day);return u==null?null:c+u*left};
+ // a day's purchases come before its sales
+ for(const r of [...h.led].sort((a,b)=>a[0]-b[0]||(a[1][0]==='b'?0:1)-(b[1][0]==='b'?0:1))){const [day,k,id,q,c]=r;if(k[0]==='b')(pile[id]=pile[id]||[]).push([q,c/q]);if(k[0]!=='s')continue;
+  const [got,cost]=take(id,q),left=q-got,parts=[];if(got)parts.push({src:'flip',q:got,c:cost});if(left>1e-9)parts.push(makes[id]&&(!farmed.has(+id)||cheap(id,day,[]))?{src:makes[id].p,q:left,c:craft(id,left,day,[])}:{src:'found',q:left,c:0});by.set(r,parts)}
+ statMemo={at,by};return by}
+function statSold(h,rows){const cost=statCosts(h),by={};for(const r of rows){const [,k,id,q,c,t]=r;if(k[0]!=='s')continue;const x=by[id]=by[id]||{id:+id,q:0,c:0,n:0,vend:0,src:{}};x.q+=q;x.c+=c;x.n+=t;if(k==='sv')x.vend+=q;
+  for(const p of cost.get(r)){const s=x.src[p.src]=x.src[p.src]||{q:0,c:0};s.q+=p.q;s.c=p.c==null||s.c==null?null:s.c+p.c}}
+ return Object.values(by).map(({src,...x})=>{const parts=Object.entries(src).map(([s,p])=>({src:s,part:p.q/x.q,c:p.c==null?null:p.c/p.q})),known=parts.every(p=>p.c!=null);return{...x,each:x.c/x.q,parts,profit:known?x.c-parts.reduce((t,p)=>t+p.part*p.c*x.q,0):null,name:statName(x.id)}})}
 const statSrc=s=>STAT_SRC[s]||PROFS[s].label;
 function statSources(sold){const by={};for(const x of sold)for(const p of x.parts)if(p.c!=null)by[p.src]=(by[p.src]||0)+p.part*(x.c-p.c*x.q);return Object.entries(by).map(([s,v])=>({s,v})).sort((a,b)=>b.v-a.v)}
 // an item nobody lists right now has no name in the price feeds
@@ -102,7 +114,7 @@ function renderWorth(h,card){const show=!!tsmHere('stock')&&!!meta.ts;$('statWor
 const LATELY=14;
 function itemSales(id){const h=tsmHere();if(!h||TSM.v!==TSM_V)return null;const all=h.led.filter(r=>+r[2]===id&&r[1]==='sa');if(!all.length)return null;
  const sum=rs=>rs.reduce((t,r)=>({q:t.q+r[3],c:t.c+r[4]}),{q:0,c:0}),by={};for(const r of all){const x=by[r[0]]=by[r[0]]||{t:r[0],q:0,c:0};x.q+=r[3];x.c+=r[4]}
- const cut=1-Math.max(0,+S.cut||0)/100,sell=askOf(id)?sellAt(id,FA[id])*cut:null,parts=statCosts(h)(id),paid=parts.every(p=>p.c!=null)?parts.reduce((t,p)=>t+p.part*p.c,0):null;
+ const cut=1-Math.max(0,+S.cut||0)/100,sell=askOf(id)?sellAt(id,FA[id])*cut:null,parts=statSold(h,all)[0].parts,paid=parts.every(p=>p.c!=null)?parts.reduce((t,p)=>t+p.part*p.c,0):null;
  // what one costs to make today, by the cheapest recipe you know
  let make=null;for(const p in REC){const own=REC[p].filter(x=>x.product===id&&h.recipes[x.spell]);for(const r of own.length?calc(p,own):[])if(r.cost!=null&&(make==null||r.cost/r.yld<make))make=r.cost/r.yld}
  const t=sum(all),l=sum(all.filter(r=>r[0]>statEnd()-LATELY*DAY)),each=t.c/t.q;
@@ -111,6 +123,16 @@ function itemSalesHtml(id){const s=itemSales(id);if(!s)return'';const num=n=>n.t
  const drop=s.now!=null&&s.was>0&&s.now<s.was*.75,note=s.now==null||s.was==null?'':s.now<=0?'<p class="w">At today\'s prices, making it to sell loses money.</p>':drop?`<p class="w">You'd make ${Math.round((1-s.now/s.was)*100)}% less on each today than you have on average.</p>`:s.was>0&&s.now>s.was*1.25?`<p class="g">You'd make ${Math.round((s.now/s.was-1)*100)}% more on each today than you have on average.</p>`:'';
  return `<h4>Your sales of it</h4><table class="facts">${line('Sold so far',`${num(s.q)} at ${coin(s.each)} each`)}${s.late&&s.late.q<s.q?line(`Last ${LATELY} days`,`${num(s.late.q)} at ${coin(s.late.each)} each`):''}${s.sell==null?'':line('You\'d get today',coin(s.sell)+' each')}${s.was==null?'':line('Profit each, on average',coin(s.was))}${s.now==null?'':line('Profit each, today',coin(s.now))}</table>${note}`
   +(s.days.length<3?'':lineChart('item',s.days.map(d=>({t:d.t,v:d.v,tip:`${statDay(d.t)}: <b>${plain(d.v)}</b> each <span class="m">${num(d.q)} sold</span>`})),{from:lo*.9,height:110,money:plain,label:`What you got for each by day, from ${plain(s.days[0].v)} to ${plain(s.days[s.days.length-1].v)}.`}))+'<p class="m" style="font-size:12px;margin:6px 0 0">From TSM, after the auction house cut. Profit is an estimate.</p>'}
+
+// ---------- better or worse than before ----------
+// 7 or 30 full days against the ones before them, or a single day against the day before. Today only counts when it's the day picked
+function statCompare(h){const end=statEnd(),one=statSpan[0]==='d',n=one?1:+statSpan;if(!n)return{why:'Pick 7 days, 30 days or a single day above to compare it with the time before.'};
+ const to=one?statRange(h)[1]:end-DAY,now=[to-(n-1)*DAY,to],was=[now[0]-n*DAY,now[0]-DAY],first=h.led.reduce((m,r)=>Math.min(m,r[0]),end);
+ if(was[0]<first)return{why:`There isn't enough history yet: this needs TSM data from ${statDay(was[0])}, and yours starts on ${statDay(first)}.`};
+ const part=([a,b])=>{const rows=h.led.filter(r=>r[0]>=a&&r[0]<=b),sold=statSold(h,rows);return{sum:statSum(rows),sold,src:statSources(sold),made:sold.reduce((t,x)=>t+(x.profit||0),0)}},A=part(was),B=part(now);
+ const join=(a,b,key,mk)=>[...new Set([...a,...b].map(x=>x[key]))].map(k=>mk(k,a.find(x=>x[key]===k),b.find(x=>x[key]===k)));
+ const items=join(A.sold,B.sold,'id',(id,a,b)=>{const pa=a?a.profit:0,pb=b?b.profit:0;return pa==null||pb==null?null:{id,name:statName(id),was:pa,now:pb,ch:pb-pa,mag:Math.abs(pb-pa),qa:a?a.q:0,qb:b?b.q:0}}).filter(Boolean);
+ return{now,was,n,A,B,items,src:join(A.src,B.src,'s',(s,a,b)=>({name:statSrc(s),was:a?a.v:0,now:b?b.v:0,ch:(b?b.v:0)-(a?a.v:0)})).sort((x,y)=>Math.abs(y.ch)-Math.abs(x.ch))}}
 
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
@@ -141,13 +163,19 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
  const known=sold.filter(x=>x.profit!=null),made=known.reduce((t,x)=>t+x.profit,0),best=[...known].sort((a,b)=>b.profit-a.profit)[0],a=v=>one?'':` · ${gold0(v/days)} a day`;
  $('statCards').innerHTML=card('Money in',gold0(s.inn),`${num(s.n)} auction${s.n===1?'':'s'} sold${a(s.inn)}`)+card('Money out',gold0(s.out),`${spent.length?'most on '+esc([...spent].sort((x,y)=>y.c-x.c)[0].name):'nothing spent'}${a(s.out)}`)
   +card('In minus out',`<span class="${s.net<0?'w':'g'}">${s.net>0?'+':''}${gold0(s.net)}</span>`,'only what TSM records')+card('Profit on what you sold, estimated',`<span class="${made<0?'w':'g'}">${gold0(made)}</span>`,best&&best.profit>0?`most from ${esc(best.name)}, ${gold0(best.profit)}`:'nothing sold');
- document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent','unsold'])$('stat-'+v).hidden=v!==statView;
+ document.querySelectorAll('#statView button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===statView));for(const v of ['days','sold','spent','unsold','vs'])$('stat-'+v).hidden=v!==statView;
  if(statView==='days'){$('statChart').innerHTML=one?'':statBars(h,from,to);const list=[];for(let t=to;t>=from;t-=DAY)list.push({t,...statSum(rows.filter(r=>r[0]===t)),gold:h.gold[t]});
   statTable('statDayT',[['','Day',r=>`<button class="lk" data-day="${r.t}">${label(r.t)}</button>`],['','Auctions sold',r=>num(r.n)],['','Money in',r=>gold0(r.inn)],['','Money out',r=>gold0(r.out)],['','In minus out',r=>`<span class="${r.net<0?'w':r.net>0?'g':'m'}">${r.net>0?'+':''}${gold0(r.net)}</span>`],['','Gold at the end',r=>gold0(r.gold)]],list,null,'Nothing here.')}
  const item=r=>`<div class="nm">${icon(r.id,1)}<button class="lk" data-item="${+r.id}">${esc(r.name)}</button></div>`;
  if(statView==='sold'){const top=Math.max(1,...src.map(x=>Math.abs(x.v)));$('statSrc').innerHTML=src.length?`<h3>Where the profit came from</h3>${src.map(x=>`<div class="stsrc"><span>${esc(statSrc(x.s))}</span><span class="sttrack"><i class="${x.v<0?'neg':''}" style="width:${(Math.abs(x.v)/top*100).toFixed(1)}%"></i></span><b class="${x.v<0?'w':''}">${gold0(x.v)}</b></div>`).join('')}`:'';
   statTable('statSoldT',[['name','Item',item],['q','Units sold',r=>num(r.q)+(r.vend?`<small class="m" style="display:block">${r.vend===r.q?'all':num(r.vend)} to a vendor</small>`:'')],['n','Sales',r=>num(r.n)],['c','Money in',r=>coin(r.c),'After the auction house cut'],['each','Each',r=>coin(r.each)],['profit','Profit, estimated',r=>r.profit==null?'<span class="m" title="A material has no price">–</span>':coin(r.profit),'Money in, less what the units cost you to buy or make'],['','How you got it',r=>`<span class="m">${r.parts.map(p=>esc(statSrc(p.src))).join(', ')}</span>`]],sold,statSort.sold,'Nothing sold.')}
  if(statView==='spent')statTable('statSpentT',[['name','What on',r=>r.item?item(r):`<div class="nm"><span class="ico sm"></span><b>${esc(r.name)}</b></div>`],['q','Units bought',r=>r.item?num(r.q):'<span class="m">–</span>'],['c','Spent',r=>coin(r.c)],['each','Each',r=>coin(r.each)],['','From',r=>!r.item?'':`<span class="m">${[r.q>r.v+r.t?'auction house':'',r.v?'vendor':'',r.t?'trade':''].filter(Boolean).join(', ')}</span>`]],spent,statSort.spent,'Nothing spent.');
+ if(statView==='vs'){const v=statCompare(h),days=([a,b])=>a===b?statDay(a):`${dayText(a)} to ${dayText(b)}`,ch=(x,money=coin)=>`<span class="${x<0?'w':x>0?'g':'m'}">${x>0?'+':''}${money(x)}</span>`;$('statVsP').textContent=v.why||`${days(v.now)}, against ${days(v.was)}.`;$('statVs').hidden=!!v.why;
+  if(!v.why){const c=(l,a,b,good=1)=>card(l,gold0(b),`<span class="${(b-a)*good<0?'w':b===a?'':'g'}">${b===a?'the same as':`${gold0(Math.abs(b-a))} ${b<a?'less':'more'} than`} before</span> · was ${gold0(a)}`);
+   $('statVsCards').innerHTML=c('Money in',v.A.sum.inn,v.B.sum.inn)+c('Money out',v.A.sum.out,v.B.sum.out,0)+c('Profit on what you sold, estimated',v.A.made,v.B.made);
+   const cols=[['was','Profit before',r=>coin(r.was)],['now','Profit now',r=>coin(r.now)],['ch','Change',r=>ch(r.ch)]],flat=l=>l.map(([,...c])=>['',...c]);
+   statTable('statVsSrcT',[['','Where it came from',r=>esc(r.name)],...flat(cols)],v.src,null,'Nothing sold.');
+   statTable('statVsT',[['name','Item',item],['qa','Sold before',r=>num(r.qa)],['qb','Sold now',r=>num(r.qb)],...cols],v.items,statSort.vs,'Nothing sold.')}}
  if(statView==='unsold'){const all=statUnsold(rows),u=all.reduce((t,x)=>({sa:t.sa+x.sa,lost:t.lost+x.lost,dep:t.dep+(x.dep||0)}),{sa:0,lost:0,dep:0}),list=all.filter(x=>x.lost);
   $('statUnsoldP').innerHTML=!list.length?'':`Of every 100 units listed, <b>${Math.round(u.sa/(u.sa+u.lost)*100)}</b> sold and the rest were cancelled or expired. ${DEP[S.listH]?`That lost about <b>${gold0(u.dep)}</b> in deposits, if you listed for ${S.listH} hours (<b>List for</b>, in Settings).`:'Pick how long you <b>List for</b> in Settings to see what that cost in deposits.'}`;
   const share=r=>`<span class="${r.rate<.1?'w':''}">${r.rate>0&&r.rate<.01?'under 1':Math.round(r.rate*100)}%</span>`;

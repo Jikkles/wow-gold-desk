@@ -809,9 +809,30 @@ check("My sales: an item's panel shows what you've got for it, and whether it st
   assert.equal(await d.page.locator("#itemBody .lcbox").count(), 1); assert.match(await d.page.innerText("#itemBody"), /Last 14 days\s*30 at 10s/);
   await d.desk("itemPanel(14047)"); assert.ok(!/Your sales/.test(await d.page.innerText("#itemBody")), "never sold"); assert.deepEqual(d.errors, []);
 });
+check("My sales: compares with the time before, biggest change first", async open => {
+  const d = await open({ saved: { ...PLAIN, mc: 0 } }); await ledgerLoad(d); await d.page.click("#statTab"); await d.page.click("#statView [data-v=vs]");
+  assert.match(await d.page.innerText("#statVsP"), /enough history yet/); await d.page.click("#statSpan [data-s=all]"); assert.match(await d.page.innerText("#statVsP"), /Pick 7 days/);
+  // the 24th against the 23rd: 20 of 900001 (17200 profit) after none; 5 of 8172 (1100) and 4 of 2592 (132) after which there were none
+  await d.page.click("#statSpan [data-s=d1]"); const v = await d.desk("statCompare(tsmHere())"); near(v.B.made, 17200, "now"); near(v.A.made, 1232, "before");
+  const by = Object.fromEntries(v.items.map(x => [x.id, x.ch])); near(by[900001], 17200, "up"); near(by[8172], -1100, "down"); assert.match(await d.page.innerText("#statVsT tbody tr:first-child"), /Bat Hachee/);
+  assert.match(await d.page.innerText("#statVsCards"), /2\.2g[\s\S]*more than before/);
+  // 7 full days, once there's history: 18 to 24 Dec against 11 to 17 Dec
+  await d.desk("tsmHere().led.push([statEnd()-8*DAY,'sv',2592,10,500,1],[statEnd()-14*DAY,'sv',2592,1,50,1],[statEnd(),'sv',2592,1,7777,1]);statSpan='7';renderStats()"); const w = await d.desk("statCompare(tsmHere())");
+  assert.match(await d.page.innerText("#statVsP"), /18 Dec to 24 Dec, against 11 Dec to 17 Dec/); near(w.A.sum.inn, 550, "before"); near(w.B.sum.inn, 23632, "today is left out"); assert.deepEqual(d.errors, []);
+});
+check("My sales: a sale costs what you'd paid by then, and that day's price once it runs out", async open => {
+  const d = await open({ saved: { ...PLAIN, mc: 0 } }); await ledgerLoad(d); const p = "statSold(tsmHere(),tsmHere().led).find(x=>x.id===900001).profit";
+  near(await d.desk(p), 17200, "as bought"); await d.desk("tsmHere().led.push([statEnd(),'ba',12223,100,900000,1]);0"); near(await d.desk(p), 17200, "a dear purchase after the sale changes nothing");
+  // 40 more, earlier on the same day as the sale: 120 of 12223 needed and only 100 bought, so 20 cost the 300 it was listed at on that day
+  await d.desk("tsmHere().led.push([statEnd()-DAY,'sa',900001,40,40000,1]);HALL={...HALL,[12223]:HALL[12223].map((x,i,a)=>HDAYS[HDAYS.length-a.length+i]===statEnd()-DAY?[300,300,300,9]:x)};0");
+  near(await d.desk(p), 62000 - 100 * 100 - 20 * 300 - 60 * 40, "ran out");
+  // Runecloth drops from mobs, so knowing a dear way to make it doesn't make it crafted
+  await d.desk("REC.cooking.push({recipe:1,spell:77,name:'x',product:14047,qty:1,reagents:[[12223,50]]});tsmHere().recipes[77]=1;tsmHere().led.push([statEnd(),'sa',14047,10,4000,1]);0");
+  assert.deepEqual(await d.desk("(x=>[x.parts[0].src,x.profit])(statSold(tsmHere(),tsmHere().led).find(x=>x.id===14047))"), ["found", 4000]); assert.deepEqual(d.errors, []);
+});
 check("My sales: fits a phone in every view", async open => {
   const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");
-  for (const v of ["days", "sold", "spent", "unsold"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
+  for (const v of ["days", "sold", "spent", "unsold", "vs"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }
   assert.deepEqual(d.errors, []);
 });
 check("TSM: its window fits a phone", async open => {

@@ -36,18 +36,21 @@ const houseName=()=>S.faction==='horde'?'Horde':'Alliance';
 function priceOf(id,prof){if(prof==='leatherworking'&&S.ownSalt&&id===REFINED){const d=ahOf(DEEPROCK);if(d!=null)return d}const v=vend(id),a=ahOf(id);if(v!=null)return a!=null&&a<v?a:v;return a}
 function avg7(id){const h=H[id];if(!h)return null;const k=S.basis==='minp'?0:S.basis==='med'?2:1;const prev=h.slice(-8,-1).filter(Boolean).map(x=>x[k]).filter(x=>x>0);return prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null}
 function sig(id){const p=ahOf(id),a=avg7(id);return p&&a?(p-a)/a:null}
-// Units sold a day at your own auction house: its average over 7 full days if there is one (see sales.js), else the last 24 hours.
-// all: everything counted as sold. sure: only what's certain, which misses many real sales. TSM's figure averages every
-// house in the region and runs far lower, so it's only used if picked, or when nothing else has any
-const lastDay=id=>{const t=T[id]||TA[id]||{};return ownOf(id,'day')||{all:t.vol??null,sure:t.sure??null}};
+// Units sold a day at your own auction house: its average over 7 full days if this browser has one (see sales.js), else the last 24 hours.
+// all: everything tk.gg counts as sold. sure: only what it could confirm, which misses many real sales. TSM's figure averages every
+// house in the region and runs far lower, so it's only used if picked, or when tk.gg has nothing
+const lastDay=id=>{const t=T[id]||TA[id]||{};return{all:t.vol??null,sure:t.sure??null}};
 const soldIn=x=>S.sales==='sure'&&x.sure>0?x.sure:x.all;
-function salesOf(id){const tsm=(P[id]||FA[id]||{}).spd??null,day=lastDay(id),w=S.sales==='day'?null:weekOf(id);
+function salesOf(id){const tsm=(P[id]||FA[id]||{}).spd??null,day=lastDay(id),w=S.sales==='day'?null:WK[id];
  if(S.sales==='tsm'&&tsm!=null)return{v:tsm,est:false,from:'region',sure:null};
- const x=w||day,v=soldIn(x);if(v==null)return{v:tsm,est:tsm!=null,from:'region',sure:null};
+ const x=w||day,v=soldIn(x);if(v==null&&AHS[id])return{v:AHS[id],est:false,from:'ahl',sure:null};if(v==null)return{v:tsm,est:tsm!=null,from:'region',sure:null};
  return{v,est:v>0&&!(x.sure>0),from:w?'week':'day',sure:x.sure>0?x.sure:null}}
 const avgSold=id=>salesOf(id).v??0;
 // beside a sales figure that's the region's average because there's none for your own house
 const REGION_AVG='<small class="w" style="display:block" title="No sales data for your auction house, so this is the average of every house in the region. It usually runs far too low">region avg</small>';
+// and one worked out from AHledger's table (see ahlSales)
+const AHL_EST='<small class="m" style="display:block" title="Estimated from AHledger\'s figures for your auction house over 7 days. Usually within twice the real number">AHledger est.</small>';
+const soldMark=id=>S.sales!=='tsm'&&salesOf(id).from==='ahl'?AHL_EST:regionMark(id);
 const regionMark=id=>{const s=salesOf(id);return S.sales!=='tsm'&&s.v!=null&&s.from==='region'?REGION_AVG:''};
 // when a feed that's down is tried again
 const triedAgain=()=>S.auto?'It\'s checked again every 2 minutes.':'Press Refresh prices to try again.';

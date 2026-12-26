@@ -27,5 +27,5 @@ if(!S.v7){for(const p in PROFS)S.sort[p]={k:'p100',d:-1};S.v7=1}
 if(!S.v8){S.sales={sure:'avg',house:'day'}[S.sales]||S.sales;S.v8=1}
 if(!S.v2){for(const p in S.view)if(S.view[p]==='mine')S.view[p]='all';S.v2=1}
 const save=()=>{try{localStorage.setItem('jikkygolddesk',JSON.stringify(S))}catch(e){}};
-let WK={},HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),RECX={},PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
+let WK={},AHS={},HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),RECX={},PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
 

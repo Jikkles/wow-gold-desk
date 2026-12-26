@@ -1,4 +1,4 @@
-const API='https://umbralmarket.com/api/forever/v1',TK='https://auctionhouse.tk.gg',AHL='https://api.ahledger.com/v1',COUNTS='https://raw.githubusercontent.com/Jikkles/wow-gold-desk/data/sales';
+const API='https://umbralmarket.com/api/forever/v1',TK='https://auctionhouse.tk.gg',AHL='https://api.ahledger.com/v1';
 const PROFS={cooking:{label:'Cooking',mc:true,ico:'inv_misc_food_15'},first_aid:{label:'First Aid',ico:'spell_holy_sealofsacrifice'},leatherworking:{label:'Leatherworking',ico:'inv_misc_armorkit_17'},alchemy:{label:'Alchemy',ico:'trade_alchemy'},tailoring:{label:'Tailoring',ico:'trade_tailoring'},blacksmithing:{label:'Blacksmithing',ico:'trade_blacksmithing'},engineering:{label:'Engineering',ico:'trade_engineering'},enchanting:{label:'Enchanting',ico:'trade_engraving'}};
 // recipe id -> cooldown hours (Wowhead Forever spell data)
 const CDH={10487:95,9943:23,9945:23,9944:23,9946:23,9950:23,9947:23,9948:23,9949:23,9840:47,59405:47,13146:1/6,6020:1,6021:1};

@@ -7,6 +7,11 @@ async function ahlTable(tries=3,opt={}){const end=Date.now()+8000;let err;
   catch(e){err=e.name==='AbortError'?new Error('timed out'):e;if(e.stop)break}finally{clearTimeout(tm)}
   if(i<tries-1)await new Promise(r=>setTimeout(r,700*(i+1)))}
  throw err||new Error('timed out')}
+// AHledger's ninth column isn't documented, but a seventh of it tracks what a house really sells a day. Checked on 26 Dec 2026 against
+// tk.gg's counts for EU PvP Alliance and a separate project's for two US houses: from 200 a day it's typically within 1.3 to 1.8 times
+// the real figure (the region's average was 8 to 11 times too low). It runs several times too high for slower sellers and gear, so not those
+const AHS_LEAST=200;
+function ahlSales(lines){AHS={};for(const l of lines.slice(1)){const f=l.split(':'),v=+f[8]/7,x=FA[f[0]];if(v>=AHS_LEAST&&x&&x.cls!=null&&!NC.has(x.cls))AHS[f[0]]=Math.round(v)}}
 function initStars(prof){if(!S.jik){S.stars[prof]=S.stars[prof]||[];return}if(prof==='cooking'&&S.stars.cooking&&!S.favV7){const ids=REC.cooking.filter(x=>x.name==='Prehistoric Pulled Raptor').map(x=>x.recipe);if(ids.length){S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];if(S.cross.cooking)S.cross.cooking=S.cross.cooking.filter(r=>!ids.includes(r));S.favV7=1;save()}}
 if(prof==='cooking'&&S.stars.cooking&&!S.favV6){const ids=REC.cooking.filter(x=>x.name==='Flank au Poivre').map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];if(S.cross.cooking)S.cross.cooking=S.cross.cooking.filter(r=>!ids.includes(r));S.favV6=1;save()}
 if(prof==='cooking'&&S.stars.cooking&&!S.favV5){const ids=REC.cooking.filter(x=>FAVC.has(x.name)).map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];S.favV5=1;save()}if(S.stars[prof])return;S.stars[prof]=REC[prof].filter(x=>(FAV[prof]||[]).includes(x.name)).map(x=>x.recipe);save()}
@@ -24,7 +29,7 @@ function load(){if(loading){loadAgain=true;return loading}
 let houseWas=null;
 async function loadOnce(){visitOk=false;bwAsked=null;
  const hk=[S.region,S.ruleset,S.faction].join();// another auction house: nothing from the last one may be left to fill gaps if a feed is down
- if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};HDAYS=[];SINCE=null;T={};WK={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
+ if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};HDAYS=[];SINCE=null;T={};WK={};AHS={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
  const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';const warn=[],src=[];
  try{await loadStatic()}catch(e){warn.push('Recipes: '+e.message)}
  const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of [...REC[p],...(RECX[p]||[])]){if(x.product)want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
@@ -33,7 +38,7 @@ async function loadOnce(){visitOk=false;bwAsked=null;
   const hs=await kept('houses:'+S.region,0,()=>getJSON(`${API}/houses?region=${S.region}`));const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);if(!set)throw new Error('no '+S.ruleset+' house');
   meta={set:set.set,house:set.houses[S.faction],label:set.label,umHouse:set.scanned&&set.scanned[S.faction]?set.scanned[S.faction]*1000:null};
   const it=await getJSON(`${API}/items?region=${S.region}&set=${set.set}&faction=${S.faction}`);const f=it.fields,ix=k=>f.indexOf(k);P={};
-  FA={};for(const r of it.rows){if(!r[ix('bkey')])FA[r[0]]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')]}}
+  FA={};for(const r of it.rows){if(!r[ix('bkey')])FA[r[0]]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')],cls:r[ix('cls')]}}
   meta.bwHouse=set.houses.neutral;
   for(const r of it.rows){const id=r[0];if(!want.has(id))continue;if(P[id]&&r[ix('bkey')])continue;P[id]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')]}}
   meta.ts=(it.scanned||it.ts)*1000;src.push('Umbral');
@@ -60,7 +65,7 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  meta.ahlTs=null;meta.ahlOff=null;
  if(S.faction!=='neutral'&&Object.keys(P).length){try{
   const txt=await ahlTable();const L=txt.split('\n');const hd=L[0].split('|');
-  const ts=(+hd[2])*1000;meta.ahlTs=ts;src.push('AHledger');
+  const ts=(+hd[2])*1000;meta.ahlTs=ts;src.push('AHledger');ahlSales(L);
   if(ts>(meta.ts||0)+60000){
    const apply=(dst,id,mn,md,q)=>{const d=dst[id];if(!d)return;d.minp=mn;if(md)d.med=md;if(q!=null)d.qty=q;if(d.mkt!=null){if(d.mkt<mn)d.mkt=mn;if(md&&d.mkt>md)d.mkt=md}};
    for(let i=1;i<L.length;i++){const f=L[i].split(':');if(f.length<4)continue;const id=+f[0],md=+f[1],mn=+f[2],q=+f[3];if(!mn)continue;apply(P,id,mn,md,q);apply(FA,id,mn,md,q)}
@@ -68,9 +73,9 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  }catch(e){meta.ahlOff=e.message||'no answer'}}
  // how many sit near the lowest price and what comes next, where tk.gg saw the same lowest price
  for(const all of [P,FA])for(const id in all){const d=all[id],t=TA[id],same=t&&t.ask>0&&Math.abs(t.ask-d.minp)<=d.minp*.05;d.near=same?t.near??null:null;d.next=same?t.next??null:null}
- await Promise.all([keptSales(),loadOwn()]);const counted=!!(ownOf(0,'week')||ownOf(0,'day'));
- if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:counted?"tk.gg isn't answering. Prices and sales still work from the other feeds. Auctions a vendor pays more for "+(Object.keys(TA).length?'may be out of date. ':'are missing until it\'s back. ')+triedAgain()
-  :"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "+(Object.keys(TA).length?'Sales are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Auctions a vendor pays more for are missing until it\'s back. ')+triedAgain());
+ if(meta.tkOff)warn.push(!Object.keys(P).length?'tk.gg: '+meta.tkOff:Object.keys(AHS).length&&!Object.keys(TA).length?"tk.gg isn't answering, so sales of busy items are estimated from AHledger. Slower ones say \"region avg\", which is usually too low. Auctions a vendor pays more for are missing until it's back. "+triedAgain()
+  :"tk.gg isn't answering, so the desk can't see what your auction house sells. Prices still work from the other feeds. "
+  +(Object.keys(TA).length?'Sales are from the last time it answered. ':'Where sales say "region avg", profit a day is usually too low, and so is Today\'s plan. Auctions a vendor pays more for are missing until it\'s back. ')+triedAgain());
  if(!Object.keys(P).length){st.innerHTML='<span class="dot err"></span>Couldn\'t load prices';er.textContent='No price source answered. '+warn.join(' · ')+'. Check your connection, then press Refresh prices to try again.';er.style.display='block';renderAll();return}
  const ago=meta.ts?Math.max(0,Math.round((Date.now()-meta.ts)/60000)):null,stale=ago!=null&&ago>90;const hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'?';
  const fresh=` · <span title="Umbral scan ${hm(meta.umTs)} · tk.gg scan ${hm(meta.tkTs)} · AHledger scan ${hm(meta.ahlTs)}">freshest: <b>${esc(meta.fresh||'Umbral')}</b> (${hm(meta.ts)})</span>`;
@@ -78,7 +83,7 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  if(warn.length){er.textContent=warn.join(' · ');er.style.display='block'}
  try{if(ws&&ws.readyState===1&&houseKey())ws.send(JSON.stringify({type:'sub',key:houseKey()}))}catch(e){}
  visitOk=src.includes('Umbral');await markVisit();// the backup feeds price things differently, so they'd look like changes
- renderAll();tsmText();loadTsmShare();keepWorth();
+ await keptSales();renderAll();tsmText();loadTsmShare();keepWorth();
  if(S.tab==='flips'||S.tab==='home'||flipTs)loadFlips();
  if(S.tab==='home')checkVendorSells(12);
  if(S.tab==='vend'&&S.vview==='sell')checkVendorSells(60);

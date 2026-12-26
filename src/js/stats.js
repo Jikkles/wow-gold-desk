@@ -48,6 +48,34 @@ async function statNames(ids){ids=[...new Set(ids)].filter(id=>statName(id)==='I
  // one that couldn't be fetched is only skipped until the next visit
  try{localStorage.setItem('jikkynames',JSON.stringify(Object.fromEntries(Object.entries(TSMN).filter(x=>x[1]))))}catch(e){}statNaming=false;if(S.tab==='stats')renderStats()}
 
+// ---------- a line by day, with a reading for each point ----------
+// pts: {t, v, tip}, and for days still to come fut, lo and hi. from: where the scale starts. mark: a level to draw across
+const LINES={};
+function lineChart(key,pts,{from=0,mark=null,label,height=170,money=gold0}={}){const t0=pts[0].t,t1=pts[pts.length-1].t,vs=pts.flatMap(p=>[p.v,p.lo??p.v,p.hi??p.v]),peak=Math.max(...vs),show=mark!=null&&mark<=peak*1.6,top=Math.max(from+1,peak,show?mark:0)*1.03;
+ const x=p=>((p.t-t0)/((t1-t0)||1)*100).toFixed(2),y=v=>(100-(v-from)/(top-from)*100).toFixed(2),path=ps=>ps.map((p,i)=>`${i?'L':'M'}${x(p)},${y(p.v)}`).join(''),past=pts.filter(p=>!p.fut),fut=pts.filter(p=>p.fut),join=fut.length?[past[past.length-1],...fut]:[];
+ const split=join.length?+x(join[0]):null;LINES[key]=pts.map(p=>({...p,top:y(p.v)}));
+ return `<div class="pcgrid"><div class="pcy" aria-hidden="true"><span>${money(top/1.03)}</span><span>${money(from)}</span></div>
+ <div class="lcbox" data-line="${key}" style="height:${height}px" tabindex="0" role="img" aria-label="${esc(label)} Arrow keys read each day."><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${join.length?`<path class="lcband" d="M${join.map(p=>`${x(p)},${y(p.hi??p.v)}`).join('L')}L${[...join].reverse().map(p=>`${x(p)},${y(p.lo??p.v)}`).join('L')}Z"/><path class="pcline lcfut" d="${path(join)}"/>`:''}${show?`<path class="lcmark" d="M0,${y(mark)}H100"/>`:''}<path class="pcline" d="${path(past)}"/></svg>${show?`<span class="lcgoal" style="top:${y(mark)}%">goal ${money(mark)}</span>`:''}<i class="pcx" hidden></i><i class="pcdot" hidden></i><span class="pctip" role="status" hidden></span></div>
+ <div class="pcdays lcdays" aria-hidden="true"><span>${dayText(t0)}</span>${split>15&&split<85?`<span style="position:absolute;left:${split}%;transform:translateX(-50%)">${dayText(join[0].t)}</span>`:''}<span>${dayText(t1)}</span></div></div>`}
+function lineAt(box,i){const pts=LINES[box.dataset.line];if(!pts)return;i=Math.max(0,Math.min(pts.length-1,i));box.dataset.at=i;const p=pts[i],x=(p.t-pts[0].t)/((pts[pts.length-1].t-pts[0].t)||1)*100,[line,dot,tip]=['.pcx','.pcdot','.pctip'].map(q=>box.querySelector(q));
+ line.hidden=tip.hidden=dot.hidden=false;line.style.left=dot.style.left=x+'%';dot.style.top=p.top+'%';tip.innerHTML=p.tip;tip.style.left=`clamp(0px, calc(${x}% - ${tip.offsetWidth/2}px), calc(100% - ${tip.offsetWidth}px))`}
+const lineOff=box=>{delete box.dataset.at;box.querySelectorAll('i,.pctip').forEach(e=>{e.hidden=true})};
+for(const ev of ['pointermove','pointerdown'])document.addEventListener(ev,e=>{const box=e.target.closest&&e.target.closest('.lcbox');document.querySelectorAll('.lcbox[data-at]').forEach(b=>{if(b!==box&&b!==document.activeElement)lineOff(b)});if(!box)return;
+ const r=box.getBoundingClientRect(),pts=LINES[box.dataset.line]||[],t=pts[0].t+(e.clientX-r.left)/r.width*(pts[pts.length-1].t-pts[0].t);let best=0;pts.forEach((p,i)=>{if(Math.abs(p.t-t)<Math.abs(pts[best].t-t))best=i});lineAt(box,best)});
+document.addEventListener('focusin',e=>{if(e.target.matches('.lcbox:focus-visible'))lineAt(e.target,LINES[e.target.dataset.line].findLastIndex(p=>!p.fut))});
+document.addEventListener('focusout',e=>{if(e.target.matches('.lcbox'))lineOff(e.target)});
+document.addEventListener('keydown',e=>{const box=e.target.closest&&e.target.closest('.lcbox'),step={ArrowLeft:-1,ArrowRight:1}[e.key];if(!box||!step)return;e.preventDefault();lineAt(box,(+box.dataset.at||0)+step)});
+
+// ---------- your gold by day, where it's heading, and a goal ----------
+const GOAL_DAYS=730;
+// the first day the projection gets there, and the first its lucky end does
+function statGoal(p,money,goal){if(money>=goal)return{done:true};const hit=k=>{for(let d=1;d<=GOAL_DAYS;d++)if(p.at(d)[k]>=goal)return d;return null};return{day:hit('mid'),soon:hit('hi')}}
+function renderGoal(h,p){const end=statEnd(),goal=+S.goal>0?+S.goal*1e4:null,days=Object.keys(h.gold).map(Number).sort((a,b)=>a-b),pts=days.map(t=>({t,v:h.gold[t],tip:`${statDay(t)}: <b>${gold0(h.gold[t])}</b>`}));
+ if(p)for(let d=1;d<=30;d++){const x=p.at(d);pts.push({t:end+d*DAY,v:x.mid,lo:x.lo,hi:x.hi,fut:true,tip:`${statDay(end+d*DAY)}: <b>about ${gold0(x.mid)}</b> <span class="m">${gold0(x.lo)} to ${gold0(x.hi)}</span>`})}
+ $('statGold').innerHTML=days.length<3?'':`<div class="stchart">${lineChart('gold',pts,{mark:goal,label:`Your gold by day, now ${gold0(h.money)}${p?`, and about ${gold0(p.at(30).mid)} in 30 days`:''}.`})}<p class="stkey" style="margin:8px 0 0"><span><i class="in"></i>Your gold</span>${p?'<span><i class="lcdash"></i>If you keep this up, with the likely range shaded</span>':''}</p></div>`;
+ const when=d=>statDay(end+d*DAY,{day:'numeric',month:'short',year:'numeric'}),g=goal&&p?statGoal(p,h.money,goal):null;
+ $('goalWhen').innerHTML=!goal?'':!g?'Needs a few more days of gold to work out.':g.done?'<b class="g">You\'re there.</b>':g.day?`At this rate, around <b>${when(g.day)}</b>${g.soon<g.day?`, or ${when(g.soon)} if things go well`:''}.`:p.rate<=0?`Not at this rate, because your gold isn't growing${g.soon?`. If things go well, ${when(g.soon)}`:''}.`:'More than two years away at this rate.'}
+
 // ---------- drawing it ----------
 function statBars(h,from,to){const n=Math.round((to-from)/DAY)+1,step=n>45?7:1,cols=[];
  for(let t=to-(step-1)*DAY;t>from-step*DAY;t-=step*DAY)cols.unshift({t:Math.max(t,from),e:t+(step-1)*DAY,...statSum(h.led.filter(r=>r[0]>=Math.max(t,from)&&r[0]<=t+(step-1)*DAY))});
@@ -67,6 +95,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
  $('statProj').innerHTML=card(`Now${isNow?'':', '+statDay(end)}`,gold0(h.money),h.chars.length>1?`across ${h.chars.length} characters`:'on your character')
   +(p?[[7,'In a week'],[14,'In 2 weeks'],[30,'In 30 days']].map(([d,l])=>{const x=p.at(d);return card(`${l} · ${statDay(end+d*DAY)}`,gold0(x.mid),`likely ${gold0(x.lo)} to ${gold0(x.hi)}<br>selling about ${gold0(p.inn*d)}`)}).join(''):'');
  $('statHow').innerHTML=!p?'Projections need at least 3 full days of TSM\'s gold log.':`On an average day over ${p.n<span?'the':'the last'} ${p.n} full days${p.n<span?' TSM has':''}, you took in <b>${gold0(p.inn)}</b> and spent <b>${gold0(p.out)}</b>${Math.abs(p.other)>=1000?`. Another <b>${gold0(Math.abs(p.other))}</b> a day ${p.other<0?'left your gold without TSM recording why. Lost auction deposits are probably part of it':'came in without TSM recording why. Quests and looted gold are probably part of it'}`:''}. Overall, your gold went <b class="${p.rate<0?'w':'g'}">${p.rate<0?'down':'up'} ${gold0(Math.abs(p.rate))} a day</b>.`;
+ renderGoal(h,p);
  // the days picked
  const [from,to]=statRange(h),one=from===to,rows=h.led.filter(r=>r[0]>=from&&r[0]<=to),s=statSum(rows),days=Math.round((to-from)/DAY)+1,sold=statSold(h,rows),spent=statSpent(rows),src=statSources(sold);
  const label=t=>t===end&&isNow?'Today':t===end-DAY&&isNow?'Yesterday':statDay(t),on=one&&statSpan[0]==='d'?(to===end?'d0':to===end-DAY?'d1':''):statSpan;
@@ -90,6 +119,7 @@ function renderStats(){const h=tsmHere(),has=!!h&&TSM.v===TSM_V;$('statNone').hi
  statNames([...sold.map(x=>x.id),...spent.filter(x=>x.item).map(x=>x.id),...(statView==='unsold'?statUnsold(rows).map(x=>x.id):[])])}
 $('statBase').innerHTML=STAT_SPANS.map(n=>`<option value="${n}">last ${n} days</option>`).join('');
 $('statBase').addEventListener('change',e=>{S.statBase=+e.target.value;save();renderStats()});
+$('goal').value=+S.goal>0?S.goal:'';$('goal').addEventListener('input',e=>{S.goal=+e.target.value>0?+e.target.value:null;save();const h=tsmHere();if(h)renderGoal(h,statProject(h,+$('statBase').value))});
 $('statLink').addEventListener('click',()=>$('tsmBtn').click());
 $('statSpan').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){statSpan=b.dataset.s;renderStats()}});
 for(const [id,d] of [['statPrev',-1],['statNext',1]])$(id).addEventListener('click',()=>{statSpan='d'+(statRange(tsmHere())[0]+d*DAY);renderStats()});

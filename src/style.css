@@ -195,7 +195,7 @@ footer{margin-top:28px;color:var(--mute);font-size:12px}
 button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;color:var(--mute);margin-right:4px}button.have[aria-pressed=true]{color:var(--good);border-color:#1f6b43;background:#0f2a1c}
 .ib.havei{padding:10px 6px}.ib.havei:hover{color:var(--good)}
 .tsmparts{display:grid;gap:8px}.tsmparts label{display:flex;gap:8px;align-items:baseline}.path{color:var(--ink);overflow-wrap:anywhere}#tsmErr:empty{display:none}
-.sthead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:0 0 10px}.sthead h2{margin:0;font-size:18px;color:var(--gold)}.sthead label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}#statHow{margin:0 0 26px}#statHow b{color:var(--ink)}#statHow b.g{color:var(--good)}#statHow b.w{color:var(--warn)}
+.sthead{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin:0 0 10px}.sthead h2{margin:0;font-size:18px;color:var(--gold)}.sthead label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}#statHow{margin:0 0 14px}#statHow b{color:var(--ink)}#statHow b.g{color:var(--good)}#statHow b.w{color:var(--warn)}
 .card.stc{grid-template-columns:1fr;align-content:start}#statPrev:disabled,#statNext:disabled{opacity:.4;cursor:default}
 .stchart{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;margin-bottom:14px}.stkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;font-size:13px}.stkey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
 .stchart i.in{background:#3987e5}.stchart i.out{background:#c98500}
@@ -207,3 +207,7 @@ button.have{font-size:11px;min-height:22px;padding:0 8px;border-radius:11px;colo
 #t-stats .nm .lk{color:var(--ink)}#t-stats .nm .lk:hover{color:var(--gold)}
 @media (max-width:600px){#t-stats .cards{grid-template-columns:repeat(2,1fr);gap:8px}#t-stats .card{padding:10px}#t-stats .card .v{font-size:19px}}
 #statView{overflow-x:auto;overflow-y:hidden}#statView button{white-space:nowrap;flex:none}.stlead{margin:0 0 12px;max-width:110ch}
+.stgoal{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 12px;color:var(--mute);font-size:13px}.stgoal label{display:flex;gap:6px;align-items:center}.stgoal input{width:100px}.stgoal b{color:var(--ink)}.stgoal b.g{color:var(--good)}#statGold{margin-bottom:26px}
+.lcbox{position:relative;border-bottom:1px solid var(--edge);touch-action:pan-y;cursor:crosshair}.lcbox:focus-visible{outline:2px solid var(--gold);outline-offset:4px}.lcbox svg{display:block;width:100%;height:100%;overflow:visible}.lcbox path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.lcbox .pcline{stroke:#3987e5}.lcbox .lcfut{stroke-dasharray:5 5}.lcbox .lcband{fill:#3987e5;opacity:.14}.lcbox .lcmark{stroke:var(--gold);stroke-width:1}.lcgoal{position:absolute;left:4px;transform:translateY(-100%);font-size:12px;color:var(--gold);pointer-events:none}.lcdays{position:relative}
+.stkey i.lcdash{width:18px;height:0;border-top:2px dashed #3987e5;border-radius:0;vertical-align:middle}

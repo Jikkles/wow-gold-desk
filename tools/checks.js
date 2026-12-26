@@ -778,6 +778,15 @@ check("My sales: what didn't sell, and the deposits it lost", async open => {
   assert.match(await d.page.innerText("#statUnsoldP"), /100 units listed, 25 sold[\s\S]*24 hours/); assert.match(await d.page.innerText("#statCards"), /2 auctions|3 auctions/);
   await d.desk("S.listH=0;renderStats()"); assert.match(await d.page.innerText("#statUnsoldP"), /List for/); assert.deepEqual(d.errors, []);
 });
+check("My sales: a gold goal says when, and the chart reads by day", async open => {
+  const d = await open({ saved: PLAIN }); await ledgerLoad(d); await d.page.click("#statTab"); await d.page.selectOption("#statBase", "7"); // 3 or 4 days of gold: up 2000 a day over the last 3
+  const g = c => d.desk(`statGoal(statProject(tsmHere(),3),37000,${c})`); assert.deepEqual([(await g(47000)).day, (await g(37000)).done], [5, true]); assert.ok((await g(47000)).soon < 5); assert.equal((await g(9e9)).day, null);
+  await d.page.fill("#goal", "4"); assert.match(await d.page.innerText("#goalWhen"), /around .* 202[67]/); assert.equal(await d.page.locator(".lcgoal").innerText(), "goal 4g");
+  await d.page.fill("#goal", "3"); assert.match(await d.page.innerText("#goalWhen"), /there/); await d.page.fill("#goal", ""); assert.equal(await d.page.innerText("#goalWhen"), ""); assert.equal(await d.page.locator(".lcgoal").count(), 0);
+  await d.page.focus("#statBase"); await d.page.keyboard.press("Tab"); await d.page.keyboard.press("Tab"); const tip = () => d.page.innerText("#statGold .pctip");
+  assert.match(await tip(), /Fri,? 25 Dec: 3\.7g/); await d.page.keyboard.press("ArrowLeft"); assert.match(await tip(), /24 Dec: 3\.3g/); await d.page.keyboard.press("ArrowRight"); await d.page.keyboard.press("ArrowRight"); assert.match(await tip(), /26 Dec: about/);
+  await d.page.click("#statSpan [data-s=d0]"); assert.ok(!/NaN|undefined/.test(await d.page.innerHTML("#statGold"))); assert.deepEqual(d.errors, []);
+});
 check("My sales: fits a phone in every view", async open => {
   const d = await open({ saved: PLAIN, size: [390, 844] }); await ledgerLoad(d); await d.desk("goTab('stats')");
   for (const v of ["days", "sold", "spent", "unsold"]) { await d.page.click(`#statView [data-v=${v}]`); assert.ok(await d.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), v); assert.ok(!/NaN|undefined|Infinity/.test(await d.page.innerText("#t-stats"))); }

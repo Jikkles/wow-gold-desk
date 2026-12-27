@@ -47,7 +47,7 @@ function salesOf(id){const tsm=(P[id]||FA[id]||{}).spd??null,day=lastDay(id),w=S
  return{v,est:v>0&&!(x.sure>0),from:w?'week':'day',sure:x.sure>0?x.sure:null}}
 const avgSold=id=>salesOf(id).v??0;
 // beside a sales figure that's the region's average because there's none for your own house
-const REGION_AVG='<small class="w" style="display:block" title="No sales data for your auction house, so this is the average of every house in the region. It usually runs far too low">region avg</small>';
+const REGION_AVG='<small class="w" style="display:block" title="No sales data for your auction house, so this is the average of every auction house in the region. It usually runs far too low">region avg</small>';
 // and one worked out from AHledger's table (see ahlSales)
 const AHL_EST='<small class="m" style="display:block" title="Estimated from AHledger\'s figures for your auction house over 7 days. Usually within twice the real number">AHledger est.</small>';
 const soldMark=id=>S.sales!=='tsm'&&salesOf(id).from==='ahl'?AHL_EST:regionMark(id);

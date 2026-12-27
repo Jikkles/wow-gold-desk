@@ -214,6 +214,7 @@ check("help: every tab says how to use it, tips can be hidden, and the Help tab 
   const d = await open({ saved: { ...PLAIN, tab: "home" } });
   const bare = await d.page.$$eval("nav.tabs [data-t]", b => b.map(x => x.dataset.t).filter(t => t !== "how" && document.querySelectorAll(`#t-${t}>.tip li`).length < 2)); assert.deepEqual(bare, []);
   await d.desk("goTab('cooking')"); assert.equal(await d.page.isVisible("#t-cooking .tip ol"), false); await d.page.click("#t-cooking .tip summary");
+  await d.page.waitForSelector("#t-cooking .tipc:not([hidden])");   // filled by the toggle event, which comes just after the click
   assert.match(await d.page.innerText("#t-cooking .tipc"), /Profit \/ day[\s\S]*share of daily sales/, "the columns are explained without hovering");
   await d.page.click("#t-cooking [data-tipsoff]"); assert.equal(await d.page.isVisible("#t-cooking .tip"), false); await d.desk("goTab('flips')"); assert.equal(await d.page.isVisible("#t-flips .tip"), false);
   await d.page.click("#toast [data-undo]"); assert.ok(await d.page.isVisible("#t-flips .tip"));

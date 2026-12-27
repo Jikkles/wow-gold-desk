@@ -28,7 +28,7 @@ If you use the TSM addon, Settings can read its saved file for the recipes you k
 
 ## Data
 
-Prices: [Umbral Market](https://umbralmarket.com/forever), [auctionhouse.tk.gg](https://auctionhouse.tk.gg/) and [AHledger](https://ahledger.com/wow-forever/economy), whichever has the newest scan. Tooltips, drop rates and vendor prices: Wowhead and MetaForge. Not affiliated with Blizzard.
+Prices: [Umbral Market](https://umbralmarket.com/forever), [auctionhouse.tk.gg](https://auctionhouse.tk.gg/) and [AHledger](https://ahledger.com/wow-forever/economy), whichever has the newest scan. Tooltips, drop rates and vendor prices: Wowhead and MetaForge. Where Mount Hyjal's stags and foxes are: [QuestieDB](https://github.com/Questie/QuestieDB). Not affiliated with Blizzard.
 
 ## Changing it
 

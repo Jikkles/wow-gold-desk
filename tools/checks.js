@@ -713,6 +713,9 @@ check("skinning: Fel Leather and Fel Hide, from Mount Hyjal", async open => {
     assert.equal(await d.page.locator(`#skinT tr[data-sk="${id}"]`).count(), 1);
     const r = await d.desk(`(r=>({ph:r.ph,zones:[...new Set(r.at.map(x=>x.a.zone))]}))(skinRows().find(r=>r.id===${id}))`); assert.ok(r.ph > 0); assert.deepEqual(r.zones, ["Mount Hyjal"]);
   }
+  const sf = await d.desk("skinAreas().filter(a=>a.mobs.some(m=>[248041,249474].includes(m.id))).map(a=>({i:a.i,z:a.zone,sf:a.sf,n:a.spawns,sum:a.mobs.reduce((s,m)=>s+m.n,0),far:Math.max(...a.pts.map(p=>Math.hypot(p[0]-a.cx,p[1]-a.cy))),fel:a.skins.some(d=>d.id===248825)}))");
+  assert.ok(sf.length >= 8); for (const a of sf) assert.ok(a.z === "Mount Hyjal" && a.sf > .999 && a.n === a.sum && a.far < 10 && a.fel, JSON.stringify(a));
+  await d.page.click('#skinView [data-v="places"]'); await d.page.click(`#spT [data-sp="${sf[0].i}"]`); assert.match(await d.page.innerText("#spT tr.det"), /Only skins are counted here/);
   assert.equal(await d.desk("Object.keys(FARM_SKIN).includes('249230')"), false, "Defiling Hounds never give it"); assert.deepEqual(d.errors, []);
 });
 check("skinning: an open leather fits a phone", async open => {

@@ -20,7 +20,7 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 - **Levelling.** The cheapest way to level any of the eight crafting professions to 300 at today's prices, and what to buy for it.
 - **Materials** and **Shopping list.** When to buy, and one list grouped by where to go. 🛒 on any tab adds to it.
 
-Press `/` to look up any item, with a chart of its price over the last 30 days. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). The **How it works** tab has a guided tour for new visitors and explains the sums.
+Press `/` to look up any item, with a chart of its price over the last 30 days. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). Every tab says how to use it at the top (✕ hides that), and the **Help** tab has a two-minute tour, the words the desk uses and how the sums work.
 
 ## TradeSkillMaster (optional)
 

@@ -10,7 +10,10 @@ function askSetup(){return new Promise(done=>{const d=$('setupDlg'),was=[S.regio
  for(const k of ['region','ruleset','faction']){const s=$('su-'+k);s.innerHTML=$(k).innerHTML;s.value=S[k];if(k==='faction')s.querySelector('[value=neutral]').remove();if(!s.value)s.value='alliance'}
  $('su-profs').innerHTML=Object.entries(PROFS).map(([k,v])=>`<label><input type="checkbox" value="${k}"${(S.have||[]).includes(k)?' checked':''}> ${v.label}</label>`).join('')
   +Object.entries(GATHER).map(([k,v])=>`<label><input type="checkbox" id="su-g-${k}"${(S.gather?S.gather.includes(k):k==='skin'&&S.farmSkin)?' checked':''}> ${v}</label>`).join('');
- $('su-form').onsubmit=()=>{for(const k of ['region','ruleset','faction'])S[k]=$('su-'+k).value;S.have=[...$('su-profs').querySelectorAll('[value]:checked')].map(x=>x.value).filter(p=>PROFS[p]);S.gather=Object.keys(GATHER).filter(k=>$('su-g-'+k).checked);S.farmSkin=S.gather.includes('skin')};
+ $('su-bart').innerHTML=$('bart').innerHTML;$('su-bart').value=S.bart;$('su-hon').checked=!!S.hon;$('su-mc').value=S.mc;
+ // Master Chef only matters to a cook, or to someone who hasn't said
+ const mc=()=>{const on=[...$('su-profs').querySelectorAll('[value]:checked')].map(x=>x.value).filter(p=>PROFS[p]);$('su-mcL').hidden=!!on.length&&!on.includes('cooking')};mc();$('su-profs').onchange=mc;
+ $('su-form').onsubmit=()=>{S.hon=$('su-hon').checked;S.bart=+$('su-bart').value;S.mc=+$('su-mc').value||0;for(const k of ['region','ruleset','faction'])S[k]=$('su-'+k).value;S.have=[...$('su-profs').querySelectorAll('[value]:checked')].map(x=>x.value).filter(p=>PROFS[p]);S.gather=Object.keys(GATHER).filter(k=>$('su-g-'+k).checked);S.farmSkin=S.gather.includes('skin')};
  d.onclose=()=>{S.setup=1;save();syncSettings();showProfs();done(was!==[S.region,S.ruleset,S.faction].join())};
  d.showModal()})}
 $('setupBtn').addEventListener('click',()=>askSetup().then(moved=>moved?load():renderAll()));

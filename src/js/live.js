@@ -1,6 +1,6 @@
 // ---------- live ----------
 let ws=null,wsTry=0,nextAt=null,lateTimer=null;
-function liveText(s){const t=nextAt?new Date(nextAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):null;$('live').innerHTML=s==='on'?`<span class="dot ok"></span>Live${t?` · next Blizzard check <b>${t}</b>`:''}`:s==='new'?'<span class="dot load"></span><b>New scan, refreshing…</b>':'<span class="dot err"></span>Live link down, retrying'}
+function liveText(s){const t=nextAt?new Date(nextAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):null;$('live').innerHTML=s==='on'?`<span class="dot ok"></span>Live${t?` · next update about <b>${t}</b>`:''}`:s==='new'?'<span class="dot load"></span><b>New scan, refreshing…</b>':'<span class="dot err"></span>Live link down, retrying'}
 function houseKey(){return meta.house?`${S.region}-2-${meta.house}`:null}
 function connectLive(){try{ws=new WebSocket('wss://auctionhouse.tk.gg/api/live')}catch(e){return retryLive()}
  ws.onopen=()=>{wsTry=0;const k=houseKey();if(k)ws.send(JSON.stringify({type:'sub',key:k}));liveText('on')};
@@ -21,6 +21,6 @@ async function checkFeeds(){if(checking)return;checking=true;let newer=[];
  try{const m=await getJSON(`${TK}/api/markets`);const k=houseKey();const x=k&&m.houses.find(y=>y.key===k);if(x&&x.snapshot&&(meta.tkOff||meta.tkTs&&x.snapshot>meta.tkTs+30000))newer.push('tk.gg')}catch(e){}
  if(S.faction!=='neutral'){try{const txt=await ahlTable(1,{cache:'no-cache'});const ts=(+txt.slice(0,200).split('\n')[0].split('|')[2])*1000;if(ts&&(!meta.ahlTs||ts>meta.ahlTs+30000))newer.push('AHledger')}catch(e){}}
  lastCheck=Date.now();checking=false;
- if(newer.length){$('cd').textContent='(new scan: '+newer.join(', ')+')';await load()}}
-setInterval(()=>{if(!S.auto){$('cd').textContent='';return}if(!next)next=Date.now()+EVERY;const s=Math.max(0,Math.round((next-Date.now())/1000));if(!checking)$('cd').textContent=`(next check ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${lastCheck?' · last '+new Date(lastCheck).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''})`;if(s<=0){next=Date.now()+EVERY;checkFeeds()}},1000);
+ if(newer.length){$('cd').textContent='New scan from '+newer.join(', ')+'.';await load()}}
+setInterval(()=>{if(!S.auto){$('cd').textContent='';return}if(!next)next=Date.now()+EVERY;const s=Math.max(0,Math.round((next-Date.now())/1000));if(!checking)$('cd').textContent=`Next check in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}${lastCheck?' · last '+new Date(lastCheck).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):''}.`;if(s<=0){next=Date.now()+EVERY;checkFeeds()}},1000);
 

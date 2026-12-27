@@ -23,6 +23,8 @@ $('moreProf').addEventListener('click',()=>{moreProfs=!moreProfs;showProfs()});
 $('moreGather').addEventListener('click',()=>{moreGather=!moreGather;showProfs()});
 $('profSecs').outerHTML=Object.keys(PROFS).map(k=>`<section class="tab" id="t-${k}"></section>`).join('');
 for(const p in PROFS)buildTab(p);
+addTips();
+$('fmore').open=!!S.fmore;$('fmore').addEventListener('toggle',()=>{S.fmore=$('fmore').open;save();showTips()});
 document.querySelectorAll('th[data-k]').forEach(th=>{th.tabIndex=0});
 // Every tab has its own link (#flips), so it can be bookmarked and the back button works
 const isTab=t=>!!t&&!!document.getElementById('t-'+t);

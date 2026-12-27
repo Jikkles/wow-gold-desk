@@ -173,7 +173,12 @@ if (require.main === module) (async () => {
     const jobs = [
       ...[[1440, 900], [390, 844]].map(size => async () => part === 1 ? drawTabs(browser, file, feed, { saved: { setup: 1 }, size }, shots) : []),
       // each check gets its own page, so they can run side by side
-      ...checks.filter((c, i) => i % parts === part - 1).map(c => async () => { try { await c.run(o => open(browser, file, feed, o)); return { name: c.name }; } catch (e) { return { name: c.name, why: String(e.message || e).split("\n").slice(0, 6).join("\n         ") }; } }),
+      ...checks.filter((c, i) => i % parts === part - 1).map(c => async () => {
+        const pages = [];   // closed when the check ends, or dozens pile up until the browser runs out of memory
+        try { await c.run(async o => { const d = await open(browser, file, feed, o); pages.push(d); return d; }); return { name: c.name }; }
+        catch (e) { return { name: c.name, why: String(e.message || e).split("\n").slice(0, 6).join("\n         ") }; }
+        finally { for (const d of pages) await d.context.close().catch(() => {}); }
+      }),
     ];
     const [desk, phone, ...rest] = await pool(jobs, Math.max(4, Math.min(12, os.cpus().length * 2)));
     for (const [n, l] of [["desktop", desk], ["phone", phone]]) for (const x of l) say(!x.p.length, `${n} ${x.t} (${x.rows} rows)`, x.p.join("\n         "));

@@ -162,10 +162,11 @@ check("a second visit reuses the big files, and prices still refresh", async ope
 });
 
 check("the tour reaches every step, on desktop and phone", async open => {
-  for (const size of [[1440, 900], [390, 844]]) {
-    const d = await open({ saved: { ...PLAIN, tab: "how" }, size });
-    const steps = await d.page.locator("#tourSteps li").count(); assert.ok(steps > 10);
-    await d.page.click("#howStart > p [data-tour]");
+  // a crafter, someone who only gathers, and a phone with the tips hidden
+  for (const [size, more] of [[[1440, 900], {}], [[1440, 900], { have: [], gather: ["herb"] }], [[390, 844], {}], [[390, 844], { tips: false }]]) {
+    const d = await open({ saved: { ...PLAIN, ...more, tab: "how" }, size });
+    const steps = await d.desk("TOUR.length"); assert.ok(steps > 5);
+    await d.page.click("#tourStart");
     for (let i = 1; i <= steps; i++) {
       assert.match(await d.page.innerText("#tourN"), new RegExp(`^Step ${i} of ${steps}$`));
       const s = await d.page.evaluate(() => { const r = x => x.getBoundingClientRect(), h = document.querySelectorAll(".tourhl"), b = h[0] && r(h[0]), t = r(document.getElementById("tour")); return { n: h.length, w: b && b.width, top: b && b.top, h: b && b.height, panel: t.top, wide: document.documentElement.scrollWidth - innerWidth }; });
@@ -177,21 +178,54 @@ check("the tour reaches every step, on desktop and phone", async open => {
     assert.equal(await d.page.isVisible("#opts"), false, "Settings folds away again"); assert.deepEqual(d.errors, []);
   }
 });
-check("tour: late prices don't push the outline off screen", async open => {
+check("tour: late prices keep the outline on screen, and on the plan they redraw", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "how" }, size: [390, 844] });
-  await d.page.locator("#tourSteps li", { hasText: "Flips: buy" }).locator("button").click();
-  await d.page.waitForSelector("#flipT tbody tr"); await d.page.waitForTimeout(300);
-  await d.page.evaluate(() => { const x = document.createElement("div"); x.style.height = "500px"; document.getElementById("t-flips").prepend(x); }); await d.page.waitForTimeout(300);
+  await d.page.click("#tourStart"); await d.desk("renderHome()"); await d.page.waitForTimeout(100);
+  assert.equal(await d.page.locator("#plan.tourhl").count(), 1);
+  await d.desk("tourGo(2)");
+  await d.page.evaluate(() => { const x = document.createElement("div"); x.style.height = "500px"; document.getElementById("t-cooking").prepend(x); }); await d.page.waitForTimeout(300);
   const [top, panel] = await d.page.evaluate(() => [".tourhl", "#tour"].map(q => document.querySelector(q).getBoundingClientRect().top));
   assert.ok(top >= 0 && top < panel, `outline at ${top}, panel at ${panel}`);
 });
-check("tour: Show me starts at that step, End tour leaves you there", async open => {
+check("tour: Back goes back, and End tour or Escape leaves you there", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "how" } });
-  await d.page.locator("#tourSteps li", { hasText: "Flips: buy" }).locator("button").click();
-  assert.equal(await d.desk("S.tab"), "flips"); await d.page.click("#tourBack"); assert.equal(await d.desk("S.tab"), "cooking");
-  await d.page.click("#tourX"); assert.equal(await d.page.isVisible("#tour"), false); assert.equal(await d.desk("S.tab"), "cooking"); assert.equal(await d.page.locator(".tourhl").count(), 0);
-  await d.page.click('nav.tabs [data-t="how"]'); await d.page.click('#howView [data-v="sums"]');
-  assert.ok(await d.page.isVisible("#howSums")); assert.equal(await d.page.isVisible("#howStart"), false);
+  for (const stop of [() => d.page.click("#tourX"), () => d.page.keyboard.press("Escape")]) {
+    await d.desk("goTab('how')"); await d.page.click("#tourStart"); await d.page.click("#tourNext"); await d.page.click("#tourNext"); assert.equal(await d.desk("S.tab"), "cooking");
+    await d.page.click("#tourBack"); assert.equal(await d.desk("S.tab"), "shop");
+    await stop(); assert.equal(await d.page.isVisible("#tour"), false); assert.equal(await d.desk("S.tab"), "shop"); assert.equal(await d.page.locator(".tourhl").count(), 0);
+  }
+});
+check("a new visitor is offered the tour once; a desk from before isn't", async open => {
+  const go = async () => { const d = await open(); await d.page.click("#su-form .primary"); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML)); return d; };
+  const back = async d => { await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML)); return d.page.isVisible("#welcome"); };
+  let d = await go(); assert.ok(await d.page.isVisible("#welcome")); assert.equal(await back(d), true, "still offered until answered");
+  await d.page.click("#welNo"); assert.equal(await d.page.isVisible("#welcome"), false); assert.equal(await back(d), false);
+  d = await go(); await d.page.click("#welGo"); assert.ok(await d.page.isVisible("#tour")); assert.equal(await d.page.isVisible("#welcome"), false); assert.equal(await back(d), false); assert.deepEqual(d.errors, []);
+  d = await open({ saved: PLAIN }); assert.equal(await d.page.isVisible("#welcome"), false);
+});
+check("first visit: discounts and Master Chef are asked, and Master Chef only of cooks", async open => {
+  const d = await open(); await d.page.waitForSelector("#setupDlg[open]"); assert.ok(await d.page.isVisible("#su-mc"));
+  await d.page.check('#su-profs [value="alchemy"]'); assert.equal(await d.page.isVisible("#su-mc"), false);
+  await d.page.check('#su-profs [value="cooking"]'); await d.page.fill("#su-mc", "30"); await d.page.check("#su-hon"); await d.page.selectOption("#su-bart", "10"); await d.page.click("#su-form .primary");
+  await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
+  near(await d.desk("disc()"), .19, "both discounts"); assert.deepEqual(await d.desk("[+S.mc,document.getElementById('mc').value,document.getElementById('hon').checked]"), [30, "30", true]); assert.deepEqual(d.errors, []);
+});
+check("help: every tab says how to use it, tips can be hidden, and the Help tab leads everywhere", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home" } });
+  const bare = await d.page.$$eval("nav.tabs [data-t]", b => b.map(x => x.dataset.t).filter(t => t !== "how" && document.querySelectorAll(`#t-${t}>.tip li`).length < 2)); assert.deepEqual(bare, []);
+  await d.desk("goTab('cooking')"); assert.equal(await d.page.isVisible("#t-cooking .tip ol"), false); await d.page.click("#t-cooking .tip summary");
+  assert.match(await d.page.innerText("#t-cooking .tipc"), /Profit \/ day[\s\S]*share of daily sales/, "the columns are explained without hovering");
+  await d.page.click("#t-cooking [data-tipsoff]"); assert.equal(await d.page.isVisible("#t-cooking .tip"), false); await d.desk("goTab('flips')"); assert.equal(await d.page.isVisible("#t-flips .tip"), false);
+  await d.page.click("#toast [data-undo]"); assert.ok(await d.page.isVisible("#t-flips .tip"));
+  await d.desk("goTab('how')"); await d.page.uncheck("#tipsOn"); assert.equal(await d.desk("S.tips"), false); await d.page.check("#tipsOn");
+  for (const t of await d.page.$$eval("#goals [data-help]", b => b.map(x => x.dataset.help))) { await d.desk("goTab('how')"); await d.page.click(`#goals [data-help="${t}"]`); assert.equal(await d.desk("S.tab"), t); assert.ok(await d.page.isVisible(`#t-${t} .tip ol`), t); }
+  assert.deepEqual(d.errors, []);
+});
+check("help: the sums can be searched", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "how" } }), shown = () => d.page.$$eval("#howSums details", l => l.filter(x => x.offsetParent).map(x => x.querySelector("summary").textContent));
+  await d.page.click('#howView [data-v="sums"]'); assert.equal(await d.page.isVisible("#howStart"), false); assert.equal((await shown()).length, 41);
+  await d.page.fill("#sumQ", "95 hours"); assert.deepEqual(await shown(), ["Tailoring"]); assert.ok(await d.page.isVisible("#howSums details[open] p"));
+  await d.page.fill("#sumQ", "zzz"); assert.ok(await d.page.isVisible("#sumNone")); await d.page.fill("#sumQ", ""); assert.equal((await shown()).length, 41); assert.equal(await d.page.isVisible("#sumNone"), false);
 });
 
 check("profit a day: a week's sales, a range, and material supply", async open => {
@@ -375,7 +409,7 @@ check("craft tables: sorted by profit on 100 crafts with Master Chef, or on a st
   const d = await open({ saved: { ...PLAIN, mc: 50, tab: "cooking", v5: 1, v6: 1, hideOut: {}, sort: { cooking: { k: "inc", d: -1 }, leatherworking: { k: "inc", d: -1 } } } });
   assert.deepEqual(await d.desk("[S.sort.cooking,S.sort.leatherworking]"), [{ k: "p100", d: -1 }, { k: "p100", d: -1 }]);
   const head = p => d.page.innerText(`#tbl-${p} th.sorted`), order = p => d.desk(`[...document.querySelectorAll('#tbl-${p} tbody tr[data-rid]')].map(t=>calc('${p}').find(r=>r.rid==t.dataset.rid).p100??-1e15)`);
-  assert.match(await head("cooking"), /Profit \/ 100 \+ MC/i); let o = await order("cooking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
+  assert.match(await head("cooking"), /Profit \/ 100 crafts/i); let o = await order("cooking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
   await d.page.click('nav.tabs [data-t="leatherworking"]');
   assert.match(await head("leatherworking"), /Profit \/ stack/i); o = await order("leatherworking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
   await d.page.selectOption("#sort-leatherworking", "inc"); await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));

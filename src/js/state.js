@@ -18,8 +18,9 @@ if(!S.v3){for(const p in PROFS)if(p!=='cooking')S.sort[p]={k:'p0',d:-1};S.v3=1}
 if(!S.v4){S.hideOven=false;S.stat='';S.v4=1}
 // one-time changes to saved settings (each runs once, so changing them back sticks)
 // a first visit starts plain and asks; a desk from before the setup screen keeps everything it had
-if(FRESH)Object.assign(S,{hon:false,bart:0,mc:0});
+if(FRESH)Object.assign(S,{hon:false,bart:0,mc:0,toured:0});
 else if(!S.setup){S.setup=1;S.jik=1;if(!S.have)S.have=['cooking','first_aid','leatherworking'];if(S.farmSkin==null)S.farmSkin=true}
+if(S.toured==null)S.toured=1; // 0 = new here, so the Dashboard offers the tour
 if(!S.list)S.list={};
 if(!S.v5){S.hideOut=Object.fromEntries(Object.keys(PROFS).map(p=>[p,true]));for(const p in PROFS)if(S.sort[p].k===(p==='cooking'?'p100':'p0')&&S.sort[p].d===-1)S.sort[p]={k:'inc',d:-1};if(!S.farmSort||S.farmSort.k==='gph')S.farmSort={k:'steady',d:-1};S.v5=1}
 if(!S.v7){for(const p in PROFS)S.sort[p]={k:'p100',d:-1};S.v7=1}

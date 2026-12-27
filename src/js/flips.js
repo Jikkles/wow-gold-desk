@@ -5,7 +5,7 @@ const ICLS={0:'Consumable',1:'Container',2:'Weapon',4:'Armor',5:'Reagent',6:'Pro
 // the average of the cheapest 15%. Against real counts (5,937 items, 26 Dec 2026) this was well over for 0.2%, and otherwise right or low
 const nearLow=({minp,mkt,med,qty})=>med<=minp*1.05?Math.max(1,Math.floor(qty*.5)):mkt<=minp*1.025?Math.max(1,Math.floor(qty*.15)):1;
 async function loadFlips(){const none=t=>{$('flipT').querySelector('tbody').innerHTML=`<tr><td colspan="12" class="more">${t}</td></tr>`};
- if(S.faction==='neutral')return none('Flips need your faction\'s auction house: pick Alliance or Horde in the bar.');
+ if(S.faction==='neutral')return none('Flips need your faction\'s auction house: pick Alliance or Horde in Settings.');
  if(!meta.bwHouse)return none('Flips need Umbral Market, which isn\'t answering. '+triedAgain());
  $('hintF').textContent='Loading Blackwater listings…';
  try{const m=await bwItems(),g=k=>m.fields.indexOf(k),got={};
@@ -34,7 +34,7 @@ function flipRows(){const cut=Math.max(0,+S.cut||0)/100,days=Math.max(.5,+S.fday
   const risk=why.length===0?0:why.length===1?1:2;
   out.push({raw,capped,id:+id,name:(a.n&&!/^Item \d+$/.test(a.n)?a.n:null)||(b.name&&!/^Item \d+$/.test(b.name)?b.name:null)||nameOf(+id),cat:b.cls||'',buy:b.ask,near,sell,a7,unit,roi,avg,mineDay,sugg,p20:unit*20,psug:unit*sugg,risk,why,flag:outl})}
  return out}
-function renderFlips(){if(!flipTs)return;const q=(S.fq||'').toLowerCase().trim(),minU=(+S.fmin||0)*100,minS=+S.fspd||0;
+function renderFlips(){const on=[S.fsell==='mkt',+S.fmin>0,+S.fret>0,+S.fspd>0,S.fout!==false].filter(Boolean).length;$('fmoreN').textContent=on?`(${on} on)`:'';if(!flipTs)return;const q=(S.fq||'').toLowerCase().trim(),minU=(+S.fmin||0)*100,minS=+S.fspd||0;
  const REAG=reagSet();
  document.querySelectorAll('#fview button').forEach(b=>b.setAttribute('aria-selected',(S.fview||'all')===b.dataset.v));
  const minR=(+S.fret||0)/100;

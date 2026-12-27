@@ -706,6 +706,14 @@ check("skinning: leathers, the best use for each, and areas by skill", async ope
   await d.desk("itemPanel(8170)"); await d.page.locator('#itemDlg [data-go="skin"]').first().click(); assert.equal(await d.page.inputValue("#skinSkill"), "300"); assert.equal(await d.page.locator("#skinT tr[data-sk]").count(), 1);
   assert.deepEqual(d.errors, []);
 });
+check("skinning: Fel Leather and Fel Hide, from Mount Hyjal", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "skin" } });
+  for (const id of [248825, 248824]) {
+    assert.equal(await d.page.locator(`#skinT tr[data-sk="${id}"]`).count(), 1);
+    const r = await d.desk(`(r=>({ph:r.ph,zones:[...new Set(r.at.map(x=>x.a.zone))]}))(skinRows().find(r=>r.id===${id}))`); assert.ok(r.ph > 0); assert.deepEqual(r.zones, ["Mount Hyjal"]);
+  }
+  assert.equal(await d.desk("Object.keys(FARM_SKIN).includes('249230')"), false, "Defiling Hounds never give it"); assert.deepEqual(d.errors, []);
+});
 check("skinning: an open leather fits a phone", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "skin" }, size: [390, 844] });
   await d.page.click('[data-sk="8170"] .caret'); const b = await d.page.locator("#skinT .pcbox").boundingBox();

@@ -454,11 +454,21 @@ check("craft tables: sorted by profit on 100 crafts with Master Chef, or on a st
   const d = await open({ saved: { ...PLAIN, mc: 50, tab: "cooking", v5: 1, v6: 1, hideOut: {}, sort: { cooking: { k: "inc", d: -1 }, leatherworking: { k: "inc", d: -1 } } } });
   assert.deepEqual(await d.desk("[S.sort.cooking,S.sort.leatherworking]"), [{ k: "p100", d: -1 }, { k: "p100", d: -1 }]);
   const head = p => d.page.innerText(`#tbl-${p} th.sorted`), order = p => d.desk(`[...document.querySelectorAll('#tbl-${p} tbody tr[data-rid]')].map(t=>calc('${p}').find(r=>r.rid==t.dataset.rid).p100??-1e15)`);
-  assert.match(await head("cooking"), /Profit \/ 100 crafts/i); let o = await order("cooking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
+  assert.match(await head("cooking"), /Profit \/ 100 \+ 50% MC/i); let o = await order("cooking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
   await d.page.click('nav.tabs [data-t="leatherworking"]');
   assert.match(await head("leatherworking"), /Profit \/ stack/i); o = await order("leatherworking"); assert.ok(o.length > 1); assert.deepEqual(o, [...o].sort((a, b) => b - a));
   await d.page.selectOption("#sort-leatherworking", "inc"); await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));
   assert.equal(await d.desk("S.sort.leatherworking.k"), "inc"); assert.deepEqual(d.errors, []);
+});
+check("cooking: profit on 100 crafts says if Master Chef is in it, and shows both", async open => {
+  // a desk that was sorted by the old "without Master Chef" keeps that order
+  const d = await open({ saved: { ...PLAIN, mc: 50, tab: "cooking", v5: 1, v7: 1, hideOut: {}, sort: { cooking: { k: "p0", d: -1 } } } }), cell = () => d.page.innerText('#tbl-cooking tr[data-rid="9001"] td:nth-child(2)');
+  assert.equal(await d.page.inputValue("#sort-cooking"), "p100n"); assert.match(await d.page.innerText("#tbl-cooking th.sorted"), /100 \+ 50% MC/i);
+  // 100 crafts at 899 x .95 with 240 of mats; the 65 meat past the 135 near today's price cost 67 more
+  assert.match(await cell(), /^10g 40s 40c\s+6g 13s 38c without MC$/);
+  const p = await d.desk("[...document.querySelectorAll('#tbl-cooking tbody tr[data-rid]')].map(t=>calc('cooking').find(r=>r.rid==t.dataset.rid).p100n)"); assert.ok(p.length > 1); assert.deepEqual(p, [...p].sort((a, b) => b - a));
+  const mc = v => d.page.evaluate(v => { const e = document.getElementById("mc"); e.value = v; e.dispatchEvent(new Event("input")); }, v);
+  await mc(0); assert.equal((await cell()).trim(), "6g 13s 38c"); assert.match(await d.page.innerText("#tbl-cooking th.sorted"), /no MC/i); assert.deepEqual(d.errors, []);
 });
 check("where to buy: a vendor item lists its vendors, and which discounts count there", async open => {
   const d = await open({ saved: { ...PLAIN, hon: true, bart: 10, tab: "vend", vview: "buy", vq: "fine thread" } });

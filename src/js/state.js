@@ -27,6 +27,8 @@ if(!S.v7){for(const p in PROFS)S.sort[p]={k:'p100',d:-1};S.v7=1}
 // sales are now this house's own 7-day average; "sure" used to mean the lower of yesterday and TSM, and "house" is now "day"
 if(!S.v8){S.sales={sure:'avg',house:'day'}[S.sales]||S.sales;S.v8=1}
 if(!S.v2){for(const p in S.view)if(S.view[p]==='mine')S.view[p]='all';S.v2=1}
+// sorting without Master Chef is by 100 crafts now, like the column
+if(S.sort.cooking.k==='p0')S.sort.cooking={...S.sort.cooking,k:'p100n'};
 const save=()=>{try{localStorage.setItem('jikkygolddesk',JSON.stringify(S))}catch(e){}};
 let WK={},AHS={},HALL={},FA={},TA={},TB={},flipTs=0,REC=Object.fromEntries(Object.keys(PROFS).map(p=>[p,[]])),RECX={},PB={},P={},H={},T={},TKI={},TKV={},meta={},open=new Set();
 

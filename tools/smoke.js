@@ -77,6 +77,7 @@ function madeUp() {
     if (p.endsWith("/history")) return hist;
     if (p.endsWith("/recipes") && q.get("profession")) return { recipes: RECIPES[q.get("profession")] };
     if (p === "/api/recipes") return { items: {}, vendor: VENDOR };
+    if (/\/item\/\d+$/.test(p)) return { daily: { f: ["d", "vol", "hours", "sure"], rows: [] } };   // too new for an average, so the sums use the last 24 hours
     if (/^\/api\/m\//.test(p)) return tk(p.endsWith("116") ? .7 : 1);
     return null;
   }, { trained: Object.fromEntries(Object.entries(RECIPES).map(([p, l]) => [p, l.filter(r => !r.taught_by.length && r.yellow == null && r.recipe !== 9203).map(r => r.recipe)])) });
@@ -90,6 +91,7 @@ function recorded(dir) {
     if (p.endsWith("/history")) return j("history.json");
     if (p.endsWith("/recipes") && q.get("profession")) return j(`r_${q.get("profession")}.json`);
     if (p === "/api/recipes") return j("tkrecipes.json");
+    if (/\/item\/\d+$/.test(p)) return null;
     if (/^\/api\/m\//.test(p)) return j(p.endsWith("116") ? "tk116.json" : "tk110.json");
     return null;
   };

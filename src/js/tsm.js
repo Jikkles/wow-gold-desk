@@ -73,12 +73,15 @@ function tsmShares(){const h=tsmHere('share');if(!h||tsmVol.key!==salesKey())ret
  all.sort((a,b)=>a-b);tsmVol.for=h;return tsmVol.got={items,usual:all.length>=10?all[Math.floor(all.length/2)]:null}}
 // an item you've sold often enough uses its own; the rest never count on more than you usually win
 function realShare(id,guess){const r=tsmShares();return !r?guess:r.items[id]??(r.usual==null?guess:Math.min(guess,r.usual))}
-// what the auction house sold of each on those days. It came from tk.gg's daily history, which it stopped sharing on 26 Dec 2026, so
-// only days this browser already has can be compared
+// what the auction house sold of each on those days. It comes with an item's 7-day average (see sales.js), so an item is measured once
+// you've had it on screen
 let tsmBusy=false;
 async function loadTsmShare(){const h=tsmHere('share'),key=salesKey();if(!h||!key||tsmBusy)return;tsmBusy=true;
  try{let old=null;try{old=await idbDo('readonly',s=>s.get('tsmshare:'+key))}catch(e){}
-  if(key!==salesKey())return;tsmVol={key,items:(old||{}).items||{}};renderAll();tsmText()}finally{tsmBusy=false;if(key!==salesKey()||h!==tsmHere('share'))loadTsmShare()}}
+  if(key!==salesKey())return;const items={...(old||{}).items},from=utcDay(Date.now())-TSM_DAYS*864e5;let more=false;
+  for(const id in h.sold){const days=(WK[id]||{}).days;if(days){items[id]=Object.fromEntries(Object.entries({...items[id],...days}).filter(([d])=>+d>=from));more=true}}
+  if(more)try{await idbDo('readwrite',s=>s.put({items},'tsmshare:'+key))}catch(e){}
+  if(key!==salesKey())return;tsmVol={key,items};renderAll();tsmText()}finally{tsmBusy=false;if(key!==salesKey()||h!==tsmHere('share'))loadTsmShare()}}
 
 // ---------- connecting the file ----------
 const tsmPut=(k,v)=>idbDo('readwrite',s=>v==null?s.delete(k):s.put(v,k)).catch(()=>{});
@@ -101,7 +104,7 @@ function tsmText(){showStats();const h=tsmHere(),r=tsmShares(),n=o=>Object.keys(
  $('tsmState').innerHTML=!h?`<span class="w">Nothing in this file is for the auction house picked in Settings, so it isn't being used. It has: ${esc(Object.keys(TSM.houses).map(k=>k.replace('|',' ')).join(', '))} (${esc(TSM.region.toUpperCase())}).</span>`
   :`Saved <b>${tsmWhen()}</b>, with ${h.chars.length} character${h.chars.length===1?'':'s'} here: ${esc(h.chars.join(', '))}.`;
  $('tsmN-recipes').textContent=h?`${n(h.recipes)} recipes`:'';$('tsmN-stock').textContent=h?`${n(h.stock)} different items`:'';
- $('tsmN-share').textContent=!h||!tsmOn('share')?'':!r||(r.usual==null&&!Object.keys(r.items).length)?'can\'t be measured without daily sales history, so Settings\' share is used':`${r.usual==null?'':`usually ${p(r.usual)}, `}${n(r.items)} item${n(r.items)==='1'?'':'s'} measured`}
+ $('tsmN-share').textContent=!h||!tsmOn('share')?'':!r||(r.usual==null&&!Object.keys(r.items).length)?'not enough to go on yet, so Settings\' share is used. Open My sales to measure what you sell':`${r.usual==null?'':`usually ${p(r.usual)}, `}${n(r.items)} item${n(r.items)==='1'?'':'s'} measured`}
 $('tsmBtn').addEventListener('click',()=>{$('tsmErr').textContent='';tsmText();$('tsmDlg').showModal()});
 $('tsmPick').addEventListener('click',async()=>{if(!window.showOpenFilePicker)return $('tsmInput').click();
  let h;try{[h]=await showOpenFilePicker({id:'tsm',types:[{description:'TSM saved data',accept:{'text/plain':['.lua']}}]})}catch(e){$('tsmErr').textContent='No file picked. If your browser said it can\'t open it, use "Load it once" instead.';return}

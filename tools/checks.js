@@ -245,6 +245,12 @@ check("profit a day: a week's sales, a range, and material supply", async open =
 });
 check("sales: your own house's 7-day average, in units", async open => {
   const d = await open({ saved: PLAIN });
+  // today and anything over 7 days ago don't count; a day with no row sold nothing; 12 watched hours count as half a day
+  const week = rows => d.desk(`(t=>weekSales({f:["d","vol","hours","sure"],rows:${JSON.stringify(rows)}.map(([n,...r])=>[t-n*864e5,...r])}))(utcDay(Date.now()))`);
+  let w = await week([[9, 99999, 24, 0], [7, 700, 24, 350], [6, 700, 24, 0], [5, 700, 24, 0], [4, 700, 24, 0], [3, 700, 24, 0], [1, 700, 24, 350], [0, 99999, 12, 0]]);
+  near(w.all, 600, "sold"); near(w.sure, 100, "confirmed"); assert.equal(Object.keys(w.days).length, 7, "whole days, for your real share");
+  w = await week([[2, 100, 12, 0], [1, 200, 24, 0]]); near(w.all, 200, "part of a day");
+  assert.equal(await week([[0, 500, 12, 0]]), null, "only today");
   // TSM's regional figure, 10 here, never drags the house's own down
   const v = s => d.desk(`S.sales='${s}',P[900001].spd=FA[900001].spd=10,T[900001].vol=3000,T[900001].sure=1000,salesOf(900001).v`);
   assert.equal(await v("avg"), 3000, "last 24 hours until the average loads");
@@ -256,12 +262,50 @@ check("sales: your own house's 7-day average, in units", async open => {
   await d.desk("idbDo('readwrite',s=>s.put({900001:{all:480,sure:0,day:utcDay(Date.now())-2*864e5},900010:{all:480,sure:0,day:utcDay(Date.now())-3*864e5}},salesKey()))");
   await d.desk("(async()=>{WK={};await keptSales()})()"); assert.equal(await d.desk("salesOf(900001).v+'|'+salesOf(900001).from+'|'+salesOf(900010).from"), "480|week|day");
 });
-check("feeds: tk.gg is never asked item by item, and Blackwater comes from Umbral once a refresh", async open => {
-  const d = await open({ saved: { ...PLAIN, tab: "home" } }); await tsmLoad(d, tsmLua({ sold: [[900001, 50, 1]], left: [[900001, 1]] }));
-  for (const t of ["cooking", "flips", "vend", "farm", "fish", "herb", "mine", "skin", "home"]) await d.desk("goTab('" + t + "')");
-  for (const s of ["day", "avg"]) await d.page.evaluate(v => { const x = document.getElementById("sales"); x.value = v; x.dispatchEvent(new Event("change")); }, s);
-  await d.page.waitForFunction(() => window.__desk("flipTs>0")); await d.page.waitForTimeout(300);
-  const tk = d.calls.filter(c => /^\/api\/(m|x)\//.test(c)); assert.deepEqual([...new Set(tk)], ["/api/m/eu-2-110"], "only your own auction house, whole");
+/* answers tk.gg's one-item requests: 480 sold on each of the last 7 days, or whatever body() gives. Returns the ids asked for */
+const itemFeed = async (d, body) => {
+  const asked = [], today = Math.floor(await d.desk("Date.now()") / 864e5) * 864e5;
+  await d.page.waitForTimeout(700); await d.page.waitForFunction(() => window.__desk("!salesBusy"));   // what opening the page asked for
+  await d.page.route(/\/item\/\d+\?hours=1/, r => {
+    asked.push(+/item\/(\d+)/.exec(r.request().url())[1]); const b = body ? body(today) : { daily: { f: ["d", "vol", "hours", "sure"], rows: [1, 2, 3, 4, 5, 6, 7].map(n => [today - n * 864e5, 480, 24, 240]) } };
+    return b ? r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) }) : r.abort();
+  });
+  await d.desk("salesNone.for=null"); return asked;
+};
+const settled = async d => { let was = -1, n = 0; for (let i = 0; i < 30 && n < 2; i++) { await d.page.waitForTimeout(600); const now = await d.desk("salesBusy?-1:Object.keys(WK).length+salesNone.ids.size"); n = now >= 0 && now === was ? n + 1 : 0; was = now; } };
+check("sales: 7-day averages are asked for only on screen, once a day", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "cooking" }, size: [1440, 500] }), asked = await itemFeed(d);
+  await d.desk("scrollTo(0,0),lookSales()"); await settled(d); await d.page.evaluate(() => document.querySelector('#tbl-cooking tr[data-rid="9001"]').scrollIntoView({ block: "center" })); await settled(d);
+  assert.equal(await d.desk("salesOf(900001).v+'|'+salesOf(900001).from"), "480|week"); assert.equal(asked.length, new Set(asked).size, "once each");
+  assert.ok(!asked.includes(12223) && !asked.includes(2692), "not the materials"); assert.match(await d.page.innerText('#tbl-cooking tr[data-rid="9001"]'), /480\s+240 confirmed/);
+  // a long list: only the rows that have been on the screen
+  await d.desk("goTab('farm'),scrollTo(0,0)"); await settled(d); const all = await d.page.$$eval("#t-farm [data-tt]", e => new Set(e.map(x => x.dataset.tt)).size), n = asked.length;
+  assert.ok(n > 1 && n < all, n + " of " + all);
+  // an opened item is asked for wherever it is, and its panel fills in
+  await d.desk("itemPanel(8172)"); await d.page.waitForFunction(() => document.getElementById("ipSold").textContent === "480"); assert.ok(asked.includes(8172)); await d.desk("$('itemDlg').close()"); await settled(d);
+  // nothing twice: not on a refresh, nor after a reload, when the kept ones are used
+  const upTo = asked.length; await d.desk("load()"); await settled(d); assert.equal(asked.length, upTo, "refresh");
+  await d.desk("(async()=>{WK={};await keptSales();lookSales()})()"); await settled(d); assert.equal(asked.length, upTo, "reload"); assert.equal(await d.desk("WK[8172].all"), 480); assert.deepEqual(d.errors, []);
+});
+check("sales: tk.gg isn't asked more than it should be", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home", sales: "day" } }), asked = await itemFeed(d);
+  for (const s of ["day", "tsm"]) { await d.desk("S.sales='" + s + "',goTab('cooking')"); await d.page.waitForTimeout(700); } assert.equal(asked.length, 0, "a setting that doesn't use them");
+  // 100 rows a day at most, but what you open still loads
+  await d.desk("for(let i=1;i<=98;i++)WK[-i]={all:1,sure:0,day:utcDay(Date.now()),days:{}};S.sales='avg',goTab('farm')"); await settled(d); assert.equal(asked.length, 2, "two left of the 100");
+  await d.desk("openSales(900001)"); await settled(d); assert.equal(asked.length, 3); assert.equal(asked[2], 900001);
+  // not answering: a few tries, then left alone, and the last 24 hours stand in
+  const e = await open({ saved: { ...PLAIN, tab: "farm" } }), tries = await itemFeed(e, () => null); await e.desk("lookSales()"); await settled(e); await e.desk("goTab('cooking')"); await settled(e);
+  assert.ok(tries.length >= 3 && tries.length <= 4, String(tries.length)); assert.equal(await e.desk("salesOf(900001).from"), "day"); assert.deepEqual(e.errors, []);
+});
+check("TSM: an item's real share is measured once its average has loaded, with no request of its own", async open => {
+  const d = await open({ saved: PLAIN }), asked = await itemFeed(d);
+  await tsmLoad(d, tsmLua({ sold: [1, 2, 3].map(n => [900001, 48, n]), left: [1, 2, 3].map(n => [900001, n]) })); assert.equal(await d.desk("tsmShares().items[900001]??null"), null);
+  await d.desk("openSales(900001)"); await d.page.waitForFunction(() => window.__desk("!!(tsmShares()||{items:{}}).items[900001]")); near(await d.desk("shareOf(900001)"), .1, "48 of 480");
+  await settled(d); assert.equal(asked.filter(i => i === 900001).length, 1);
+});
+check("feeds: Blackwater comes from Umbral once a refresh", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "home" } }); await d.page.waitForFunction(() => window.__desk("flipTs>0"));
+  assert.ok(!d.calls.some(c => /^\/api\/m\/eu-2-116/.test(c)), "not from tk.gg");
   d.calls.length = 0; await d.desk("(async()=>{await load();await loadFlips()})()"); assert.equal(d.calls.filter(c => c.endsWith("/items")).length, 2, "yours and Blackwater's");
 });
 check("sales: busy goods are estimated from AHledger when tk.gg is out, and nothing else is", async open => {

@@ -44,7 +44,7 @@ function buildTab(prof){
 // where a sales figure isn't a full week's, and how much of it is certain
 function soldText(s){if(s.v==null||S.sales==='tsm')return '';const n=x=>Math.round(x).toLocaleString('en-GB');
  return s.from==='ahl'?AHL_EST:s.from==='region'?REGION_AVG
-  :(S.sales==='avg'&&s.sure>0&&s.sure<s.v*.95?`<small class="m" style="display:block" title="Sales tk.gg is certain of. The rest left the auction house looking like sales, but a few could be cancelled auctions">${n(s.sure)} confirmed</small>`:'')+(s.from==='day'&&S.sales!=='day'?'<small class="m" style="display:block" title="There\'s no 7-day average for this one">last 24h</small>':'')}
+  :(S.sales==='avg'&&s.sure>0&&s.sure<s.v*.95?`<small class="m" style="display:block" title="Sales tk.gg is certain of. The rest left the auction house looking like sales, but a few could be cancelled auctions">${n(s.sure)} confirmed</small>`:'')+(s.from==='day'&&S.sales!=='day'?'<small class="m" style="display:block" title="Its 7-day average hasn\'t loaded, or it\'s too new to have one">last 24h</small>':'')}
 // a warning where more is listed than sells in a couple of days
 function crowdText(id){const d=stockDays(id),c=crowding(id);return c>.55?'':`<small class="w" style="display:block" title="${Math.round(d)} days of sales are already listed, so many auctions won't sell. Your share is counted as ${+(shareOf(id)*100).toFixed(1)}% instead of ${+S.share||20}%">${Math.round(d)} days listed</small>`}
 // what the table leaves out, in the row you click open

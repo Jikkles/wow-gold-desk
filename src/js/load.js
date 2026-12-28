@@ -1,5 +1,5 @@
 // ---------- data ----------
-async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status+' '+u);return r.json()}
+async function getJSON(u,opt){const r=await fetch(u,opt);if(!r.ok)throw new Error(r.status+' '+u);return r.json()}
 // AHledger price table. Quick failures are retried; everything gives up after 8 s so the other feeds aren't held up
 async function ahlTable(tries=3,opt={}){const end=Date.now()+8000;let err;
  for(let i=0;i<tries;i++){const left=end-Date.now();if(left<500)break;const c=new AbortController(),tm=setTimeout(()=>c.abort(),left);

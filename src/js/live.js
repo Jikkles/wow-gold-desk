@@ -17,8 +17,8 @@ setInterval(()=>{if(ws&&ws.readyState===1)ws.send('ping')},50000);
 $('refresh').addEventListener('click',load);
 const EVERY=2*60000;let next=0,checking=false,lastCheck=null;const auto=$('auto');if(S.autoV2==null){S.auto=true;S.autoV2=1;save()}auto.checked=!!S.auto;auto.addEventListener('change',()=>{S.auto=auto.checked;next=Date.now()+EVERY;save()});
 async function checkFeeds(){if(checking)return;checking=true;let newer=[];
- try{const hs=await getJSON(`${API}/houses?region=${S.region}`);const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);const t=set&&set.scanned&&set.scanned[S.faction]*1000;if(t&&(meta.flipOff||meta.umHouse&&t>meta.umHouse+30000))newer.push('Umbral')}catch(e){}
- try{const m=await getJSON(`${TK}/api/markets`);const k=houseKey();const x=k&&m.houses.find(y=>y.key===k);if(x&&x.snapshot&&(meta.tkOff||meta.tkTs&&x.snapshot>meta.tkTs+30000))newer.push('tk.gg')}catch(e){}
+ try{const hs=await getJSON(`${API}/houses?region=${S.region}`);const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);const t=set&&set.scanned&&set.scanned[S.faction]*1000;if(t&&(meta.flipOff||noRecipes().length||meta.umHouse&&t>meta.umHouse+30000))newer.push('Umbral')}catch(e){}
+ try{const m=await getJSON(`${TK}/api/markets`);const k=houseKey();const x=k&&m.houses.find(y=>y.key===k);if(x&&x.snapshot&&(meta.tkOff||!Object.keys(TKI).length||meta.tkTs&&x.snapshot>meta.tkTs+30000))newer.push('tk.gg')}catch(e){}
  if(S.faction!=='neutral'){try{const txt=await ahlTable(1,{cache:'no-cache'});const ts=(+txt.slice(0,200).split('\n')[0].split('|')[2])*1000;if(ts&&(!meta.ahlTs||ts>meta.ahlTs+30000))newer.push('AHledger')}catch(e){}}
  lastCheck=Date.now();checking=false;
  if(newer.length){$('cd').textContent='New scan from '+newer.join(', ')+'.';await load()}}

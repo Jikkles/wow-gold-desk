@@ -1,5 +1,13 @@
 // ---------- data ----------
-async function getJSON(u,opt){const r=await fetch(u,opt);if(!r.ok)throw new Error(r.status+' '+u);return r.json()}
+// A feed that goes quiet for this long is given up on, so it can't hold up the rest. A slow connection is fine while something keeps arriving
+let STALL=15000;
+async function getJSON(u,stall=STALL){const c=new AbortController();let tm;const wait=()=>{clearTimeout(tm);tm=setTimeout(()=>c.abort(),stall)};
+ try{wait();const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status+' '+u);
+  const from=r.body.getReader(),text=new TextDecoder();let t='';for(;;){wait();const {done,value}=await from.read();if(done)break;t+=text.decode(value,{stream:true})}
+  return JSON.parse(t+text.decode())}
+ catch(e){throw c.signal.aborted?new Error('timed out'):e}finally{clearTimeout(tm)}}
+// asked for now and waited for later; if it fails, that's dealt with where it's waited for
+const early=p=>{p.catch(()=>{});return p};
 // AHledger price table. Quick failures are retried; everything gives up after 8 s so the other feeds aren't held up
 async function ahlTable(tries=3,opt={}){const end=Date.now()+8000;let err;
  for(let i=0;i<tries;i++){const left=end-Date.now();if(left<500)break;const c=new AbortController(),tm=setTimeout(()=>c.abort(),left);
@@ -15,10 +23,12 @@ function ahlSales(lines){AHS={};for(const l of lines.slice(1)){const f=l.split('
 function initStars(prof){if(!S.jik){S.stars[prof]=S.stars[prof]||[];return}if(prof==='cooking'&&S.stars.cooking&&!S.favV7){const ids=REC.cooking.filter(x=>x.name==='Prehistoric Pulled Raptor').map(x=>x.recipe);if(ids.length){S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];if(S.cross.cooking)S.cross.cooking=S.cross.cooking.filter(r=>!ids.includes(r));S.favV7=1;save()}}
 if(prof==='cooking'&&S.stars.cooking&&!S.favV6){const ids=REC.cooking.filter(x=>x.name==='Flank au Poivre').map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];if(S.cross.cooking)S.cross.cooking=S.cross.cooking.filter(r=>!ids.includes(r));S.favV6=1;save()}
 if(prof==='cooking'&&S.stars.cooking&&!S.favV5){const ids=REC.cooking.filter(x=>FAVC.has(x.name)).map(x=>x.recipe);S.stars.cooking=[...new Set([...S.stars.cooking,...ids])];S.favV5=1;save()}if(S.stars[prof])return;S.stars[prof]=REC[prof].filter(x=>(FAV[prof]||[]).includes(x.name)).map(x=>x.recipe);save()}
+// one that fails doesn't take the others with it, and is asked for again at the next check. Returns the professions still without recipes
+const noRecipes=()=>Object.keys(PROFS).filter(p=>!REC[p].length);
 async function loadStatic(){
- if(Object.values(REC).some(a=>!a.length)){for(const prof in PROFS){if(REC[prof].length)continue;const r=await kept('recipes:'+prof,24*HOUR,()=>getJSON(`${API}/recipes?profession=${prof}`));const seen=new Set();REC[prof]=r.recipes.filter(x=>x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));if(prof==='enchanting')RECX[prof]=r.recipes.filter(x=>!x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));initStars(prof)}}
- if(!Object.keys(TKI).length){try{const t=await kept('items',24*HOUR,()=>getJSON(`${TK}/api/recipes`));TKI=t.items||{};TKV=t.vendor||{}}catch(e){}}
-}
+ const recipes=async prof=>{const r=await kept('recipes:'+prof,24*HOUR,()=>getJSON(`${API}/recipes?profession=${prof}`));const seen=new Set();REC[prof]=r.recipes.filter(x=>x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));if(prof==='enchanting')RECX[prof]=r.recipes.filter(x=>!x.product&&!seen.has(x.recipe)&&seen.add(x.recipe));initStars(prof)};
+ const items=async()=>{if(Object.keys(TKI).length)return;const t=await kept('items',24*HOUR,()=>getJSON(`${TK}/api/recipes`));TKI=t.items||{};TKV=t.vendor||{}};
+ await Promise.allSettled([...noRecipes().map(recipes),items()]);return noRecipes()}
 // Blackwater's listings, for the prices beside your own and for Flips: asked for once a refresh
 let bwAsked=null;
 const bwItems=()=>bwAsked=bwAsked||getJSON(`${API}/items?region=${S.region}&set=${meta.set}&faction=neutral`).catch(e=>{bwAsked=null;throw e});
@@ -30,25 +40,30 @@ let houseWas=null;
 async function loadOnce(){visitOk=false;bwAsked=null;
  const hk=[S.region,S.ruleset,S.faction].join();// another auction house: nothing from the last one may be left to fill gaps if a feed is down
  if(houseWas&&houseWas!==hk){P={};PB={};H={};HALL={};HDAYS=[];SINCE=null;T={};WK={};AHS={};FA={};TA={};TB={};flipTs=0;meta={}}houseWas=hk;
- const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';const warn=[],src=[];
- try{await loadStatic()}catch(e){warn.push('Recipes: '+e.message)}
+ const st=$('status'),er=$('err');st.innerHTML='<span class="dot load"></span>Fetching prices…';er.style.display='none';er.textContent='';const warn=[],src=[];
+ // everything that can be is asked for at once, then used in the order it's needed
+ const housesP=early(kept('houses:'+S.region,0,()=>getJSON(`${API}/houses?region=${S.region}`))),ahlP=S.faction==='neutral'?null:early(ahlTable());let tkP=null;
+ const askTk=house=>early(getJSON(`${TK}/api/m/${S.region}-2-${house}`));
+ const gone=await loadStatic();if(gone.length)warn.push((gone.length===Object.keys(PROFS).length?'Recipes':'Recipes for '+gone.map(p=>PROFS[p].label).join(', '))+' didn\'t load. '+triedAgain());
  const want=new Set([DEEPROCK,REFINED]);for(const p in REC)for(const x of [...REC[p],...(RECX[p]||[])]){if(x.product)want.add(x.product);x.reagents.forEach(r=>want.add(r[0]));(x.taught_by||[]).forEach(t=>want.add(t))}
  try{
   // always asked for, but the kept copy still says which house is which if Umbral is down
-  const hs=await kept('houses:'+S.region,0,()=>getJSON(`${API}/houses?region=${S.region}`));const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);if(!set)throw new Error('no '+S.ruleset+' house');
+  const hs=await housesP;const set=hs.sets.find(s=>s.ruleset===S.ruleset&&!s.empty);if(!set)throw new Error('no '+S.ruleset+' house');
   meta={set:set.set,house:set.houses[S.faction],label:set.label,umHouse:set.scanned&&set.scanned[S.faction]?set.scanned[S.faction]*1000:null};
-  const it=await getJSON(`${API}/items?region=${S.region}&set=${set.set}&faction=${S.faction}`);const f=it.fields,ix=k=>f.indexOf(k);P={};
+  const itP=early(getJSON(`${API}/items?region=${S.region}&set=${set.set}&faction=${S.faction}`)),useBW=S.useBW&&S.faction!=='neutral';if(useBW)early(bwItems());tkP=askTk(meta.house);
+  // 5 MB, and it only gains one entry a day: keep the last 30 days of each item, for up to 6 hours of the same day
+  const histP=early(kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const got=await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`),all=got.items||{},items={};for(const id in all)items[id]=all[id].slice(-30);return{items,days:(got.days||[]).slice(-30)}},new Date(Date.now()).toISOString().slice(0,10)+' 30 days'));
+  const it=await itP;const f=it.fields,ix=k=>f.indexOf(k);P={};
   FA={};for(const r of it.rows){if(!r[ix('bkey')])FA[r[0]]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')],cls:r[ix('cls')]}}
   meta.bwHouse=set.houses.neutral;
   for(const r of it.rows){const id=r[0];if(!want.has(id))continue;if(P[id]&&r[ix('bkey')])continue;P[id]={n:r[ix('name')],q:r[ix('q')],icon:r[ix('icon')],minp:r[ix('minp')],mkt:r[ix('mkt')],med:r[ix('med')],qty:r[ix('qty')],spd:r[ix('sold_per_day')]}}
   meta.ts=(it.scanned||it.ts)*1000;src.push('Umbral');
-  PB={};if(S.useBW&&S.faction!=='neutral'){try{const bw=await bwItems();const bf=bw.fields,bx=k=>bf.indexOf(k);for(const r of bw.rows){const id=r[0];if(!want.has(id))continue;if(PB[id]&&r[bx('bkey')])continue;PB[id]={minp:r[bx('minp')],mkt:r[bx('mkt')],med:r[bx('med')],qty:r[bx('qty')]}}src.push('Blackwater')}catch(e){warn.push('Blackwater prices unavailable')}}
-  try{// 5 MB, and it only gains one entry a day: keep the last 30 days of each item, for up to 6 hours of the same day
-   const h=await kept(`history:${S.region}:${meta.house}`,6*HOUR,async()=>{const got=await getJSON(`${API}/history?region=${S.region}&house=${meta.house}`),all=got.items||{},items={};for(const id in all)items[id]=all[id].slice(-30);return{items,days:(got.days||[]).slice(-30)}},new Date(Date.now()).toISOString().slice(0,10)+' 30 days');HALL=h.items||{};HDAYS=(h.days||[]).map(t=>t*1000);H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
+  PB={};if(useBW){try{const bw=await bwItems();const bf=bw.fields,bx=k=>bf.indexOf(k);for(const r of bw.rows){const id=r[0];if(!want.has(id))continue;if(PB[id]&&r[bx('bkey')])continue;PB[id]={minp:r[bx('minp')],mkt:r[bx('mkt')],med:r[bx('med')],qty:r[bx('qty')]}}src.push('Blackwater')}catch(e){warn.push('Blackwater prices unavailable')}}
+  try{const h=await histP;HALL=h.items||{};HDAYS=(h.days||[]).map(t=>t*1000);H={};for(const id of want)if(h.items[id])H[id]=h.items[id]}catch(e){warn.push('7-day history unavailable')}
  }catch(e){warn.push('Umbral Market: '+e.message);P={}}
  meta.tkOff=null;meta.umTs=src.includes('Umbral')?meta.ts:null;
  try{const house=meta.house||({eu:{pvp:{alliance:110,horde:113,neutral:116}}}[S.region]?.[S.ruleset]?.[S.faction]);
-  if(house){const m=await getJSON(`${TK}/api/m/${S.region}-2-${house}`);const fi=m.f,g=n=>fi.indexOf(n);
+  if(house){const m=await(tkP||askTk(house));const fi=m.f,g=n=>fi.indexOf(n);
    // a house tk.gg has watched for under 24 hours: scaled up to a day
    const aDay=(o,k)=>{const v=g(k)>=0?o[g(k)]:null,h=o[g('flowHours')];return v!=null&&h>0&&h<24?v*24/h:v};TA={};for(const x of m.items)TA[x.id]={name:x.name,q:x.q,listed:x.o[g('listed')],exp:x.o[g('expired24')]||0,sell:x.sell||0,near:x.o[g('depth5')],ask:x.o[g('ask')],next:g('ask2')>=0?x.o[g('ask2')]:null,median:x.o[g('median')],vol:aDay(x.o,'vol24'),sure:aDay(x.o,'sure24')};
    T={};for(const x of m.items)if(want.has(x.id))T[x.id]={ask:x.o[g('ask')],median:x.o[g('median')],vol:aDay(x.o,'vol24'),sure:aDay(x.o,'sure24')};
@@ -64,7 +79,7 @@ async function loadOnce(){visitOk=false;bwAsked=null;
  // AHledger: player-uploaded in-game scans (often newer than Blizzard's hourly data); own faction house only
  meta.ahlTs=null;meta.ahlOff=null;
  if(S.faction!=='neutral'&&Object.keys(P).length){try{
-  const txt=await ahlTable();const L=txt.split('\n');const hd=L[0].split('|');
+  const txt=await(ahlP||ahlTable());const L=txt.split('\n');const hd=L[0].split('|');
   const ts=(+hd[2])*1000;meta.ahlTs=ts;src.push('AHledger');ahlSales(L);
   if(ts>(meta.ts||0)+60000){
    const apply=(dst,id,mn,md,q)=>{const d=dst[id];if(!d)return;d.minp=mn;if(md)d.med=md;if(q!=null)d.qty=q;if(d.mkt!=null){if(d.mkt<mn)d.mkt=mn;if(md&&d.mkt>md)d.mkt=md}};

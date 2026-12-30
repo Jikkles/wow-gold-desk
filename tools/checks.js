@@ -391,7 +391,41 @@ check("today's plan: shares materials and crafts, keeps to a budget, and fills t
   assert.equal(await d.page.evaluate(() => document.activeElement.id), "budget"); await d.desk("renderHome()"); assert.equal(await d.page.evaluate(() => document.activeElement.id), "budget", "a refresh leaves you typing");
   await d.page.click("#planAdd"); await d.page.click("#planAdd"); assert.deepEqual(await d.desk("S.plan"), Object.fromEntries(p.rows.map(r => [r[0], r[1]])), "twice doesn't double it");
   await d.desk("S.cap=10;renderAll()"); assert.equal((await plan()).rows.reduce((s, r) => s + r[1], 0) <= 10, true, "crafts a day");
-  await d.page.fill("#budget", "0.001"); assert.match(await d.page.innerText("#plan"), /Nothing profitable fits/); assert.deepEqual(d.errors, []);
+  await d.page.fill("#budget", "0.001"); assert.match(await d.page.innerText("#plan"), /Nothing that returns 5% or more fits/); assert.deepEqual(d.errors, []);
+});
+check("today's plan: a few big earners that sell beat a long list, and thin returns are left out", async open => {
+  const d = await open({ saved: { ...PLAIN, stars: { leatherworking: [9202] } } });
+  // the armor costs 10400. p: what it sells for, sold: how many a day. 20 are listed, so slow days are crowded; qty 3 keeps them clear
+  const armor = (p, sold, made = 0) => d.desk(`(()=>{Object.assign(P[900010],{minp:${p},mkt:${p},med:${p},qty:3});HALL={};H={};WK={};T[900010].vol=T[900010].sure=TA[900010].vol=TA[900010].sure=${sold};_mk={};TSM=${made}?{at:Date.now(),region:'eu',houses:{'pvp|alliance':{chars:[],recipes:{},stock:{900010:${made}},listed:{},sold:{},left:{},money:0,gold:{},led:[],when:{}}}}:null;const x=planCrafts().rows.find(x=>x.r.rid===9202);TSM=null;return x?x.n:0})()`);
+  assert.equal(await armor(40000, 10), 2, "sells 2 a day at 20%"); assert.equal(await armor(40000, 2), 1, "0.4 a day: one, that takes a few days");
+  assert.equal(await armor(40000, .5), 0, "0.1 a day is too slow"); assert.equal(await armor(40000, 2, 1), 0, "not another while the last is unsold");
+  // after the 5% cut: 11300 leaves 335 (3%), 11600 leaves 620 (6%)
+  const offered = () => d.desk("bestCrafts().some(r=>r.rid===9202)");
+  await armor(11300, 10); assert.equal(await offered(), false, "3% back isn't worth it"); await armor(11600, 10); assert.equal(await offered(), true, "6% is");
+  assert.ok(await d.desk("planCrafts().rows.every((x,i,a)=>x.gain>=a.reduce((s,y)=>s+y.gain,0)*.04)"), "nothing that adds next to nothing");
+  await d.desk("(()=>{Object.assign(P[900010],{minp:40000,mkt:40000,med:40000,qty:3});T[900010].vol=T[900010].sure=2;TA[900010].vol=TA[900010].sure=2;renderAll()})()");
+  assert.match(await d.page.innerText("#plan"), /Thick Test Armor\s+Leatherworking · make 1 · ~4 days to sell/); assert.deepEqual(d.errors, []);
+});
+check("a feed that never answers is given up on, and Refresh works again after", async open => {
+  const status = d => d.page.innerText("#status"), done = d => d.page.waitForFunction(() => window.__desk("loading===null"));
+  for (const [feed, left] of [[/umbralmarket.*\/items/, /Umbral Market: timed out/], [/tk\.gg\/api\/m\//, /tk\.gg isn't answering/], [/\/history/, /history unavailable/]]) {
+    const d = await open({ saved: { ...PLAIN, tab: "cooking" } }), hang = () => {};
+    // the kept history would hide a hang
+    await d.desk("idbDo('readwrite',s=>s.clear())"); await d.page.route(feed, hang); await d.desk("(()=>{STALL=300;load()})()"); await done(d);
+    assert.match(await d.page.innerText("#err"), left); assert.ok(await d.desk("calc('cooking').some(r=>r.sell>0)"), "the other feeds still show prices");
+    await d.page.unroute(feed, hang); await d.page.click("#refresh"); await done(d); assert.ok(!left.test(await d.page.innerText("#err"))); assert.match(await status(d), /last scan/); assert.deepEqual(d.errors, []);
+  }
+});
+check("a slow feed isn't given up on while it's still sending", async open => {
+  const d = await open({ saved: PLAIN });
+  await d.desk("fetch=async()=>{let i=0;return new Response(new ReadableStream({async pull(c){await new Promise(z=>setTimeout(z,100));c.enqueue(new TextEncoder().encode(i?' ':'[1'));if(++i>8){c.enqueue(new TextEncoder().encode(',2]'));c.close()}}}))},0");
+  assert.deepEqual(await d.desk("getJSON('x',500)"), [1, 2], "900 ms in all, never 500 without a word");
+});
+check("one recipe list failing leaves the other professions, and it's asked for again", async open => {
+  const d = await open({ saved: PLAIN }), feed = /recipes\?profession=cooking/, off = r => r.abort(), n = () => d.desk("[REC.cooking.length,REC.alchemy.length,REC.enchanting.length,Object.keys(TKV).length].map(x=>x>0)");
+  await d.page.route(feed, off); await d.desk("(async()=>{await idbDo('readwrite',s=>s.clear());for(const p in REC)REC[p]=[];TKI={};TKV={};await load()})()");
+  assert.deepEqual(await n(), [false, true, true, true]); assert.match(await d.page.innerText("#err"), /Recipes for Cooking didn't load/);
+  await d.page.unroute(feed, off); await d.desk("checkFeeds()"); assert.deepEqual(await n(), [true, true, true, true]); assert.ok(!/Recipes/.test(await d.page.innerText("#err"))); assert.deepEqual(d.errors, []);
 });
 check("tabs: professions you don't have wait under More", async open => {
   let d = await open({ saved: PLAIN }); const shown = () => d.page.$$eval("#profTabs [data-t]", b => b.filter(x => !x.hidden).map(x => x.dataset.t));
@@ -880,7 +914,7 @@ check("TSM: a connected file is read again when TSM saves, or offers a button if
   await d.page.evaluate(t => { window.lua = t; }, tsmLua()); await d.desk("tsmPicked(new File([lua],'TradeSkillMaster.lua'))");
   await d.page.evaluate(([a]) => { window.perm = "prompt"; window.__desk("0"); window.fakeFile = { queryPermission: async () => perm, requestPermission: async () => perm = "granted", getFile: async () => new File([a], "TradeSkillMaster.lua", { lastModified: Date.now() + 5000 }) }; }, [tsmLua({ stock: { 12223: 7 } })]);
   await d.desk("tsmFile=fakeFile;tsmCheck()"); assert.equal(await d.page.locator("#tsmAgain").isVisible(), true); assert.equal(await d.desk("tsmMade(12223)"), 600);
-  await d.page.click("#tsmAgain"); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); assert.equal(await d.page.locator("#tsmAgain").isVisible(), false); assert.deepEqual(d.errors, []);
+  await d.page.click("#tsmAgain"); await d.page.waitForFunction(() => window.__desk("tsmMade(12223)") === 107); await d.page.locator("#tsmAgain").waitFor({ state: "hidden" }); assert.deepEqual(d.errors, []);
 });
 check("TSM: looks for a newer save every 10 minutes", async open => {
   const d = await open({ saved: PLAIN }); await d.page.clock.install(); await d.page.reload(); await d.page.waitForFunction(() => / scan <b>/.test(document.getElementById("status").innerHTML));

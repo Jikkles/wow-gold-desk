@@ -30,7 +30,7 @@ async function askSales(){const key=salesKey(),tab=S.tab,today=utcDay(Date.now()
  const take=()=>{while(salesOpened.length){const id=salesOpened.shift();if(want(id))return id}while(S.tab===tab&&rows.length){const id=rows.shift();if(want(id))return id}return null};
  let failed=0,got=0;salesBusy=true;
  const one=async()=>{for(let id;failed<3&&key===salesKey()&&(id=take())!=null;){asked.add(id);
-  try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.house}/item/${id}?hours=1`,{signal:AbortSignal.timeout(1e4)});if(key!==salesKey())return;
+  try{const m=await getJSON(`${TK}/api/m/${S.region}-2-${meta.house}/item/${id}?hours=1`,1e4);if(key!==salesKey())return;
    const w=m.daily?weekSales(m.daily,today):null;if(w){WK[id]=w;got++;soldInPanel(id)}else none.add(id);failed=0}
   catch(e){if(/^404/.test(e.message))none.add(id);else failed++}}};
  await Promise.all(Array.from({length:SALES_AT_ONCE},one));salesBusy=false;

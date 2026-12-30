@@ -652,6 +652,30 @@ check("levelling: the cheapest recipes, buying one when it pays", async open => 
   await d.desk("setHave('alchemy',1832,true);S.lv.alchemy={from:1,to:25};renderAll()"); assert.equal((await planOf(d, "alchemy")).steps.at(-1)[0], "Test Tonic");
   assert.deepEqual(d.errors, []);
 });
+check("levelling: recipes vendors sell join the route, or are offered beside it", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "level", lvProf: "alchemy", lv: { alchemy: { from: 1, to: 21 } } } });
+  const set = (row, side = "N") => d.desk(`VRNPC.push(["Test Vendor","Test Town","${side}"]);VREC.alchemy[9312]=${JSON.stringify(row).replace('"V"', "VRNPC.length-1")};renderAll()`), alts = () => d.desk("levelPlan('alchemy').steps.map(s=>s.alts.map(a=>[a.c.x.name,a.from,a.to,a.n,a.cost]))");
+  // Bargain Brew's recipe is 300 on the AH: a vendor asking 200 is used instead, one asking 400 isn't
+  await set([200, ["V"], []]); let p = await planOf(d, "alchemy"); assert.equal(p.steps[1][0], "Bargain Brew"); near(p.rec, 200, "the vendor's price"); assert.match(await d.page.innerText("#lvT"), /Test Vendor, Test Town, 2s/);
+  await set([400, ["V"], []]); near((await planOf(d, "alchemy")).rec, 300, "the AH is cheaper"); assert.match(await d.page.innerText("#lvT"), /On the AH, 3s/);
+  // not on the AH, and the vendor wants reputation and a station: the route does without, and offers it for the levels it covers
+  await d.desk("for(const all of [P,FA,T,TA,H,HALL])delete all[900012]"); assert.equal(await d.desk("ahOf(900012)??null"), null);
+  await set([200, [], ["V"], "Honored with Testers", "Loom"]); p = await planOf(d, "alchemy"); assert.deepEqual(p.steps.map(s => s[0]), ["Elixir of Minor Force", "Test Tonic"]); near(p.rec, 0, "nothing to buy");
+  assert.deepEqual(await alts(), [[["Bargain Brew", 5, 15, 10, 100]], [["Bargain Brew", 15, 21, 6, 60]]]);
+  assert.match(await d.page.innerText("#lvT .lvalt"), /or 5 to 15[\s\S]*sold out[\s\S]*Needs Honored with Testers[\s\S]*Needs a Loom/);
+  // one costing over twice the route isn't worth a row
+  await set([90000, ["V"], [], "Honored with Testers"]); assert.deepEqual(await alts(), [[], []]); await set([200, [], ["V"], "Honored with Testers", "Loom"]);
+  // once it's yours it's in the route, and the other side's vendors are never offered
+  await d.desk("setHave('alchemy',9312,true);renderAll()"); assert.equal((await planOf(d, "alchemy")).steps[1][0], "Bargain Brew"); await d.desk("setHave('alchemy',9312,false);S.cross.alchemy=[]");
+  await set([200, ["V"], []], "H"); assert.deepEqual(await alts(), [[], []]); await d.desk("S.faction='horde'"); assert.equal((await planOf(d, "alchemy")).steps[1][0], "Bargain Brew");
+  assert.deepEqual(d.errors, []);
+});
+check("levelling: the vendor recipe list is sound", async open => {
+  const d = await open({ saved: { ...PLAIN, tab: "level" } });
+  assert.deepEqual(await d.desk("Object.keys(VREC).filter(p=>!PROFS[p])"), []); assert.equal(await d.desk("Object.values(VREC).flatMap(Object.values).length"), 331);
+  assert.ok(await d.desk("VRNPC.every(v=>v[0]&&v[1]&&'AHN'.includes(v[2]))&&Object.values(VREC).flatMap(Object.values).every(([c,a,b])=>c>0&&a.length+b.length&&[...a,...b].every(i=>VRNPC[i]))"));
+  const v = await d.desk("soldRecipe('tailoring',58570)"); assert.deepEqual([v.cost, v.who[0][0], v.rep, v.station, v.open], [75000, "Mishta", "Honored with Cenarion Circle", "Loom", false]);
+});
 check("levelling: every profession, enchants that make no item, and crafts used up later", async open => {
   const d = await open({ saved: { ...PLAIN, tab: "level", have: ["tailoring"] } });
   assert.equal(await d.page.getAttribute('#lvPick [data-v="tailoring"]', "aria-selected"), "true", "starts on your profession");

@@ -17,7 +17,7 @@ It runs entirely in the browser from one HTML file: no install, accounts or keys
 - **Herbalism.** Which herbs sell, where they grow, and a loop to farm in each zone.
 - **Mining.** The same for ores and stones, with a loop past the veins in each zone.
 - **Mob farming** and **Fishing.** Gold an hour by area, with maps, limited to what your auction house actually buys.
-- **Levelling.** The cheapest way to level any of the eight crafting professions to 300 at today's prices, and what to buy for it.
+- **Levelling.** The cheapest way to level any of the eight crafting professions to 300 at today's prices, and what to buy for it, with recipes vendors sell as alternatives.
 - **Materials** and **Shopping list.** When to buy, and one list grouped by where to go. 🛒 on any tab adds to it.
 
 Press `/` to look up any item, with a chart of its price over the last 30 days. Every tab has its own link, such as [#flips](https://jikkles.github.io/wow-gold-desk/#flips). Every tab says how to use it at the top (✕ hides that), and the **Help** tab has a two-minute tour, the words the desk uses and how the sums work.
@@ -28,7 +28,7 @@ If you use the TSM addon, Settings can read its saved file for the recipes you k
 
 ## Data
 
-Prices: [Umbral Market](https://umbralmarket.com/forever), [auctionhouse.tk.gg](https://auctionhouse.tk.gg/) and [AHledger](https://ahledger.com/wow-forever/economy), whichever has the newest scan. Tooltips, drop rates and vendor prices: Wowhead and MetaForge. Where Mount Hyjal's stags and foxes are: [QuestieDB](https://github.com/Questie/QuestieDB). Not affiliated with Blizzard.
+Prices: [Umbral Market](https://umbralmarket.com/forever), [auctionhouse.tk.gg](https://auctionhouse.tk.gg/) and [AHledger](https://ahledger.com/wow-forever/economy), whichever has the newest scan. Tooltips, drop rates and vendor prices: Wowhead and MetaForge. Recipe vendors: MetaForge, [Zockify](https://www.zockify.com/forever/), QuestieDB and [WoW-Professions](https://www.wow-professions.com/forever/). Where Mount Hyjal's stags and foxes are: [QuestieDB](https://github.com/Questie/QuestieDB). Not affiliated with Blizzard.
 
 ## Changing it
 
@@ -44,6 +44,6 @@ node tools/smoke.js           # open every tab in a headless browser and check t
 | --- | --- |
 | `index.html`, `style.css` | The page and its styles |
 | `js/*.js` | One file per tab or job, joined in the order `index.html` lists them. They share one scope. |
-| `data/*.js` | Drop rates, spawn points, herbs, veins, trainer skills, fishing catches and stack sizes |
+| `data/*.js` | Drop rates, spawn points, herbs, veins, trainer skills, recipe vendors, fishing catches and stack sizes |
 
 Run several `--part 1/3` style shares side by side to finish it sooner. The smoke test needs Playwright (see the top of [tools/smoke.js](tools/smoke.js)) and uses made-up prices, so it never touches the real feeds. GitHub runs it after every push, and only publishes the site if it passes. To have git refuse a commit where `index.html` is out of date: `git config core.hooksPath .githooks`.

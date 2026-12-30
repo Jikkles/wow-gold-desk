@@ -164,6 +164,7 @@ dialog h3{margin:0 0 4px;font-size:20px}dialog h4{margin:14px 0 4px;color:var(--
 @media (max-width:600px){.words{grid-template-columns:1fr;gap:0}.words dd{margin:0 0 8px}}
 .hw{margin:0 0 10px}.hw summary{cursor:pointer;color:var(--gold)}
 .note{color:var(--mute);font-size:13px;max-width:110ch}
+#lvT .src{min-width:150px}.lvalt td{color:var(--mute);background:rgba(255,255,255,.015)}.lvalt td:first-child{padding-left:22px}.lvalt .ico{opacity:.75}
 .more{color:var(--mute);font-size:13px;padding:10px}
 .err{background:#2a0f0f;border:1px solid #6b1f1f;color:#ffb3b3;border-radius:8px;padding:10px 12px;margin-top:12px;display:none}
 .shop-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px;margin-bottom:14px}

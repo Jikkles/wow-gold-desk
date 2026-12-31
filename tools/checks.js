@@ -393,6 +393,21 @@ check("today's plan: shares materials and crafts, keeps to a budget, and fills t
   await d.desk("S.cap=10;renderAll()"); assert.equal((await plan()).rows.reduce((s, r) => s + r[1], 0) <= 10, true, "crafts a day");
   await d.page.fill("#budget", "0.001"); assert.match(await d.page.innerText("#plan"), /Nothing that returns 5% or more fits/); assert.deepEqual(d.errors, []);
 });
+check("today's plan: spends a budget well, and least effort makes most of it from far fewer crafts", async open => {
+  const d = await open({ saved: { ...PLAIN } });
+  // a dear craft that pays best each, two cheap ones that pay best for the gold, and one that returns most of all but only pennies: 54, 11 and 8 silver, with no shared materials
+  const list = [[68500, 5400, 113], [2600, 1100, 400], [1300, 800, 144], [30, 70, 500]];
+  const plan = (budget, ease) => d.desk(`(()=>{S.budget=${budget};S.cap=500;const p=planCrafts(${JSON.stringify(list)}.map(([cost,p1,want],i)=>({cost,p1,want,mine:want,yld:1,raw:[],product:990001+i,rid:i,known:true,star:true})),${ease});return{profit:p.profit,spent:p.spent,crafts:p.crafts,n:p.rows.reduce((s,x)=>s+x.n,0),most:p.most&&p.most.profit}})()`);
+  // the most any mix could make
+  const most = gold => { let best = 0; const [A, B, C, D] = list; for (let a = 0; a <= A[2]; a++) for (let c = 0; c <= C[2]; c++) for (let b = 0; b <= B[2]; b += 4) { const left = gold * 1e4 - a * A[0] - c * C[0] - b * B[0], n = Math.min(500 - a - b - c, Math.floor(left / D[0])); if (n < 0) break; best = Math.max(best, a * A[1] + b * B[1] + c * C[1] + n * D[1]); } return best; };
+  for (const gold of [25, 100, 200, 400, 600, 2000]) {
+    const p = await plan(gold, false), top = most(gold); assert.ok(p.spent <= gold * 1e4 && p.n <= 500 && p.crafts === p.n, `${gold}g: ${JSON.stringify(p)}`); assert.ok(p.profit >= top * .93, `${gold}g makes ${p.profit} of ${top}`);
+    const e = await plan(gold, true); assert.ok(e.spent <= gold * 1e4 && e.crafts < p.crafts && e.profit >= p.profit * 2 / 3 && e.most === p.profit, `${gold}g, least effort: ${JSON.stringify([e, p])}`);
+  }
+  await d.desk("S.budget='';S.stars={cooking:[9001,9002,8623],leatherworking:[9202]};renderAll()");
+  const all = await d.desk("dayPlan.crafts"); await d.page.check("#planEase"); assert.ok(await d.desk("S.planEase&&dayPlan.crafts") < all, "ticking it redraws the plan"); assert.match(await d.page.innerText("#planBody"), /Making the most takes/);
+  await d.desk("renderHome()"); assert.equal(await d.page.isChecked("#planEase"), true, "and it stays ticked"); await d.page.uncheck("#planEase"); assert.equal(await d.desk("dayPlan.crafts"), all); assert.deepEqual(d.errors, []);
+});
 check("today's plan: a few big earners that sell beat a long list, and thin returns are left out", async open => {
   const d = await open({ saved: { ...PLAIN, stars: { leatherworking: [9202] } } });
   // the armor costs 10400. p: what it sells for, sold: how many a day. 20 are listed, so slow days are crowded; qty 3 keeps them clear
